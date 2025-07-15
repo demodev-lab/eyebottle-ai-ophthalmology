@@ -11,6 +11,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@clerk/localizations": "^3.18.1",
     "@clerk/nextjs": "^6.24.0",
     "@google/generative-ai": "^0.24.1",
     "@heroicons/react": "^2.2.0",
