@@ -22,9 +22,14 @@ import { QuickNavMenu } from "@/components/common/quick-nav-menu";
 import { updates, categoryStyles } from "@/data/updates";
 import { useClientOnly } from "@/hooks/useClientOnly";
 import dynamic from "next/dynamic";
+import { SignedIn, SignedOut, UserButton } from '@clerk/nextjs';
 
 // 동적 임포트로 클라이언트 전용 컴포넌트 로드
 const LoginModal = dynamic(() => import("@/components/common/login-modal"), {
+  ssr: false,
+});
+
+const SignUpModal = dynamic(() => import("@/components/common/signup-modal"), {
   ssr: false,
 });
 
@@ -57,6 +62,9 @@ export default function Home() {
   // 로그인 모달 상태 관리
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   
+  // 회원가입 모달 상태 관리
+  const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
+  
   // 클라이언트 전용 렌더링 체크
   const isClient = useClientOnly();
 
@@ -67,6 +75,7 @@ export default function Home() {
         setIsUpdateModalOpen(false);
         setIsVideoModalOpen(false);
         setIsLoginModalOpen(false);
+        setIsSignUpModalOpen(false);
         setIsMailPopupOpen(false);
       }
     };
@@ -506,13 +515,18 @@ export default function Home() {
               <a href="#footer-nav" className="text-base font-medium text-slate-600 hover:text-blue-600 transition-colors">소개</a>
               <a href="#footer-nav" className="text-base font-medium text-slate-600 hover:text-blue-600 transition-colors">문의</a>
               
-              {/* 로그인 버튼 */}
-              <button 
-                onClick={() => setIsLoginModalOpen(true)}
-                className="text-base font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-sm hover:shadow-md"
-              >
-                로그인
-              </button>
+              {/* 로그인/사용자 버튼 */}
+              <SignedOut>
+                <button 
+                  onClick={() => setIsLoginModalOpen(true)}
+                  className="text-base font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-sm hover:shadow-md"
+                >
+                  로그인
+                </button>
+              </SignedOut>
+              <SignedIn>
+                <UserButton afterSignOutUrl="/" />
+              </SignedIn>
               
               {/* 주요 기능 네비게이션 메뉴 */}
               <QuickNavMenu />
@@ -793,6 +807,18 @@ export default function Home() {
         <LoginModal 
           isOpen={isLoginModalOpen} 
           onClose={() => setIsLoginModalOpen(false)} 
+          onSignUpClick={() => {
+            setIsLoginModalOpen(false);
+            setIsSignUpModalOpen(true);
+          }}
+        />
+      )}
+      
+      {/* 회원가입 모달 */}
+      {isClient && (
+        <SignUpModal 
+          isOpen={isSignUpModalOpen} 
+          onClose={() => setIsSignUpModalOpen(false)} 
         />
       )}
 

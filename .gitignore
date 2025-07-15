@@ -49,3 +49,6 @@ vscode.tar.gz
 !/public/guides/sample_*.html
 # clerk configuration (can include secrets)
 /.clerk/
+
+# YoYo AI version control directory
+.yoyo/
