@@ -1,14 +1,6 @@
 import { clerkMiddleware } from '@clerk/nextjs/server';
 
-export default clerkMiddleware({
-  // The following routes are unprotected and do not require authentication.
-  // All other routes will be protected by default.
-  publicRoutes: [
-    '/', 
-    '/about', 
-    '/api/upload(.*)'
-  ],
-});
+export default clerkMiddleware();
 
 export const config = {
   matcher: [

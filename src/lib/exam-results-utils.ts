@@ -91,7 +91,17 @@ export const getHypertensionRetinopathyInfo = (odStage: string, osStage: string)
 }
 
 // 종합검진 위험도 평가
-export const getComprehensiveRiskLevel = (data: any) => {
+export const getComprehensiveRiskLevel = (_data: {
+  vision?: {
+    od?: { naked?: string; corrected?: string }
+    os?: { naked?: string; corrected?: string }
+  }
+  pressure?: {
+    od?: string | number
+    os?: string | number
+  }
+  [key: string]: unknown
+}) => {
   // 여기서 위험도 평가 로직을 구현
   // 실제 로직은 원본 파일에서 가져와야 함
   return '정상'
