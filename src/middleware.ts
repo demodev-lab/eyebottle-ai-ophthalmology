@@ -1,16 +1,13 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server';
+import { clerkMiddleware } from '@clerk/nextjs/server';
 
-const isProtectedRoute = createRouteMatcher([
-  '/myocare(.*)',
-  '/exam-results(.*)',
-  '/patient-guides(.*)',
-  '/cartoons/admin(.*)',
-]);
-
-export default clerkMiddleware((auth, req) => {
-  if (isProtectedRoute(req)) {
-    auth().protect();
-  }
+export default clerkMiddleware({
+  // The following routes are unprotected and do not require authentication.
+  // All other routes will be protected by default.
+  publicRoutes: [
+    '/', 
+    '/about', 
+    '/api/upload(.*)'
+  ],
 });
 
 export const config = {

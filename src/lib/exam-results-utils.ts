@@ -33,7 +33,7 @@ export const getDiabeticRetinopathyInfo = (odStage: string, osStage: string) => 
 }
 
 // 당뇨망막병증 단계별 통합 해석 & 향후 계획
-export const getDiabeticRetinopathyPlan = (_data: any) => {
+export const getDiabeticRetinopathyPlan = (odStage: string, osStage: string) => {
   const stages = ['정상', '경증 비증식 당뇨망막병증', '중등도 비증식 당뇨망막병증', '중증 비증식 당뇨망막병증', '증식 당뇨망막병증']
   const odIndex = stages.indexOf(odStage)
   const osIndex = stages.indexOf(osStage)
