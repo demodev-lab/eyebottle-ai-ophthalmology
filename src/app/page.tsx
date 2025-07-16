@@ -21,18 +21,8 @@ import { PlayIcon } from "@heroicons/react/24/solid";
 import { QuickNavMenu } from "@/components/common/quick-nav-menu";
 import { updates, categoryStyles } from "@/data/updates";
 import { useClientOnly } from "@/hooks/useClientOnly";
-import dynamic from "next/dynamic";
 import { SignedIn, SignedOut, UserButton, useClerk } from '@clerk/nextjs';
 import { ProtectedLink } from "@/components/common/protected-link";
-
-// 동적 임포트로 클라이언트 전용 컴포넌트 로드
-const LoginModal = dynamic(() => import("@/components/common/login-modal"), {
-  ssr: false,
-});
-
-const SignUpModal = dynamic(() => import("@/components/common/signup-modal"), {
-  ssr: false,
-});
 
 // 데모 영상 데이터 타입
 interface DemoVideo {
@@ -61,9 +51,6 @@ export default function Home() {
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   
   const { openSignIn } = useClerk();
-  
-  // 클라이언트 전용 렌더링 체크
-  const isClient = useClientOnly();
 
   // ESC 키로 모달 닫기
   useEffect(() => {

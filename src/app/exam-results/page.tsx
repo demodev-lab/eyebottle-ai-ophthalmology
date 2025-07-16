@@ -413,9 +413,8 @@ export default function ExamResultsPage() {
       
     } catch (error) {
       console.error('PDF 다운로드 중 오류 발생:', error);
-      alert('PDF 다운로드 중 오류가 발생했습니다. 다시 시도해 주세요.');
+      alert('PDF 다운로드 중 오류가 발생했습니다. 다��� 시도해 주세요.');
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedType, diabeticData, comprehensiveData, hypertensionData])
 
   // 테스트용 전역 함수 노출
@@ -423,8 +422,7 @@ export default function ExamResultsPage() {
     if (typeof window !== 'undefined') {
       (window as typeof window & { testPDF: () => Promise<void> }).testPDF = handleDownloadPDF;
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [handleDownloadPDF]);
 
   // 기존 브라우저 인쇄 함수 (백업용)
   const handlePrint = () => {
