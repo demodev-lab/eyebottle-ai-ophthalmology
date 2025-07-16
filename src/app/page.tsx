@@ -22,7 +22,8 @@ import { QuickNavMenu } from "@/components/common/quick-nav-menu";
 import { updates, categoryStyles } from "@/data/updates";
 import { useClientOnly } from "@/hooks/useClientOnly";
 import dynamic from "next/dynamic";
-import { SignedIn, SignedOut, UserButton } from '@clerk/nextjs';
+import { SignedIn, SignedOut, UserButton, useClerk } from '@clerk/nextjs';
+import { ProtectedLink } from "@/components/common/protected-link";
 
 // 동적 임포트로 클라이언트 전용 컴포넌트 로드
 const LoginModal = dynamic(() => import("@/components/common/login-modal"), {
@@ -59,11 +60,7 @@ export default function Home() {
   // 업데이트 모달 상태 관리
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   
-  // 로그인 모달 상태 관리
-  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
-  
-  // 회원가입 모달 상태 관리
-  const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
+  const { openSignIn } = useClerk();
   
   // 클라이언트 전용 렌더링 체크
   const isClient = useClientOnly();
@@ -74,8 +71,6 @@ export default function Home() {
       if (e.key === 'Escape') {
         setIsUpdateModalOpen(false);
         setIsVideoModalOpen(false);
-        setIsLoginModalOpen(false);
-        setIsSignUpModalOpen(false);
         setIsMailPopupOpen(false);
       }
     };
@@ -518,7 +513,7 @@ export default function Home() {
               {/* 로그인/사용자 버튼 */}
               <SignedOut>
                 <button 
-                  onClick={() => setIsLoginModalOpen(true)}
+                  onClick={() => openSignIn()}
                   className="text-base font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-sm hover:shadow-md"
                 >
                   로그인
@@ -655,7 +650,7 @@ export default function Home() {
             </div>
 
             {/* 근시케어 차트 */}
-            <Link href="/myocare/dashboard" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 h-full">
+            <ProtectedLink href="/myocare/dashboard" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 h-full">
               <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
                 <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-blue-100 to-sky-200 rounded-2xl shadow-inner-sm">
                   <ChartBarIcon className="h-8 w-8 text-blue-600" />
@@ -670,10 +665,10 @@ export default function Home() {
                   <p>• 위험도 자동 분석</p>
                 </div>
               </div>
-            </Link>
+            </ProtectedLink>
 
             {/* 검진결과 작성 */}
-            <Link href="/exam-results" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 h-full">
+            <ProtectedLink href="/exam-results" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 h-full">
               <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
                 <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-teal-100 to-cyan-200 rounded-2xl shadow-inner-sm">
                   <DocumentTextIcon className="h-8 w-8 text-teal-600" />
@@ -688,7 +683,7 @@ export default function Home() {
                   <p>• 실시간 미리보기</p>
                 </div>
               </div>
-            </Link>
+            </ProtectedLink>
 
             {/* 진료녹음 메모 */}
             <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
@@ -802,26 +797,6 @@ export default function Home() {
         </div>
       </footer>
 
-      {/* 로그인 모달 */}
-      {isClient && (
-        <LoginModal 
-          isOpen={isLoginModalOpen} 
-          onClose={() => setIsLoginModalOpen(false)} 
-          onSignUpClick={() => {
-            setIsLoginModalOpen(false);
-            setIsSignUpModalOpen(true);
-          }}
-        />
-      )}
-      
-      {/* 회원가입 모달 */}
-      {isClient && (
-        <SignUpModal 
-          isOpen={isSignUpModalOpen} 
-          onClose={() => setIsSignUpModalOpen(false)} 
-        />
-      )}
-
-    </div>
+      </div>
   );
 }
