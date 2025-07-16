@@ -20,7 +20,6 @@ import {
 import { PlayIcon } from "@heroicons/react/24/solid";
 import { QuickNavMenu } from "@/components/common/quick-nav-menu";
 import { updates, categoryStyles } from "@/data/updates";
-import { useClientOnly } from "@/hooks/useClientOnly";
 import { SignedIn, SignedOut, UserButton, useClerk } from '@clerk/nextjs';
 import { ProtectedLink } from "@/components/common/protected-link";
 

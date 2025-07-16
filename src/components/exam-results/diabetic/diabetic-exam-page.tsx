@@ -8,7 +8,7 @@ import { VisionTestForm } from '../common/vision-test-form'
 import { IopTestForm } from '../common/iop-test-form'
 import { DiabeticFundusForm } from './diabetic-fundus-form'
 import { DiabeticPreview } from './diabetic-preview'
-import { getExamDate, getNextExamDate, getPatientInfo } from '@/lib/exam-results-utils';
+import { getDiabeticRetinopathyInfo } from '@/lib/exam-results-utils';
 import { pdf } from '@react-pdf/renderer'
 import { DiabeticReportPDF } from '@/components/pdf/exam-pdf'
 
