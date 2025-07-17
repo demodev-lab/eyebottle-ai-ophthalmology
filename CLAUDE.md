@@ -2,8 +2,6 @@
 
 ## 항상 한국어로 초보와 대화한다는 것을 기억하고, 쉬운 비유와 함께 답변하세요.
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
-
 ## 🚀 Essential Commands
 
 ### Development

@@ -3,10 +3,22 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, FileText, Printer, Eye, Heart, Activity, Play } from 'lucide-react'
+import { ArrowLeft, Eye, Heart, Activity, Play } from 'lucide-react'
 import { QuickNavMenu } from '@/components/common/quick-nav-menu'
 import { pdf } from '@react-pdf/renderer'
 import { DiabeticReportPDF, HypertensionReportPDF, ComprehensiveReportPDF } from '@/components/pdf/exam-pdf'
+import { PrintPreviewWrapper } from '@/components/exam-results/common/print-preview-wrapper'
+import { DiabeticExamForm } from '@/components/exam-results/diabetic/diabetic-exam-form'
+import { HypertensionExamForm } from '@/components/exam-results/hypertension/hypertension-exam-form'
+import { ComprehensiveExamForm } from '@/components/exam-results/comprehensive/comprehensive-exam-form'
+import { 
+  getDiabeticRetinopathyInfo, 
+  getDiabeticRetinopathyPlan,
+  getHypertensionRetinopathyInfo,
+  getHypertensionFundusFindings,
+  getHypertensionRetinopathyPlan,
+  getComprehensiveRiskInfo
+} from '@/lib/exam-results-utils'
 
 // 검진 타입 정의
 type ExamType = 'diabetic' | 'hypertension' | 'comprehensive' | null
@@ -94,135 +106,6 @@ export default function ExamResultsPage() {
   // 오늘 날짜 자동 설정
   const today = new Date().toISOString().split('T')[0]
   
-  // 당뇨망막병증 단계별 멘트 및 추적 간격 설정
-  const getDiabeticRetinopathyInfo = (odStage: string, osStage: string) => {
-    const stages = ['정상', '경증 비증식 당뇨망막병증', '중등도 비증식 당뇨망막병증', '중증 비증식 당뇨망막병증', '증식 당뇨망막병증']
-    const odIndex = stages.indexOf(odStage)
-    const osIndex = stages.indexOf(osStage)
-    const maxIndex = Math.max(odIndex, osIndex) // 더 심한 단계 선택
-    const maxStage = stages[maxIndex]
-    
-    const stageInfo = {
-      '정상': {
-        message: '정상 소견 — 당뇨망막병증의 징후가 관찰되지 않습니다.',
-        followUp: '6개월'
-      },
-      '경증 비증식 당뇨망막병증': {
-        message: '경증 비증식 당뇨망막병증 — 시력에 큰 영향 없는 초기 단계입니다.',
-        followUp: '6개월'
-      },
-      '중등도 비증식 당뇨망막병증': {
-        message: '중등도 비증식 당뇨망막병증 — 진행을 늦추기 위한 적극적인 혈당 관리가 필요합니다.',
-        followUp: '2~3개월'
-      },
-      '중증 비증식 당뇨망막병증': {
-        message: '중증 비증식 당뇨망막병증 — 증식 단계로의 진행 위험이 높아 면밀한 추적 관찰과 치료가 필요합니다.',
-        followUp: '담당의사 권고에 따라'
-      },
-      '증식 당뇨망막병증': {
-        message: '증식 당뇨망막병증 — 신생혈관으로 인한 심각한 시력 손상 위험이 있어 즉시 치료가 필요합니다.',
-        followUp: '담당의사 권고에 따라'
-      }
-    }
-    
-    return stageInfo[maxStage as keyof typeof stageInfo] || stageInfo['정상']
-  }
-  
-  // 당뇨망막병증 단계별 통합 해석 & 향후 계획
-  const getDiabeticRetinopathyPlan = (odStage: string, osStage: string) => {
-    const stages = ['정상', '경증 비증식 당뇨망막병증', '중등도 비증식 당뇨망막병증', '중증 비증식 당뇨망막병증', '증식 당뇨망막병증']
-    const odIndex = stages.indexOf(odStage)
-    const osIndex = stages.indexOf(osStage)
-    const maxIndex = Math.max(odIndex, osIndex)
-    const maxStage = stages[maxIndex]
-    
-    const planInfo = {
-      '정상': '현재 당뇨망막병증의 징후가 없어 양호한 상태입니다. **정기적인 혈당 관리와 연 1-2회 안저 검사**로 조기 발견에 힘쓰시기 바랍니다.',
-      '경증 비증식 당뇨망막병증': '현재 검사 결과는 초기 단계이며 시력과 일상생활에는 영향이 없습니다. **혈당 관리와 정기 검진**을 꾸준히 이어가시면 됩니다.',
-      '중등도 비증식 당뇨망막병증': '진행 속도를 늦추기 위해 **엄격한 혈당·혈압 조절**이 필요합니다. 정기적인 안과 추적 검사를 통해 상태 변화를 면밀히 관찰하겠습니다.',
-      '중증 비증식 당뇨망막병증': '증식 단계로의 진행 위험이 높은 상태입니다. **레이저 치료나 안내 주사 등의 적극적인 치료**를 고려해야 하며, 담당의와 상의하여 치료 계획을 수립하겠습니다.',
-      '증식 당뇨망막병증': '신생혈관으로 인한 심각한 합병증 위험이 있어 **즉시 레이저 치료나 유리체 절제술 등의 수술적 치료**가 필요합니다. 시력 보존을 위해 신속한 치료를 진행하겠습니다.'
-    }
-    
-    return planInfo[maxStage as keyof typeof planInfo] || planInfo['정상']
-  }
-
-  // 고혈압망막병증 단계별 요약 정보 & 추적 간격
-  const getHypertensionRetinopathyInfo = (odStage: string, osStage: string) => {
-    const stages = ['정상', '1기 고혈압망막병증', '2기 고혈압망막병증', '3기 고혈압망막병증', '4기 고혈압망막병증']
-    const odIndex = stages.indexOf(odStage)
-    const osIndex = stages.indexOf(osStage)
-    const maxIndex = Math.max(odIndex, osIndex) // 더 심한 단계 선택
-    const maxStage = stages[maxIndex]
-    
-    const stageInfo = {
-      '정상': {
-        message: '정상 소견 — 고혈압성 망막 변화가 관찰되지 않습니다.',
-        followUp: '12개월',
-        bloodPressureTarget: '130/80'
-      },
-      '1기 고혈압망막병증': {
-        message: '경미한 동맥 협착 — 시력에 영향 없는 초기 변화입니다.',
-        followUp: '6개월',
-        bloodPressureTarget: '130/80'
-      },
-      '2기 고혈압망막병증': {
-        message: '동맥 경화 진행 — 혈압 조절로 진행을 늦출 수 있습니다.',
-        followUp: '3개월',
-        bloodPressureTarget: '125/75'
-      },
-      '3기 고혈압망막병증': {
-        message: '출혈·면화반 관찰 — 적극적인 혈압 관리가 필요합니다.',
-        followUp: '1~2개월',
-        bloodPressureTarget: '120/70'
-      },
-      '4기 고혈압망막병증': {
-        message: '시신경 부종 동반 — 즉시 혈압 조절과 치료가 필요합니다.',
-        followUp: '담당의사 권고에 따라',
-        bloodPressureTarget: '120/70'
-      }
-    }
-    
-    return stageInfo[maxStage as keyof typeof stageInfo] || stageInfo['정상']
-  }
-
-  // 고혈압망막병증 단계별 안저 소견
-  const getHypertensionFundusFindings = (odStage: string, osStage: string) => {
-    const stages = ['정상', '1기 고혈압망막병증', '2기 고혈압망막병증', '3기 고혈압망막병증', '4기 고혈압망막병증']
-    const odIndex = stages.indexOf(odStage)
-    const osIndex = stages.indexOf(osStage)
-    const maxIndex = Math.max(odIndex, osIndex)
-    const maxStage = stages[maxIndex]
-    
-    const findingsInfo = {
-      '정상': '망막 혈관과 시신경에 특이 소견이 없습니다.',
-      '1기 고혈압망막병증': '경미한 동맥 협착이 관찰되나 출혈이나 부종은 없습니다.',
-      '2기 고혈압망막병증': '동맥 경화와 정맥 압박이 관찰되나 출혈은 없습니다.',
-      '3기 고혈압망막병증': '출혈, 면화반이 관찰되어 적극적인 관리가 필요합니다.',
-      '4기 고혈압망막병증': '시신경 부종이 동반되어 즉시 치료가 필요한 상태입니다.'
-    }
-    
-    return findingsInfo[maxStage as keyof typeof findingsInfo] || findingsInfo['정상']
-  }
-
-  // 고혈압망막병증 단계별 통합 해석 & 향후 계획  
-  const getHypertensionRetinopathyPlan = (odStage: string, osStage: string) => {
-    const stages = ['정상', '1기 고혈압망막병증', '2기 고혈압망막병증', '3기 고혈압망막병증', '4기 고혈압망막병증']
-    const odIndex = stages.indexOf(odStage)
-    const osIndex = stages.indexOf(osStage)
-    const maxIndex = Math.max(odIndex, osIndex)
-    const maxStage = stages[maxIndex]
-    
-    const planInfo = {
-      '정상': '현재 고혈압성 망막 변화가 없어 양호한 상태입니다. **정기적인 혈압 관리와 연 1회 안저 검사**로 조기 발견에 힘쓰시기 바랍니다.',
-      '1기 고혈압망막병증': '현재 검사 결과는 초기 단계이며 시력과 일상생활에는 영향이 없습니다. **꾸준한 혈압 관리와 정기 검진**을 이어가시면 됩니다.',
-      '2기 고혈압망막병증': '동맥 경화가 진행되고 있어 **엄격한 혈압 조절**이 필요합니다. 정기적인 안과 검진을 통해 진행 속도를 늦추겠습니다.',
-      '3기 고혈압망막병증': '망막 출혈과 허혈 소견이 있어 **적극적인 혈압 조절과 약물 치료**가 필요합니다. 시력 저하 방지를 위해 면밀한 추적 관찰하겠습니다.',
-      '4기 고혈압망막병증': '시신경 부종으로 인한 심각한 시력 손상 위험이 있어 **즉시 입원 치료나 응급 혈압 조절**이 필요합니다. 신속한 치료를 진행하겠습니다.'
-    }
-    
-    return planInfo[maxStage as keyof typeof planInfo] || planInfo['정상']
-  }
   
   // 각 검진별 초기 데이터
   const [diabeticData, setDiabeticData] = useState<DiabeticData>({
@@ -272,37 +155,6 @@ export default function ExamResultsPage() {
     }
   })
 
-  // 눈종합검진 위험도별 자동 멘트 시스템
-  const getComprehensiveRiskInfo = (riskLevel: string) => {
-    const riskInfo = {
-      '정상': {
-        summary: '전반적 상태 양호 — 특이 소견 없이 건강한 눈 상태입니다',
-        mainFindings: '특이 소견 없음',
-        followUp: '12개월',
-        comprehensiveFinding: '정기적인 검진을 통해 건강한 눈 상태를 유지하시기 바랍니다.'
-      },
-      '경미한': {
-        summary: '경미한 이상 — 일상생활에 지장 없는 가벼운 문제가 관찰됩니다',
-        mainFindings: '경미한 이상 소견',
-        followUp: '6개월',
-        comprehensiveFinding: '경미한 이상이 있으나 일상생활에는 지장이 없습니다. 정기적인 추적 관찰이 필요합니다.'
-      },
-      '중등도': {
-        summary: '중등도 이상 — 정기적인 관찰과 관리가 필요한 상태입니다',
-        mainFindings: '중등도 이상 소견',
-        followUp: '3개월',
-        comprehensiveFinding: '적극적인 관리와 치료가 필요한 상태입니다. 담당의와 상의하여 치료 계획을 수립하시기 바랍니다.'
-      },
-      '심각한': {
-        summary: '심각한 이상 — 즉시 치료가 필요한 문제가 발견되었습니다',
-        mainFindings: '심각한 이상 소견',
-        followUp: '즉시 재검 필요',
-        comprehensiveFinding: '심각한 문제가 발견되어 즉각적인 치료가 필요합니다. 조속히 정밀 검사 및 치료를 시작하시기 바랍니다.'
-      }
-    }
-    
-    return riskInfo[riskLevel as keyof typeof riskInfo] || riskInfo['정상']
-  }
 
   const [comprehensiveData, setComprehensiveData] = useState<ComprehensiveData>({
     name: '',
@@ -337,17 +189,6 @@ export default function ExamResultsPage() {
     }
   })
 
-  // 직접입력 모드 상태 관리
-  const [directInputMode, setDirectInputMode] = useState({
-    refraction: false,
-    externalEye: false,
-    lens: false,
-    fundus: false,
-    topography: false,
-    oct: false,
-    visualField: false,
-    sono: false
-  })
 
   // 고혈압망막병증 양안 단계 변경 시 자동 요약 업데이트
   useEffect(() => {
@@ -470,6 +311,25 @@ export default function ExamResultsPage() {
 
         // 3. 프린트할 컨텐츠를 iframe의 body에 복사
         iframeDoc.body.innerHTML = previewElement.innerHTML;
+        
+        // 3-1. previewElement 내의 모든 style 태그도 복사
+        const previewStyles = previewElement.querySelectorAll('style');
+        previewStyles.forEach(style => {
+          const newStyle = style.cloneNode(true);
+          iframeDoc.head.appendChild(newStyle);
+        });
+        
+        // 3-2. SVG 스타일을 명시적으로 추가 (백업)
+        const svgStyle = document.createElement('style');
+        svgStyle.textContent = `
+          @media print {
+            #${selectedType}-preview svg {
+              width: 16pt !important;
+              height: 16pt !important;
+            }
+          }
+        `;
+        iframeDoc.head.appendChild(svgStyle);
 
         // 4. iframe 컨텐츠가 로드된 후 프린트 실행
         setTimeout(() => {
@@ -543,263 +403,19 @@ export default function ExamResultsPage() {
       
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* 좌측: 입력 폼 (2/5) */}
-        <div className="lg:col-span-2 space-y-6 print-hide">
-      
-      {/* 환자 정보 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">환자 정보</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">환자명</label>
-            <input
-              type="text"
-              value={diabeticData.name}
-              onChange={(e) => setDiabeticData({...diabeticData, name: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="홍길동"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">생년월일</label>
-            <input
-              type="date"
-              value={diabeticData.birthDate}
-              onChange={(e) => setDiabeticData({...diabeticData, birthDate: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">검사일</label>
-            <input
-              type="date"
-              value={diabeticData.examDate}
-              onChange={(e) => setDiabeticData({...diabeticData, examDate: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">판독의</label>
-            <input
-              type="text"
-              value={diabeticData.doctorName}
-              onChange={(e) => setDiabeticData({...diabeticData, doctorName: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 시력 & 안압 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">시력 & 안압</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* 시력 */}
-          <div>
-            <h4 className="font-medium mb-2">시력</h4>
-            <table className="w-full border">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border p-2"></th>
-                  <th className="border p-2">나안</th>
-                  <th className="border p-2">교정</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="border p-2 font-medium">우안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={diabeticData.vision.od.naked}
-                      onChange={(e) => setDiabeticData({
-                        ...diabeticData,
-                        vision: {
-                          ...diabeticData.vision,
-                          od: { ...diabeticData.vision.od, naked: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.6"
-                    />
-                  </td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={diabeticData.vision.od.corrected}
-                      onChange={(e) => setDiabeticData({
-                        ...diabeticData,
-                        vision: {
-                          ...diabeticData.vision,
-                          od: { ...diabeticData.vision.od, corrected: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="1.0"
-                    />
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border p-2 font-medium">좌안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={diabeticData.vision.os.naked}
-                      onChange={(e) => setDiabeticData({
-                        ...diabeticData,
-                        vision: {
-                          ...diabeticData.vision,
-                          os: { ...diabeticData.vision.os, naked: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.5"
-                    />
-                  </td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={diabeticData.vision.os.corrected}
-                      onChange={(e) => setDiabeticData({
-                        ...diabeticData,
-                        vision: {
-                          ...diabeticData.vision,
-                          os: { ...diabeticData.vision.os, corrected: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.9"
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {/* 안압 */}
-          <div>
-            <h4 className="font-medium mb-2">안압 (mmHg)</h4>
-            <table className="w-full border">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border p-2"></th>
-                  <th className="border p-2">결과</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="border p-2 font-medium">우안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={diabeticData.iop.od}
-                      onChange={(e) => setDiabeticData({
-                        ...diabeticData,
-                        iop: { ...diabeticData.iop, od: e.target.value }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="17"
-                    />
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border p-2 font-medium">좌안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={diabeticData.iop.os}
-                      onChange={(e) => setDiabeticData({
-                        ...diabeticData,
-                        iop: { ...diabeticData.iop, os: e.target.value }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="18"
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* 안저 검사 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">안저 검사</h3>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">우안 단계</label>
-            <select
-              value={diabeticData.fundus.od.stage}
-              onChange={(e) => setDiabeticData({
-                ...diabeticData,
-                fundus: {
-                  ...diabeticData.fundus,
-                  od: { ...diabeticData.fundus.od, stage: e.target.value }
-                }
-              })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="정상">정상</option>
-              <option value="경증 비증식 당뇨망막병증">경증 비증식 당뇨망막병증</option>
-              <option value="중등도 비증식 당뇨망막병증">중등도 비증식 당뇨망막병증</option>
-              <option value="중증 비증식 당뇨망막병증">중증 비증식 당뇨망막병증</option>
-              <option value="증식 당뇨망막병증">증식 당뇨망막병증</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">좌안 단계</label>
-            <select
-              value={diabeticData.fundus.os.stage}
-              onChange={(e) => setDiabeticData({
-                ...diabeticData,
-                fundus: {
-                  ...diabeticData.fundus,
-                  os: { ...diabeticData.fundus.os, stage: e.target.value }
-                }
-              })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="정상">정상</option>
-              <option value="경증 비증식 당뇨망막병증">경증 비증식 당뇨망막병증</option>
-              <option value="중등도 비증식 당뇨망막병증">중등도 비증식 당뇨망막병증</option>
-              <option value="중증 비증식 당뇨망막병증">중증 비증식 당뇨망막병증</option>
-              <option value="증식 당뇨망막병증">증식 당뇨망막병증</option>
-            </select>
-          </div>
-        </div>
-      </div>
-        </div>
+        <DiabeticExamForm
+          data={diabeticData}
+          onDataChange={setDiabeticData}
+        />
         
         {/* 우측: 실시간 미리보기 (3/5) */}
         <div className="lg:col-span-3">
-          <div className="sticky top-8">
-            <div className="bg-white rounded-lg shadow-lg p-4 mb-4 print-hide">
-              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <FileText className="w-5 h-5" />
-                실시간 미리보기
-              </h3>
-              <div className="text-sm text-gray-600 mb-4">
-                입력하는 내용이 실시간으로 반영됩니다
-              </div>
-              <button
-                onClick={handlePrint}
-                className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
-              >
-                <Printer className="w-4 h-4" />
-                인쇄/PDF
-              </button>
-            </div>
-            
-            {/* 미리보기 내용 */}
-            <div className="border border-gray-300 rounded-lg bg-white overflow-hidden print-hide" style={{transform: 'scale(0.8)', transformOrigin: 'top left', width: '125%', height: 'auto'}}>
-              {renderDiabeticPreview()}
-            </div>
-            
-            {/* 인쇄 전용 내용 (화면에서는 숨김) */}
-            <div className="hidden print:block">
-              {renderDiabeticPreview()}
-            </div>
-          </div>
+          <PrintPreviewWrapper 
+            onPrint={handlePrint} 
+            previewId="diabetic-preview"
+          >
+            {renderDiabeticPreview()}
+          </PrintPreviewWrapper>
         </div>
       </div>
     </div>
@@ -811,263 +427,19 @@ export default function ExamResultsPage() {
       
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* 좌측: 입력 폼 (2/5) */}
-        <div className="lg:col-span-2 space-y-6 print-hide">
-      
-      {/* 환자 정보 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">환자 정보</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">환자명</label>
-            <input
-              type="text"
-              value={hypertensionData.name}
-              onChange={(e) => setHypertensionData({...hypertensionData, name: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="홍길동"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">생년월일</label>
-            <input
-              type="date"
-              value={hypertensionData.birthDate}
-              onChange={(e) => setHypertensionData({...hypertensionData, birthDate: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">검사일</label>
-            <input
-              type="date"
-              value={hypertensionData.examDate}
-              onChange={(e) => setHypertensionData({...hypertensionData, examDate: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">판독의</label>
-            <input
-              type="text"
-              value={hypertensionData.doctorName}
-              onChange={(e) => setHypertensionData({...hypertensionData, doctorName: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 안저 검사 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">안저 검사</h3>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">우안 단계</label>
-            <select
-              value={hypertensionData.fundus.od.stage}
-              onChange={(e) => setHypertensionData({
-                ...hypertensionData,
-                fundus: {
-                  ...hypertensionData.fundus,
-                  od: { ...hypertensionData.fundus.od, stage: e.target.value }
-                }
-              })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="정상">정상</option>
-              <option value="1기 고혈압망막병증">1기 고혈압망막병증</option>
-              <option value="2기 고혈압망막병증">2기 고혈압망막병증</option>
-              <option value="3기 고혈압망막병증">3기 고혈압망막병증</option>
-              <option value="4기 고혈압망막병증">4기 고혈압망막병증</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">좌안 단계</label>
-            <select
-              value={hypertensionData.fundus.os.stage}
-              onChange={(e) => setHypertensionData({
-                ...hypertensionData,
-                fundus: {
-                  ...hypertensionData.fundus,
-                  os: { ...hypertensionData.fundus.os, stage: e.target.value }
-                }
-              })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="정상">정상</option>
-              <option value="1기 고혈압망막병증">1기 고혈압망막병증</option>
-              <option value="2기 고혈압망막병증">2기 고혈압망막병증</option>
-              <option value="3기 고혈압망막병증">3기 고혈압망막병증</option>
-              <option value="4기 고혈압망막병증">4기 고혈압망막병증</option>
-            </select>
-          </div>
-        </div>
-      </div>
-
-      {/* 시력 & 안압 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">시력 & 안압</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* 시력 */}
-          <div>
-            <h4 className="font-medium mb-2">시력</h4>
-            <table className="w-full border">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border p-2"></th>
-                  <th className="border p-2">나안</th>
-                  <th className="border p-2">교정</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="border p-2 font-medium">우안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={hypertensionData.vision.od.naked}
-                      onChange={(e) => setHypertensionData({
-                        ...hypertensionData,
-                        vision: {
-                          ...hypertensionData.vision,
-                          od: { ...hypertensionData.vision.od, naked: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.7"
-                    />
-                  </td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={hypertensionData.vision.od.corrected}
-                      onChange={(e) => setHypertensionData({
-                        ...hypertensionData,
-                        vision: {
-                          ...hypertensionData.vision,
-                          od: { ...hypertensionData.vision.od, corrected: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="1.0"
-                    />
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border p-2 font-medium">좌안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={hypertensionData.vision.os.naked}
-                      onChange={(e) => setHypertensionData({
-                        ...hypertensionData,
-                        vision: {
-                          ...hypertensionData.vision,
-                          os: { ...hypertensionData.vision.os, naked: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.6"
-                    />
-                  </td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={hypertensionData.vision.os.corrected}
-                      onChange={(e) => setHypertensionData({
-                        ...hypertensionData,
-                        vision: {
-                          ...hypertensionData.vision,
-                          os: { ...hypertensionData.vision.os, corrected: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.9"
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {/* 안압 */}
-          <div>
-            <h4 className="font-medium mb-2">안압 (mmHg)</h4>
-            <table className="w-full border">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border p-2"></th>
-                  <th className="border p-2">결과</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="border p-2 font-medium">우안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={hypertensionData.iop.od}
-                      onChange={(e) => setHypertensionData({
-                        ...hypertensionData,
-                        iop: { ...hypertensionData.iop, od: e.target.value }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="15"
-                    />
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border p-2 font-medium">좌안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={hypertensionData.iop.os}
-                      onChange={(e) => setHypertensionData({
-                        ...hypertensionData,
-                        iop: { ...hypertensionData.iop, os: e.target.value }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="16"
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-        </div>
+        <HypertensionExamForm
+          data={hypertensionData}
+          onDataChange={setHypertensionData}
+        />
         
         {/* 우측: 실시간 미리보기 (3/5) */}
         <div className="lg:col-span-3">
-          <div className="sticky top-8">
-            <div className="bg-white rounded-lg shadow-lg p-4 mb-4 print-hide">
-              <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <FileText className="w-5 h-5" />
-                실시간 미리보기
-              </h3>
-              <div className="text-sm text-gray-600 mb-4">
-                입력하는 내용이 실시간으로 반영됩니다
-              </div>
-              <button
-                onClick={handlePrint}
-                className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
-              >
-                <Printer className="w-4 h-4" />
-                인쇄/PDF
-              </button>
-            </div>
-            
-            {/* 미리보기 내용 */}
-            <div className="border border-gray-300 rounded-lg bg-white overflow-hidden print-hide" style={{transform: 'scale(0.8)', transformOrigin: 'top left', width: '125%', height: 'auto'}}>
-              {renderHypertensionPreview()}
-            </div>
-            
-            {/* 인쇄 전용 내용 (화면에서는 숨김) */}
-            <div className="hidden print:block">
-              {renderHypertensionPreview()}
-            </div>
-          </div>
+          <PrintPreviewWrapper 
+            onPrint={handlePrint} 
+            previewId="hypertension-preview"
+          >
+            {renderHypertensionPreview()}
+          </PrintPreviewWrapper>
         </div>
       </div>
     </div>
@@ -1079,715 +451,20 @@ export default function ExamResultsPage() {
       
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* 좌측: 입력 폼 (2/5) */}
-        <div className="lg:col-span-2 space-y-6 print-hide">
-      
-      {/* 환자 정보 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">환자 정보</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">환자명</label>
-            <input
-              type="text"
-              value={comprehensiveData.name}
-              onChange={(e) => setComprehensiveData({...comprehensiveData, name: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="홍길동"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">생년월일</label>
-            <input
-              type="date"
-              value={comprehensiveData.birthDate}
-              onChange={(e) => setComprehensiveData({...comprehensiveData, birthDate: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">검사일</label>
-            <input
-              type="date"
-              value={comprehensiveData.examDate}
-              onChange={(e) => setComprehensiveData({...comprehensiveData, examDate: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">판독의</label>
-            <input
-              type="text"
-              value={comprehensiveData.doctorName}
-              onChange={(e) => setComprehensiveData({...comprehensiveData, doctorName: e.target.value})}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 요약 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">검진 요약</h3>
-        <div className="space-y-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">위험도</label>
-            <select
-              value={comprehensiveData.summary.riskLevel}
-              onChange={(e) => setComprehensiveData({
-                ...comprehensiveData,
-                summary: { ...comprehensiveData.summary, riskLevel: e.target.value }
-              })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="정상">정상</option>
-              <option value="경미한">경미한</option>
-              <option value="중등도">중등도</option>
-              <option value="심각한">심각한</option>
-            </select>
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">주요 소견</label>
-            <input
-              type="text"
-              value={comprehensiveData.summary.mainFindings}
-              onChange={(e) => setComprehensiveData({
-                ...comprehensiveData,
-                summary: { ...comprehensiveData.summary, mainFindings: e.target.value }
-              })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              placeholder="자동으로 채워지며, 직접 수정도 가능합니다"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">종합 소견</label>
-            <textarea
-              value={comprehensiveData.summary.comprehensiveFinding}
-              onChange={(e) => setComprehensiveData({
-                ...comprehensiveData,
-                summary: { ...comprehensiveData.summary, comprehensiveFinding: e.target.value }
-              })}
-              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
-              rows={3}
-              placeholder="자동으로 채워지며, 직접 수정도 가능합니다"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 시력 & 안압 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">시력 & 안압</h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* 시력 */}
-          <div>
-            <h4 className="font-medium mb-2">시력</h4>
-            <table className="w-full border">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border p-2"></th>
-                  <th className="border p-2">나안</th>
-                  <th className="border p-2">교정</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="border p-2 font-medium">우안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={comprehensiveData.vision.od.naked}
-                      onChange={(e) => setComprehensiveData({
-                        ...comprehensiveData,
-                        vision: {
-                          ...comprehensiveData.vision,
-                          od: { ...comprehensiveData.vision.od, naked: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.8"
-                    />
-                  </td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={comprehensiveData.vision.od.corrected}
-                      onChange={(e) => setComprehensiveData({
-                        ...comprehensiveData,
-                        vision: {
-                          ...comprehensiveData.vision,
-                          od: { ...comprehensiveData.vision.od, corrected: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="1.0"
-                    />
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border p-2 font-medium">좌안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={comprehensiveData.vision.os.naked}
-                      onChange={(e) => setComprehensiveData({
-                        ...comprehensiveData,
-                        vision: {
-                          ...comprehensiveData.vision,
-                          os: { ...comprehensiveData.vision.os, naked: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.7"
-                    />
-                  </td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={comprehensiveData.vision.os.corrected}
-                      onChange={(e) => setComprehensiveData({
-                        ...comprehensiveData,
-                        vision: {
-                          ...comprehensiveData.vision,
-                          os: { ...comprehensiveData.vision.os, corrected: e.target.value }
-                        }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="0.9"
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          {/* 안압 */}
-          <div>
-            <h4 className="font-medium mb-2">안압 (mmHg)</h4>
-            <table className="w-full border">
-              <thead className="bg-gray-100">
-                <tr>
-                  <th className="border p-2"></th>
-                  <th className="border p-2">결과</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <td className="border p-2 font-medium">우안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={comprehensiveData.iop.od}
-                      onChange={(e) => setComprehensiveData({
-                        ...comprehensiveData,
-                        iop: { ...comprehensiveData.iop, od: e.target.value }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="16"
-                    />
-                  </td>
-                </tr>
-                <tr>
-                  <td className="border p-2 font-medium">좌안</td>
-                  <td className="border p-2">
-                    <input
-                      type="text"
-                      value={comprehensiveData.iop.os}
-                      onChange={(e) => setComprehensiveData({
-                        ...comprehensiveData,
-                        iop: { ...comprehensiveData.iop, os: e.target.value }
-                      })}
-                      className="w-full px-2 py-1 border rounded"
-                      placeholder="17"
-                    />
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-
-      {/* 기본 검사 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">기본 검사</h3>
-        <div className="space-y-3">
-          <div>
-            <label className="block text-sm font-medium mb-1">굴절</label>
-            {directInputMode.refraction ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comprehensiveData.basicExam.refraction}
-                  onChange={(e) => setComprehensiveData({
-                    ...comprehensiveData,
-                    basicExam: { ...comprehensiveData.basicExam, refraction: e.target.value }
-                  })}
-                  className="flex-1 px-3 py-2 border rounded-lg"
-                  placeholder="직접 입력하세요"
-                  autoFocus
-                />
-                <button
-                  onClick={() => {
-                    setDirectInputMode({ ...directInputMode, refraction: false })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, refraction: '정상' }
-                    })
-                  }}
-                  className="px-3 py-2 border rounded-lg hover:bg-gray-100"
-                >
-                  취소
-                </button>
-              </div>
-            ) : (
-              <select
-                value={comprehensiveData.basicExam.refraction}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '직접입력') {
-                    setDirectInputMode({ ...directInputMode, refraction: true })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, refraction: '' }
-                    });
-                  } else {
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, refraction: value }
-                    });
-                  }
-                }}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="정상">정상</option>
-                <option value="경도 근시">경도 근시</option>
-                <option value="중등도 근시">중등도 근시</option>
-                <option value="고도 근시">고도 근시</option>
-                <option value="경도 원시">경도 원시</option>
-                <option value="규칙 난시">규칙 난시</option>
-                <option value="불규칙 난시">불규칙 난시</option>
-                <option value="직접입력">직접입력...</option>
-              </select>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">외안부</label>
-            {directInputMode.externalEye ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comprehensiveData.basicExam.externalEye}
-                  onChange={(e) => setComprehensiveData({
-                    ...comprehensiveData,
-                    basicExam: { ...comprehensiveData.basicExam, externalEye: e.target.value }
-                  })}
-                  className="flex-1 px-3 py-2 border rounded-lg"
-                  placeholder="직접 입력하세요"
-                  autoFocus
-                />
-                <button
-                  onClick={() => {
-                    setDirectInputMode({ ...directInputMode, externalEye: false })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, externalEye: '정상' }
-                    })
-                  }}
-                  className="px-3 py-2 border rounded-lg hover:bg-gray-100"
-                >
-                  취소
-                </button>
-              </div>
-            ) : (
-              <select
-                value={comprehensiveData.basicExam.externalEye}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '직접입력') {
-                    setDirectInputMode({ ...directInputMode, externalEye: true })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, externalEye: '' }
-                    });
-                  } else {
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, externalEye: value }
-                    });
-                  }
-                }}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="정상">정상</option>
-                <option value="결막 충혈">결막 충혈</option>
-                <option value="안검염">안검염</option>
-                <option value="다래끼">다래끼</option>
-                <option value="직접입력">직접입력...</option>
-              </select>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">수정체</label>
-            {directInputMode.lens ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comprehensiveData.basicExam.lens}
-                  onChange={(e) => setComprehensiveData({
-                    ...comprehensiveData,
-                    basicExam: { ...comprehensiveData.basicExam, lens: e.target.value }
-                  })}
-                  className="flex-1 px-3 py-2 border rounded-lg"
-                  placeholder="직접 입력하세요"
-                  autoFocus
-                />
-                <button
-                  onClick={() => {
-                    setDirectInputMode({ ...directInputMode, lens: false })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, lens: '투명' }
-                    })
-                  }}
-                  className="px-3 py-2 border rounded-lg hover:bg-gray-100"
-                >
-                  취소
-                </button>
-              </div>
-            ) : (
-              <select
-                value={comprehensiveData.basicExam.lens}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '직접입력') {
-                    setDirectInputMode({ ...directInputMode, lens: true })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, lens: '' }
-                    });
-                  } else {
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, lens: value }
-                    });
-                  }
-                }}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="투명">투명</option>
-                <option value="경미한 혼탁">경미한 혼탁</option>
-                <option value="백내장 의심">백내장 의심</option>
-                <option value="직접입력">직접입력...</option>
-              </select>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">안저</label>
-            {directInputMode.fundus ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comprehensiveData.basicExam.fundus}
-                  onChange={(e) => setComprehensiveData({
-                    ...comprehensiveData,
-                    basicExam: { ...comprehensiveData.basicExam, fundus: e.target.value }
-                  })}
-                  className="flex-1 px-3 py-2 border rounded-lg"
-                  placeholder="직접 입력하세요"
-                  autoFocus
-                />
-                <button
-                  onClick={() => {
-                    setDirectInputMode({ ...directInputMode, fundus: false })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, fundus: '정상' }
-                    })
-                  }}
-                  className="px-3 py-2 border rounded-lg hover:bg-gray-100"
-                >
-                  취소
-                </button>
-              </div>
-            ) : (
-              <select
-                value={comprehensiveData.basicExam.fundus}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '직접입력') {
-                    setDirectInputMode({ ...directInputMode, fundus: true })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, fundus: '' }
-                    });
-                  } else {
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      basicExam: { ...comprehensiveData.basicExam, fundus: value }
-                    });
-                  }
-                }}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="정상">정상</option>
-                <option value="망막변성">망막변성</option>
-                <option value="시신경 창백">시신경 창백</option>
-                <option value="출혈">출혈</option>
-                <option value="직접입력">직접입력...</option>
-              </select>
-            )}
-          </div>
-        </div>
-      </div>
-
-      {/* 정밀 검사 */}
-      <div className="bg-white p-6 rounded-lg shadow-md">
-        <h3 className="text-lg font-semibold mb-4">정밀 검사</h3>
-        <div className="grid grid-cols-1 gap-4">
-          <div>
-            <label className="block text-sm font-medium mb-1">각막지형도 검사</label>
-            {directInputMode.topography ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comprehensiveData.detailedExam.topography}
-                  onChange={(e) => setComprehensiveData({
-                    ...comprehensiveData,
-                    detailedExam: { ...comprehensiveData.detailedExam, topography: e.target.value }
-                  })}
-                  className="flex-1 px-3 py-2 border rounded-lg"
-                  placeholder="직접 입력하세요"
-                  autoFocus
-                />
-                <button
-                  onClick={() => {
-                    setDirectInputMode({ ...directInputMode, topography: false })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, topography: '정상' }
-                    })
-                  }}
-                  className="px-3 py-2 border rounded-lg hover:bg-gray-100"
-                >
-                  취소
-                </button>
-              </div>
-            ) : (
-              <select
-                value={comprehensiveData.detailedExam.topography}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '직접입력') {
-                    setDirectInputMode({ ...directInputMode, topography: true })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, topography: '' }
-                    });
-                  } else {
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, topography: value }
-                    });
-                  }
-                }}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="정상">정상</option>
-                <option value="직접입력">직접입력...</option>
-              </select>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">망막단층촬영</label>
-            {directInputMode.oct ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comprehensiveData.detailedExam.oct}
-                  onChange={(e) => setComprehensiveData({
-                    ...comprehensiveData,
-                    detailedExam: { ...comprehensiveData.detailedExam, oct: e.target.value }
-                  })}
-                  className="flex-1 px-3 py-2 border rounded-lg"
-                  placeholder="직접 입력하세요"
-                  autoFocus
-                />
-                <button
-                  onClick={() => {
-                    setDirectInputMode({ ...directInputMode, oct: false })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, oct: '정상' }
-                    })
-                  }}
-                  className="px-3 py-2 border rounded-lg hover:bg-gray-100"
-                >
-                  취소
-                </button>
-              </div>
-            ) : (
-              <select
-                value={comprehensiveData.detailedExam.oct}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '직접입력') {
-                    setDirectInputMode({ ...directInputMode, oct: true })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, oct: '' }
-                    });
-                  } else {
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, oct: value }
-                    });
-                  }
-                }}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="정상">정상</option>
-                <option value="직접입력">직접입력...</option>
-              </select>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">시야검사</label>
-            {directInputMode.visualField ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comprehensiveData.detailedExam.visualField}
-                  onChange={(e) => setComprehensiveData({
-                    ...comprehensiveData,
-                    detailedExam: { ...comprehensiveData.detailedExam, visualField: e.target.value }
-                  })}
-                  className="flex-1 px-3 py-2 border rounded-lg"
-                  placeholder="직접 입력하세요"
-                  autoFocus
-                />
-                <button
-                  onClick={() => {
-                    setDirectInputMode({ ...directInputMode, visualField: false })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, visualField: '정상' }
-                    })
-                  }}
-                  className="px-3 py-2 border rounded-lg hover:bg-gray-100"
-                >
-                  취소
-                </button>
-              </div>
-            ) : (
-              <select
-                value={comprehensiveData.detailedExam.visualField}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '직접입력') {
-                    setDirectInputMode({ ...directInputMode, visualField: true })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, visualField: '' }
-                    });
-                  } else {
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, visualField: value }
-                    });
-                  }
-                }}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="정상">정상</option>
-                <option value="직접입력">직접입력...</option>
-              </select>
-            )}
-          </div>
-          <div>
-            <label className="block text-sm font-medium mb-1">초음파 검사</label>
-            {directInputMode.sono ? (
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={comprehensiveData.detailedExam.sono}
-                  onChange={(e) => setComprehensiveData({
-                    ...comprehensiveData,
-                    detailedExam: { ...comprehensiveData.detailedExam, sono: e.target.value }
-                  })}
-                  className="flex-1 px-3 py-2 border rounded-lg"
-                  placeholder="직접 입력하세요"
-                  autoFocus
-                />
-                <button
-                  onClick={() => {
-                    setDirectInputMode({ ...directInputMode, sono: false })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, sono: '정상' }
-                    })
-                  }}
-                  className="px-3 py-2 border rounded-lg hover:bg-gray-100"
-                >
-                  취소
-                </button>
-              </div>
-            ) : (
-              <select
-                value={comprehensiveData.detailedExam.sono}
-                onChange={(e) => {
-                  const value = e.target.value;
-                  if (value === '직접입력') {
-                    setDirectInputMode({ ...directInputMode, sono: true })
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, sono: '' }
-                    });
-                  } else {
-                    setComprehensiveData({
-                      ...comprehensiveData,
-                      detailedExam: { ...comprehensiveData.detailedExam, sono: value }
-                    });
-                  }
-                }}
-                className="w-full px-3 py-2 border rounded-lg"
-              >
-                <option value="정상">정상</option>
-                <option value="직접입력">직접입력...</option>
-              </select>
-            )}
-          </div>
-        </div>
-      </div>
-        </div>
+        <ComprehensiveExamForm
+          data={comprehensiveData}
+          onDataChange={setComprehensiveData}
+        />
         
         {/* 우측: 실시간 미리보기 (3/5) */}
-        <div className="lg:col-span-3 sticky top-8 h-fit">
-          <div className="bg-white rounded-lg shadow-lg p-4 mb-4">
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <FileText className="w-5 h-5" />
-              실시간 미리보기
-            </h3>
-            <div className="text-sm text-gray-600 mb-4">
-              입력하는 내용이 실시간으로 반영됩니다
-            </div>
-            <button
-              onClick={handlePrint}
-              className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
-            >
-              <Printer className="w-4 h-4" />
-              인쇄/PDF
-            </button>
-          </div>
-          
-          {/* 미리보기 내용 */}
-          <div className="border border-gray-300 rounded-lg bg-white overflow-y-auto max-h-[calc(100vh-200px)] print-hide" style={{transform: 'scale(0.8)', transformOrigin: 'top left', width: '125%', height: 'auto'}}>
+        <div className="lg:col-span-3">
+          <PrintPreviewWrapper 
+            onPrint={handlePrint} 
+            previewId="comprehensive-preview"
+            scale={0.8}
+          >
             {renderComprehensivePreview()}
-          </div>
-          
-          {/* 인쇄 전용 내용 (화면에서는 숨김) */}
-          <div className="hidden print:block">
-            {renderComprehensivePreview()}
-          </div>
+          </PrintPreviewWrapper>
         </div>
       </div>
     </div>
@@ -2320,6 +997,16 @@ export default function ExamResultsPage() {
         }
       `}</style>
       
+      {/* iframe 인쇄를 위한 일반 style 태그 */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          #diabetic-preview svg {
+            width: 16pt !important;
+            height: 16pt !important;
+          }
+        }
+      ` }} />
+      
       <div className="max-w-[18cm] mx-auto bg-white">
         {/* Header with gradient background */}
         <header className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2 border-blue-200 p-6 rounded-t-xl mb-8">
@@ -2340,7 +1027,7 @@ export default function ExamResultsPage() {
             <div className="flex items-start">
               <div className="flex-shrink-0 mr-4">
                 <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-6 h-6 text-white exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -2396,7 +1083,7 @@ export default function ExamResultsPage() {
             {/* Vision Card */}
             <div className="bg-white border border-gray-200 rounded-lg p-2 shadow-sm">
               <div className="flex items-center mb-1">
-                <svg className="w-6 h-6 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-blue-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                 </svg>
@@ -2428,7 +1115,7 @@ export default function ExamResultsPage() {
             {/* IOP Card */}
             <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-green-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
                 <h3 className="text-2xl font-bold text-gray-800">안압 검사</h3>
@@ -2461,7 +1148,7 @@ export default function ExamResultsPage() {
         <section className="mb-2">
           <div className="bg-white border border-gray-200 rounded-lg p-2 shadow-sm">
             <div className="flex items-center mb-1">
-              <svg className="w-6 h-6 text-purple-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-6 h-6 text-purple-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
               <h3 className="text-2xl font-bold text-gray-800">안저 검사 결과</h3>
@@ -2491,7 +1178,7 @@ export default function ExamResultsPage() {
         <section className="mb-8">
           <div className="bg-gradient-to-r from-orange-50 to-yellow-50 rounded-lg p-6 border border-orange-200">
             <h3 className="text-3xl font-bold text-gray-800 mb-4 flex items-center">
-              <svg className="w-6 h-6 text-orange-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-6 h-6 text-orange-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
               </svg>
               권고사항 및 향후 계획
@@ -2786,11 +1473,8 @@ export default function ExamResultsPage() {
           
           /* SVG 아이콘 스타일 */
           #hypertension-preview svg {
-            print-color-adjust: exact !important;
-            -webkit-print-color-adjust: exact !important;
-            color-adjust: exact !important;
-            width: 24pt !important;
-            height: 24pt !important;
+            width: 16pt !important;
+            height: 16pt !important;
           }
           
           #hypertension-preview .p-4 {
@@ -2852,6 +1536,16 @@ export default function ExamResultsPage() {
         }
       `}</style>
       
+      {/* iframe 인쇄를 위한 일반 style 태그 */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          #hypertension-preview svg {
+            width: 16pt !important;
+            height: 16pt !important;
+          }
+        }
+      ` }} />
+      
       <div className="max-w-[18cm] mx-auto bg-white">
         {/* Header with gradient background */}
         <header className="bg-gradient-to-r from-purple-50 to-pink-50 border-b-2 border-purple-200 p-6 rounded-t-xl mb-8 pt-6">
@@ -2872,7 +1566,7 @@ export default function ExamResultsPage() {
             <div className="flex items-start">
               <div className="flex-shrink-0 mr-4">
                 <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-6 h-6 text-white exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -2926,7 +1620,7 @@ export default function ExamResultsPage() {
         <section className="mb-8">
           <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
             <div className="flex items-center mb-4">
-              <svg className="w-6 h-6 text-purple-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-6 h-6 text-purple-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
               </svg>
               <h3 className="text-2xl font-bold text-gray-800">안저 검사 결과</h3>
@@ -2963,7 +1657,7 @@ export default function ExamResultsPage() {
             {/* Vision Card */}
             <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-blue-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                 </svg>
@@ -2995,7 +1689,7 @@ export default function ExamResultsPage() {
             {/* IOP Card */}
             <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-green-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
                 <h3 className="text-2xl font-bold text-gray-800">안압 검사</h3>
@@ -3308,8 +2002,8 @@ export default function ExamResultsPage() {
             print-color-adjust: exact !important;
             -webkit-print-color-adjust: exact !important;
             color-adjust: exact !important;
-            width: 24pt !important;
-            height: 24pt !important;
+            width: 16pt !important;
+            height: 16pt !important;
           }
           
           /* 한 페이지 인쇄를 위한 공간 최적화 */
@@ -3333,6 +2027,16 @@ export default function ExamResultsPage() {
           }
         }
       `}</style>
+      
+      {/* iframe 인쇄를 위한 일반 style 태그 */}
+      <style dangerouslySetInnerHTML={{ __html: `
+        @media print {
+          #comprehensive-preview svg {
+            width: 16pt !important;
+            height: 16pt !important;
+          }
+        }
+      ` }} />
         
       <div className="max-w-[18cm] mx-auto bg-white">
         {/* Header with gradient background */}
@@ -3354,7 +2058,7 @@ export default function ExamResultsPage() {
             <div className="flex items-start">
               <div className="flex-shrink-0 mr-4">
                 <div className="w-12 h-12 bg-teal-500 rounded-full flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg className="w-6 h-6 text-white exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                   </svg>
                 </div>
@@ -3410,7 +2114,7 @@ export default function ExamResultsPage() {
             {/* Vision Card */}
             <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-blue-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
                 </svg>
@@ -3442,7 +2146,7 @@ export default function ExamResultsPage() {
             {/* IOP Card */}
             <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-green-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
                 </svg>
                 <h3 className="text-2xl font-bold text-gray-800">안압 검사</h3>
@@ -3477,7 +2181,7 @@ export default function ExamResultsPage() {
             {/* Basic Exam Card */}
             <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-indigo-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-indigo-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
                 </svg>
                 <h3 className="text-2xl font-bold text-gray-800">기본 검사</h3>
@@ -3505,7 +2209,7 @@ export default function ExamResultsPage() {
             {/* Detailed Exam Card */}
             <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
               <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-purple-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-6 h-6 text-purple-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
                 </svg>
                 <h3 className="text-2xl font-bold text-gray-800">정밀 검사</h3>
@@ -3536,7 +2240,7 @@ export default function ExamResultsPage() {
         <section className="mb-8">
           <div className="bg-gradient-to-r from-cyan-50 to-teal-50 rounded-lg p-6 border border-cyan-200">
             <h3 className="text-3xl font-bold text-gray-800 mb-4 flex items-center">
-              <svg className="w-6 h-6 text-cyan-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg className="w-6 h-6 text-cyan-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
               </svg>
               권고사항 및 향후 계획
@@ -3633,7 +2337,7 @@ export default function ExamResultsPage() {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 relative">
+    <div className="min-h-screen bg-gray-50 relative exam-results-page">
       {/* 고정 헤더 */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-lg border-b border-gray-200/60 shadow-sm print-hide">
         <div className="max-w-6xl mx-auto px-4 py-3 sm:py-4">

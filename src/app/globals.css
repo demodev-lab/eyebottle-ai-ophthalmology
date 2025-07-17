@@ -195,6 +195,20 @@ body {
     height: 100% !important;
   }
 
+  /* 검진결과 페이지 아이콘 크기 제한 - 더 구체적인 선택자 사용 */
+  .exam-results-page svg.exam-icon,
+  .exam-results-page .exam-icon svg,
+  #diabetic-preview svg,
+  #hypertension-preview svg,
+  #comprehensive-preview svg {
+    width: 24px !important;
+    height: 24px !important;
+    max-width: 24px !important;
+    max-height: 24px !important;
+    display: inline-block !important;
+    vertical-align: middle !important;
+  }
+
   /* ResponsiveContainer 인쇄 최적화 */
   .recharts-responsive-container {
     width: 100% !important;
