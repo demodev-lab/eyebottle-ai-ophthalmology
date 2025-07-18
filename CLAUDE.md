@@ -253,3 +253,7 @@ When working with files that match the following extensions (.js, .jsx, .ts, .ts
 @.cursor/rules/web/nextjs-convention.mdc
 @.cursor/rules/web/toss-frontend.mdc
 </rules>
+
+## 📅 Date and Time Recording
+
+**중요**: 문서에 날짜를 기록할 때는 반드시 한국/서울 시간대(KST, UTC+9)를 기준으로 현재 시각을 파악하고 진행하세요. 시스템이 UTC나 다른 시간대를 표시하더라도 한국 시간으로 변환하여 기록해야 합니다.

@@ -15,7 +15,7 @@
 1. **🎬 네컷 안과툰** - 만화 업로드 & PDF 다운로드, NotebookLM 팟캐스트 연동
 2. **🤖 아이보틀 챗봇** - 수술확인서·진단서 자동 작성 (업데이트 예정)
 3. **📊 근시케어 차트** - MyoCare Chart (업데이트 예정)
-4. **📋 검진결과 작성** - DM,HTN,눈종검 회신서류 실시간 작성 ✅
+4. **📋 검진결과 작성** - DM,HTN,눈종검 회신서류 실시간 작성 & 인쇄 ✅
 5. **🎙️ 진료녹음 메모** - STT 전사 & 클라우드 저장
 6. **📖 환자 안내자료** - 수술 전후 안내자료 PDF 제공
 7. **📝 문진 도우미** - 증상별 검사 플로차트/챗봇
@@ -30,7 +30,7 @@
 ## 🚀 기술 스택
 
 ### **Frontend Framework**
-- **Next.js 15**: App Router, 최신 React 19 지원
+- **Next.js 15.3.3**: App Router, React 19, Suspense 최적화
 - **TypeScript 5**: 타입 안전성과 개발 생산성
 
 ### **UI/Design System**
@@ -110,7 +110,11 @@ eyebottle/
 │   │   │   └── send-email/
 │   │   │       └── route.ts  # 이메일 전송 API Route 📧
 │   │   ├── exam-results/
-│   │   │   └── page.tsx      # 검진결과 작성 시스템 ✅
+│   │   │   ├── page.tsx      # 검진결과 작성 시스템 ✅
+│   │   │   └── print/        # 인쇄 전용 페이지들
+│   │   │       ├── diabetic/    # 당뇨망막병증 인쇄
+│   │   │       ├── hypertension/# 고혈압망막병증 인쇄
+│   │   │       └── comprehensive/# 눈종합검진 인쇄
 │   │   ├── myocare/
 │   │   │   ├── dashboard/    # 근시케어 대시보드
 │   │   │   ├── patients/     # 환자 관리
@@ -121,6 +125,15 @@ eyebottle/
 │   │   ├── common/           # 공통 컴포넌트 ✨
 │   │   │   ├── demo-video-button.tsx   # YouTube 스타일 데모영상 버튼
 │   │   │   └── quick-nav-menu.tsx      # 퀵 네비게이션 메뉴
+│   │   ├── exam-results/     # 검진결과 전용 컴포넌트 (리팩토링 완료) ✨
+│   │   │   ├── common/       # 공통 컴포넌트
+│   │   │   │   ├── patient-info-form.tsx
+│   │   │   │   ├── vision-test-form.tsx
+│   │   │   │   ├── iop-test-form.tsx
+│   │   │   │   └── print-preview-wrapper.tsx
+│   │   │   ├── diabetic/     # 당뇨망막병증
+│   │   │   ├── hypertension/ # 고혈압망막병증
+│   │   │   └── comprehensive/# 눈종합검진
 │   │   ├── myocare/          # 근시케어 전용 컴포넌트
 │   │   │   ├── charts/       # 차트 컴포넌트들
 │   │   │   ├── common/       # 공통 컴포넌트 (헤더 등)
@@ -132,7 +145,8 @@ eyebottle/
 │   ├── lib/
 │   │   ├── utils.ts          # Tailwind + clsx 유틸리티
 │   │   ├── calculations.ts   # 계산 로직
-│   │   └── storage.ts        # 로컬스토리지 관리
+│   │   ├── storage.ts        # 로컬스토리지 관리
+│   │   └── exam-results-utils.ts # 검진결과 유틸리티 함수
 │   └── types/
 │       ├── chart.ts          # 차트 관련 타입
 │       └── database.ts       # 데이터베이스 타입
