@@ -90,7 +90,7 @@ export default function DiabeticPrintPage() {
                 </div>
               </div>
               <div className="flex-1">
-                <h2 className="text-3xl font-bold text-gray-800 mb-3">검진 결과 요약</h2>
+                <h2 className="text-3xl font-bold text-gray-800 mb-3">당뇨망막병증 검진 결과</h2>
                 <ul className="space-y-2 text-xl">
                   <li className="flex items-start">
                     <span className="inline-block w-2 h-2 bg-green-600 rounded-full mr-2 mt-2"></span>
@@ -295,6 +295,39 @@ export default function DiabeticPrintPage() {
             margin: 15mm;
           }
           
+          /* 기본 폰트 크기 */
+          body {
+            margin: 0;
+            padding: 0;
+            font-size: 11pt;
+          }
+          
+          /* 인쇄 시 텍스트 크기 조정 */
+          .text-5xl { font-size: 24pt !important; }
+          .text-3xl { font-size: 18pt !important; }
+          .text-2xl { font-size: 14pt !important; }
+          .text-xl { font-size: 12pt !important; }
+          .text-lg { font-size: 11pt !important; }
+          
+          /* 헤더 인쇄 최적화 */
+          header {
+            print-color-adjust: exact !important;
+            -webkit-print-color-adjust: exact !important;
+            background: #eff6ff !important;
+            border-radius: 0 !important;
+          }
+          
+          /* 인쇄 시 간격 축소 */
+          .mb-8 { margin-bottom: 1rem !important; }
+          .mb-4 { margin-bottom: 0.5rem !important; }
+          .mb-3 { margin-bottom: 0.375rem !important; }
+          .mb-2 { margin-bottom: 0.25rem !important; }
+          .mb-1 { margin-bottom: 0.125rem !important; }
+          .p-6 { padding: 0.75rem !important; }
+          .p-5 { padding: 0.625rem !important; }
+          .p-4 { padding: 0.5rem !important; }
+          .space-y-2 > * + * { margin-top: 0.25rem !important; }
+          
           /* 아이콘 크기 고정 */
           svg {
             width: 24px !important;
@@ -315,12 +348,6 @@ export default function DiabeticPrintPage() {
           /* 버튼 숨김 */
           button {
             display: none !important;
-          }
-          
-          /* 본문 여백 조정 */
-          body {
-            margin: 0;
-            padding: 0;
           }
           
           /* 최대 너비 유지 */
