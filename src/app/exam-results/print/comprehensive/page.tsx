@@ -70,14 +70,14 @@ export default function ComprehensivePrintPage() {
     return <div className="p-8 text-center">데이터를 로드하는 중...</div>
   }
 
-  const riskColors = {
+  const riskColors: Record<string, string> = {
     '정상': 'text-green-600',
     '경미한': 'text-yellow-600',
     '중등도': 'text-orange-600',
     '심각한': 'text-red-600'
   }
 
-  const riskBgColors = {
+  const riskBgColors: Record<string, string> = {
     '정상': 'bg-green-50 border-green-300',
     '경미한': 'bg-yellow-50 border-yellow-300',
     '중등도': 'bg-orange-50 border-orange-300',
