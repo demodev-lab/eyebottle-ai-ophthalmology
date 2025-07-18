@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 
 interface ComprehensiveData {
@@ -36,7 +36,7 @@ interface ComprehensiveData {
   }
 }
 
-export default function ComprehensivePrintPage() {
+function ComprehensivePrintContent() {
   const searchParams = useSearchParams()
   const [data, setData] = useState<ComprehensiveData | null>(null)
 
@@ -447,5 +447,13 @@ export default function ComprehensivePrintPage() {
         }
       `}</style>
     </div>
+  )
+}
+
+export default function ComprehensivePrintPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center">데이터를 로드하는 중...</div>}>
+      <ComprehensivePrintContent />
+    </Suspense>
   )
 }

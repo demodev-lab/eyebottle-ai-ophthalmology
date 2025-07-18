@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { 
   getDiabeticRetinopathyInfo, 
@@ -30,7 +30,7 @@ interface DiabeticData {
   }
 }
 
-export default function DiabeticPrintPage() {
+function DiabeticPrintContent() {
   const searchParams = useSearchParams()
   const [data, setData] = useState<DiabeticData | null>(null)
 
@@ -357,5 +357,13 @@ export default function DiabeticPrintPage() {
         }
       `}</style>
     </div>
+  )
+}
+
+export default function DiabeticPrintPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center">데이터를 로드하는 중...</div>}>
+      <DiabeticPrintContent />
+    </Suspense>
   )
 }

@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useState, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { 
   getHypertensionRetinopathyInfo,
@@ -32,7 +32,7 @@ interface HypertensionData {
   }
 }
 
-export default function HypertensionPrintPage() {
+function HypertensionPrintContent() {
   const searchParams = useSearchParams()
   const [data, setData] = useState<HypertensionData | null>(null)
 
@@ -345,5 +345,13 @@ export default function HypertensionPrintPage() {
         }
       `}</style>
     </div>
+  )
+}
+
+export default function HypertensionPrintPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center">데이터를 로드하는 중...</div>}>
+      <HypertensionPrintContent />
+    </Suspense>
   )
 }
