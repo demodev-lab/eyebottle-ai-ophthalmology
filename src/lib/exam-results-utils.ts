@@ -214,7 +214,7 @@ export const getComprehensivePlan = (summary: {
   visualField: string
   sono: string
 }) => {
-  let plans: string[] = []
+  const plans: string[] = []
   
   // 위험도 수준에 따른 계획
   if (summary.riskLevel === '심각한') {
