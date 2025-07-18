@@ -66,37 +66,59 @@ body {
 /* 인쇄 스타일 */
 @media print {
   body {
-    font-size: 8pt;
+    font-size: 11pt;
     color: black;
     background: white;
-    line-height: 1.2;
+    line-height: 1.4;
     margin: 0;
     padding: 0;
   }
 
-  /* 불필요한 요소 숨김 */
-  .print\:hidden {
+  /* 페이지 설정 */
+  @page {
+    size: A4;
+    margin: 15mm;
+  }
+
+  /* 화면 전용 요소들 숨김 */
+  .print\:hidden,
+  .print-hide {
     display: none !important;
   }
 
-  /* 헤더, 네비게이션, 버튼 숨김 */
-  header,
+  /* 네비게이션 숨김 (footer는 유지) */
   nav,
-  .navigation,
-  .header,
-  .footer {
+  .navigation {
     display: none !important;
   }
+  
 
   /* 버튼들 숨김 */
   button {
     display: none !important;
   }
 
-  /* 페이지 설정 - 여백 최소화 */
-  @page {
-    size: A4;
-    margin: 0.5cm;
+  /* 인쇄 시 보이는 요소들 */
+  .print\:block {
+    display: block !important;
+  }
+
+  /* 인쇄 내용 최적화 */
+  .print-content {
+    background: white !important;
+    box-shadow: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+  }
+
+
+
+  /* footer 표시 */
+  footer {
+    display: block !important;
+    margin-top: 20px;
+    padding-top: 10px;
+    border-top: 1px solid #e5e5e5;
   }
 
   /* 진행 그래프 페이지 전용 스타일 */
@@ -188,26 +210,22 @@ body {
     margin: 0 !important;
   }
 
-  /* SVG 요소 인쇄 최적화 */
-  svg {
+  /* 차트 SVG 요소 인쇄 최적화 */
+  .recharts-wrapper svg,
+  .recharts-surface {
     overflow: visible !important;
     width: 100% !important;
     height: 100% !important;
   }
-
-  /* 검진결과 페이지 아이콘 크기 제한 - 더 구체적인 선택자 사용 */
-  .exam-results-page svg.exam-icon,
-  .exam-results-page .exam-icon svg,
-  #diabetic-preview svg,
-  #hypertension-preview svg,
-  #comprehensive-preview svg {
+  
+  /* 일반 아이콘 SVG는 크기 유지 */
+  svg:not(.recharts-surface) {
     width: 24px !important;
     height: 24px !important;
     max-width: 24px !important;
     max-height: 24px !important;
-    display: inline-block !important;
-    vertical-align: middle !important;
   }
+
 
   /* ResponsiveContainer 인쇄 최적화 */
   .recharts-responsive-container {

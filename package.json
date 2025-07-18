@@ -8,7 +8,10 @@
     "dev:fast": "WATCHPACK_POLLING=true CHOKIDAR_USEPOLLING=true FAST_REFRESH=true next dev --turbopack",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "test": "playwright test",
+    "test:ui": "playwright test --ui",
+    "test:debug": "playwright test --debug"
   },
   "dependencies": {
     "@clerk/localizations": "^3.18.1",

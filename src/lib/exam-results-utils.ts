@@ -176,3 +176,74 @@ export const getComprehensiveRiskLevel = (_data: {
   // 실제 로직은 원본 파일에서 가져와야 함
   return '정상'
 }
+
+// 종합검진 위험도 평가 메시지
+export const getComprehensiveRiskAssessment = (summary: {
+  riskLevel: string
+  mainFindings: string
+  followUp: string
+  comprehensiveFinding: string
+}) => {
+  const riskLevel = summary.riskLevel
+  
+  if (riskLevel === '심각한') {
+    return '여러 질환의 위험도가 높아 종합적인 관리가 필요합니다. 담당의와 상의하여 맞춤형 치료 계획을 수립하시기 바랍니다.'
+  } else if (riskLevel === '중등도') {
+    return '일부 질환의 위험도가 높아 해당 질환에 대한 집중 관리가 필요합니다. 정기적인 추적 검사를 권장합니다.'
+  } else if (riskLevel === '경미한') {
+    return '여러 질환의 위험도가 중간 수준으로 예방적 관리가 중요합니다. 생활습관 개선과 정기 검진을 권장합니다.'
+  } else {
+    return '전반적인 눈 건강 상태가 양호합니다. 정기적인 검진으로 건강한 상태를 유지하시기 바랍니다.'
+  }
+}
+
+// 종합검진 통합 계획
+export const getComprehensivePlan = (summary: {
+  riskLevel: string
+  mainFindings: string
+  followUp: string
+  comprehensiveFinding: string
+}, basicExam: {
+  refraction: string
+  externalEye: string
+  lens: string
+  fundus: string
+}, detailedExam: {
+  topography: string
+  oct: string
+  visualField: string
+  sono: string
+}) => {
+  let plans: string[] = []
+  
+  // 위험도 수준에 따른 계획
+  if (summary.riskLevel === '심각한') {
+    plans.push('<strong>• 즉각적인 치료가 필요합니다:</strong> 발견된 이상 소견에 대해 신속한 치료를 시작하세요.')
+    plans.push('<strong>• 정밀 검사:</strong> 추가 정밀 검사를 통해 정확한 진단과 치료 계획을 수립하세요.')
+  } else if (summary.riskLevel === '중등도') {
+    plans.push('<strong>• 적극적인 관리가 필요합니다:</strong> 정기적인 추적 검사와 치료를 병행하세요.')
+    plans.push('<strong>• 생활습관 개선:</strong> 위험 요인을 줄이기 위한 생활습관 개선이 중요합니다.')
+  } else if (summary.riskLevel === '경미한') {
+    plans.push('<strong>• 정기적인 모니터링:</strong> 경미한 이상이 진행되지 않도록 주기적으로 확인하세요.')
+    plans.push('<strong>• 예방적 관리:</strong> 건강한 생활습관을 유지하여 진행을 예방하세요.')
+  } else {
+    plans.push('<strong>• 정기 검진 유지:</strong> 현재 상태를 유지하기 위해 연 1회 정기 검진을 권장합니다.')
+  }
+  
+  // 검사 결과에 따른 추가 권고사항
+  if (basicExam.fundus.includes('이상') || detailedExam.oct.includes('이상')) {
+    plans.push('<strong>• 망막 관리:</strong> 정기적인 안저 검사와 OCT 검사로 변화를 모니터링하세요.')
+  }
+  
+  if (detailedExam.visualField.includes('이상')) {
+    plans.push('<strong>• 시야 검사:</strong> 시야 결손 진행 여부를 정기적으로 확인하세요.')
+  }
+  
+  // 공통 권고사항
+  plans.push('<br/><strong>공통 권고사항:</strong>')
+  plans.push('• 정기적인 안과 검진으로 조기 발견과 치료에 힘쓰세요.')
+  plans.push('• 균형 잡힌 식습관과 규칙적인 운동을 실천하세요.')
+  plans.push('• 흡연은 모든 안질환의 위험을 높이므로 금연을 권장합니다.')
+  
+  return plans.join('<br/>')
+}

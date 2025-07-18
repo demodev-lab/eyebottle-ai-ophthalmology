@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Exam Results Printing', () => {
   test.beforeEach(async ({ page }) => {
     // 검진 결과 페이지로 이동
-    await page.goto('http://localhost:3001/exam-results');
+    await page.goto('http://localhost:3000/exam-results');
     
     // 당뇨망막병증 템플릿 선택
     await page.getByRole('button', { name: '당뇨망막병증 검진' }).click();
