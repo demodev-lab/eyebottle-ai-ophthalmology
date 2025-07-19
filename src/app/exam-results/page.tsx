@@ -9,6 +9,7 @@ import { PrintPreviewWrapper } from '@/components/exam-results/common/print-prev
 import { DiabeticExamForm } from '@/components/exam-results/diabetic/diabetic-exam-form'
 import { HypertensionExamForm } from '@/components/exam-results/hypertension/hypertension-exam-form'
 import { ComprehensiveExamForm } from '@/components/exam-results/comprehensive/comprehensive-exam-form'
+import { RecentExamsList } from '@/components/exam-results/recent-exams/recent-exams-list'
 import { 
   getDiabeticRetinopathyInfo, 
   getDiabeticRetinopathyPlan,
@@ -17,6 +18,7 @@ import {
   getHypertensionRetinopathyPlan,
   getComprehensiveRiskInfo
 } from '@/lib/exam-results-utils'
+import { saveExamResult, SavedExamResult } from '@/lib/exam-results-storage'
 
 // 검진 타입 정의
 type ExamType = 'diabetic' | 'hypertension' | 'comprehensive' | null
@@ -217,7 +219,7 @@ export default function ExamResultsPage() {
   }, [comprehensiveData.summary.riskLevel])
 
   // 새로운 인쇄 함수 - 별도 페이지에서 인쇄
-  const handlePrint = (type: ExamType) => {
+  const handlePrint = async (type: ExamType) => {
     if (!type) return;
     
     let data;
@@ -235,9 +237,49 @@ export default function ExamResultsPage() {
         return;
     }
     
+    // 인쇄 시 최근 내역에 저장
+    try {
+      await saveExamResult(
+        type,
+        data.name,
+        data.examDate,
+        data.doctorName,
+        data
+      );
+      
+      // 저장 완료 후 커스텀 이벤트 발생
+      window.dispatchEvent(new Event('examSaved'));
+      console.log('검진 결과 저장 및 인쇄 시작');
+    } catch (error) {
+      console.error('검진 결과 저장 실패:', error);
+      // 저장 실패해도 인쇄는 진행
+    }
+    
     // 데이터를 URL 파라미터로 전달
     const encodedData = encodeURIComponent(JSON.stringify(data));
     window.open(`/exam-results/print/${type}?data=${encodedData}`, '_blank');
+  };
+
+  // 최근 검진 선택 시 폼 채우기
+  const handleSelectRecentExam = (exam: SavedExamResult) => {
+    console.log('최근 검진 선택:', exam);
+    
+    // 검진 타입 설정
+    setSelectedType(exam.examType);
+    
+    // 해당 검진 타입의 데이터 업데이트
+    // examData는 이미 올바른 타입으로 저장되어 있으므로 타입 단언 사용
+    switch (exam.examType) {
+      case 'diabetic':
+        setDiabeticData(exam.examData as DiabeticData);
+        break;
+      case 'hypertension':
+        setHypertensionData(exam.examData as HypertensionData);
+        break;
+      case 'comprehensive':
+        setComprehensiveData(exam.examData as ComprehensiveData);
+        break;
+    }
   };
 
   const renderTemplateSelector = () => (
@@ -292,6 +334,9 @@ export default function ExamResultsPage() {
           </div>
         </button>
       </div>
+      
+      {/* 최근 작성 내역 */}
+      <RecentExamsList onSelectExam={handleSelectRecentExam} />
     </div>
   )
 
