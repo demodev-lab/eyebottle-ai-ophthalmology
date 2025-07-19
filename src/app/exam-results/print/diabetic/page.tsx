@@ -288,15 +288,15 @@ function DiabeticPrintContent() {
       {/* 인쇄용 인라인 스타일 */}
       <style jsx>{`
         @media print {
-          /* 페이지 설정 */
+          /* 페이지 설정 - 브라우저 헤더/푸터 제거 */
           @page {
             size: A4;
-            margin: 15mm;
+            margin: 0;  /* 브라우저 자동 헤더/푸터 제거 */
           }
           
           /* 기본 폰트 크기 */
           body {
-            margin: 0;
+            margin: 1.5cm;  /* 브라우저 헤더/푸터 제거 후 콘텐츠 여백 */
             padding: 0;
             font-size: 11pt;
           }

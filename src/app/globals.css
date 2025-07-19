@@ -70,14 +70,14 @@ body {
     color: black;
     background: white;
     line-height: 1.4;
-    margin: 0;
+    margin: 1.5cm;  /* 브라우저 헤더/푸터 제거 후 콘텐츠 여백 */
     padding: 0;
   }
 
-  /* 페이지 설정 */
+  /* 페이지 설정 - 브라우저 헤더/푸터 제거 */
   @page {
     size: A4;
-    margin: 15mm;
+    margin: 0;  /* 브라우저 자동 헤더/푸터 제거 */
   }
 
   /* 화면 전용 요소들 숨김 */
@@ -470,11 +470,11 @@ body {
   display: none;
 }
 
-/* 인쇄 스타일 */
+/* 인쇄 스타일 (안과 만화용) */
 @media print {
-  /* 페이지 설정 */
+  /* 페이지 설정 - 브라우저 헤더/푸터 제거 */
   @page {
-    margin: 1.5cm;
+    margin: 0;  /* 브라우저 자동 헤더/푸터 제거 */
     size: A4;
   }
 

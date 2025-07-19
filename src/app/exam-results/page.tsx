@@ -1,9 +1,8 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowLeft, Eye, Heart, Activity, Play } from 'lucide-react'
+import { Eye, Heart, Activity } from 'lucide-react'
 import { StickyAppHeader } from '@/components/common/app-header'
 import { ExamTabNavigation } from '@/components/exam-results/common/exam-tab-navigation'
 import { PrintPreviewWrapper } from '@/components/exam-results/common/print-preview-wrapper'

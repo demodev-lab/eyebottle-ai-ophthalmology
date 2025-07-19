@@ -21,7 +21,6 @@ import { PlayIcon } from "@heroicons/react/24/solid";
 import { StickyAppHeader } from "@/components/common/app-header";
 import { LandingNavigation } from "@/components/common/landing-navigation";
 import { updates, categoryStyles } from "@/data/updates";
-import { useClerk } from '@clerk/nextjs';
 import { ProtectedLink } from "@/components/common/protected-link";
 
 // 데모 영상 데이터 타입
@@ -49,9 +48,6 @@ export default function Home() {
 
   // 업데이트 모달 상태 관리
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
-  
-  // Clerk hook
-  const { openSignIn } = useClerk();
 
   // ESC 키로 모달 닫기
   useEffect(() => {
