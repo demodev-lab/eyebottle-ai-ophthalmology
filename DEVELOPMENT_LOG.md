@@ -6,6 +6,27 @@
 
 ### **2025년 7월 19일**
 
+- **검진결과 최근 작성 내역 기능 구현** 📝
+  - **구현 목표**:
+    - 최근 작성(인쇄)한 검진 결과 10개를 저장하고 표시
+    - localStorage 사용하되, 추후 Supabase 마이그레이션 고려한 구조
+    - 코드 복잡도 최소화를 위한 컴포넌트 분리
+  - **기술적 구현**:
+    - `lib/exam-results-storage.ts`: Promise 기반 저장/조회/삭제 API
+    - `components/exam-results/recent-exams/recent-exams-list.tsx`: 최근 내역 UI 컴포넌트
+    - localStorage 변경 감지 및 실시간 업데이트 (storage 이벤트 + 커스텀 이벤트)
+    - TypeScript 타입 안전성 확보 (DiabeticData, HypertensionData, ComprehensiveData)
+  - **주요 기능**:
+    - 인쇄 시 자동으로 최근 내역에 추가
+    - 최근 10개만 유지 (오래된 것 자동 삭제)
+    - 항목 클릭 시 해당 데이터로 폼 자동 채우기
+    - 개별 삭제 기능
+    - 작성 시간 표시 (방금 전, N분 전, N시간 전 등)
+  - **UI/UX 개선**:
+    - 검진 카드와 최근 내역 사이 간격 조정 (mt-12 → mt-16)
+    - 검진 유형별 색상 구분 (당뇨: 빨강, 고혈압: 노랑, 종합: 파랑)
+    - 테이블 호버 효과 및 클릭 가능 표시
+
 - **검진결과 인쇄 기능 대폭 개선** 🖨️
   - **문제 해결**:
     - styled-jsx 스타일이 iframe으로 전달되지 않는 문제 해결
