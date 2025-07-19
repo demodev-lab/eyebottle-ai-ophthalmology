@@ -15,9 +15,10 @@ import {
   Droplets,
   Baby,
   Moon,
-  Microscope
+  Microscope,
+  Newspaper
 } from "lucide-react";
-import { QuickNavMenu } from '@/components/common/quick-nav-menu';
+import { StickyAppHeader } from '@/components/common/app-header';
 
 export default function AboutPage() {
   // 메일 팝업 상태 관리
@@ -134,16 +135,11 @@ export default function AboutPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/20 to-purple-50/30">
-      {/* 고정 홈 버튼 - 항상 표시 */}
-      <div className="fixed top-6 left-6 z-50">
-        <Link 
-          href="/"
-          className="flex items-center gap-2 px-4 py-2 bg-indigo-500/90 hover:bg-indigo-600/90 text-white backdrop-blur-sm rounded-xl transition-all duration-300 hover:scale-105 shadow-xl border border-white/20"
-        >
-          <HomeIcon className="w-5 h-5" />
-          <span className="font-semibold">홈으로</span>
-        </Link>
-      </div>
+      {/* 통합 헤더 */}
+      <StickyAppHeader 
+        pageTitle="About Me"
+        showDemoVideo={false}
+      />
       {/* 1. 헤더 섹션 (진료 사진 배경) */}
       <section className="relative bg-gradient-to-br from-blue-400 via-indigo-400 to-purple-400 text-white overflow-hidden">
         {/* 배경 이미지 */}
@@ -157,24 +153,6 @@ export default function AboutPage() {
           />
         </div>
         <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/50 via-indigo-400/30 to-purple-500/40" />
-        
-        {/* 상단 네비게이션 버튼들 - 헤더 내에서만 보임 */}
-        <div className="absolute top-6 left-6 z-20">
-          <Link 
-            href="/"
-            className="flex items-center gap-2 px-4 py-2 bg-white/20 hover:bg-white/30 backdrop-blur-sm rounded-xl transition-all duration-300 hover:scale-105 shadow-lg"
-          >
-            <HomeIcon className="w-5 h-5" />
-            <span className="font-semibold">홈으로</span>
-          </Link>
-        </div>
-        
-        {/* 주요 기능 네비게이션 메뉴 */}
-        <div className="absolute top-6 right-6 z-20">
-          <div className="bg-white/20 backdrop-blur-sm rounded-xl p-1">
-            <QuickNavMenu />
-          </div>
-        </div>
 
         <div className="max-w-7xl mx-auto px-8 lg:px-16 py-20 lg:py-32 relative z-10">
           <div className="text-center">
@@ -182,7 +160,7 @@ export default function AboutPage() {
             <div className="w-32 h-32 lg:w-40 lg:h-40 mx-auto mb-8 rounded-full overflow-hidden bg-white/10 backdrop-blur-sm p-4">
               <div className="w-full h-full rounded-full bg-white/90 flex items-center justify-center">
                 <Image
-                  src="/eyebottle-logo.png"
+                  src="/assets/logos/eyebottle-logo.png"
                   alt="아이보틀 로고"
                   width={80}
                   height={80}
@@ -446,86 +424,224 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 3. "전문 진료 분야" 섹션 - 6개 카드 */}
-      <section id="specialties-section" className="max-w-7xl mx-auto px-8 lg:px-16 py-16 lg:py-24">
-        <h2 className="text-3xl lg:text-4xl font-bold text-slate-700 text-center mb-12">전문 진료 분야</h2>
+      {/* 3. 언론 활동 섹션 */}
+      <section className="max-w-7xl mx-auto px-8 lg:px-16 py-16 lg:py-24">
+        <h2 className="text-3xl lg:text-4xl font-bold text-slate-700 text-center mb-12">언론 활동</h2>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* 백내장 */}
-          <div className="bg-blue-100 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center mb-4">
-              <Eye className="w-8 h-8 text-blue-500" />
+        <div className="max-w-3xl mx-auto">
+          <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
+            <div className="flex items-start gap-4">
+              <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
+                <Newspaper className="w-6 h-6 text-blue-600" />
+              </div>
+              <div className="flex-1">
+                <div className="flex items-center gap-3 text-sm text-slate-500 mb-2">
+                  <span>2025.06.30</span>
+                  <span>•</span>
+                  <span className="font-medium">부산일보</span>
+                </div>
+                <h3 className="text-lg font-bold text-slate-700 mb-2">
+                  어린이 근시, 아트로핀 점안액으로 진행 늦출 수 있다
+                </h3>
+                <p className="text-sm text-slate-600 mb-4">
+                  아트로핀 점안액(0.01~0.05%)으로 근시 진행을 50~77% 억제 가능. 주 2시간 야외활동과 1-2-3-4-5 생활습관 권장
+                </p>
+                <a 
+                  href="https://www.busan.com/view/busan/view.php?code=2025063018253865016"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 font-medium text-sm"
+                >
+                  기사 보기 <ArrowRightIcon className="w-4 h-4" />
+                </a>
+              </div>
             </div>
-            <h3 className="text-xl font-bold text-slate-700 mb-2">백내장</h3>
-            <p className="text-slate-600 mb-4">난치성 백내장 포함<br className="sm:hidden" /> 최신 수술 기법 적용</p>
-            <button className="text-indigo-500 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-              자세히 보기 <ArrowRightIcon className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* 녹내장 */}
-          <div className="bg-emerald-100 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center mb-4">
-              <Droplets className="w-8 h-8 text-emerald-500" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-700 mb-2">녹내장</h3>
-            <p className="text-slate-600 mb-4">조기 진단 및 치료<br className="sm:hidden" /> 정기적인 관리</p>
-            <button className="text-indigo-500 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-              자세히 보기 <ArrowRightIcon className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* 근시치료 */}
-          <div className="bg-indigo-100 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center mb-4">
-              <Moon className="w-8 h-8 text-indigo-500" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-700 mb-2">근시치료</h3>
-            <p className="text-slate-600 mb-4">드림렌즈, 마이오사이트<br className="sm:hidden" /> 근시 진행 억제</p>
-            <button className="text-indigo-500 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-              자세히 보기 <ArrowRightIcon className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* 소아안과 */}
-          <div className="bg-purple-100 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center mb-4">
-              <Baby className="w-8 h-8 text-purple-500" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-700 mb-2">소아안과</h3>
-            <p className="text-slate-600 mb-4">소아 사시, 약시<br className="sm:hidden" /> 근시 관리</p>
-            <button className="text-indigo-500 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-              자세히 보기 <ArrowRightIcon className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* 건조증 */}
-          <div className="bg-cyan-100 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center mb-4">
-              <Droplets className="w-8 h-8 text-cyan-500" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-700 mb-2">건조증</h3>
-            <p className="text-slate-600 mb-4">맞춤형 치료<br className="sm:hidden" /> 지속적인 관리</p>
-            <button className="text-indigo-500 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-              자세히 보기 <ArrowRightIcon className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* 기타 전안부질환 */}
-          <div className="bg-amber-100 rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
-            <div className="w-16 h-16 bg-white rounded-xl flex items-center justify-center mb-4">
-              <Microscope className="w-8 h-8 text-amber-500" />
-            </div>
-            <h3 className="text-xl font-bold text-slate-700 mb-2">기타 전안부질환</h3>
-            <p className="text-slate-600 mb-4">익상편, 첩모<br className="sm:hidden" /> 각막질환 등</p>
-            <button className="text-indigo-500 font-semibold flex items-center gap-1 hover:gap-2 transition-all">
-              자세히 보기 <ArrowRightIcon className="w-4 h-4" />
-            </button>
           </div>
         </div>
       </section>
 
-      {/* 4. 하단 정보 섹션 - 4개 카드 */}
+      {/* 4. "전문 진료 분야" 섹션 */}
+      <section id="specialties-section" className="max-w-7xl mx-auto px-8 lg:px-16 py-16 lg:py-24">
+        <h2 className="text-3xl lg:text-4xl font-bold text-slate-700 text-center mb-12">전문 진료 분야</h2>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto">
+          {/* 백내장 */}
+          <div className="relative bg-gradient-to-br from-blue-50 to-sky-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
+            <h3 className="text-xl font-bold text-slate-800 mb-3">백내장</h3>
+            <p className="text-blue-600 font-semibold mb-4">안전한 수술 기법</p>
+            
+            <div className="bg-white/70 rounded-xl p-4 mb-4">
+              <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
+                <Eye className="w-4 h-4 text-blue-500" />
+                최신 초음파 수술 기법
+              </p>
+            </div>
+            
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li className="flex items-center gap-2">
+                <span className="text-blue-500">●</span> 프리미엄 인공수정체
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-blue-500">●</span> 난치성 백내장 수술 가능
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-blue-500">●</span> 당일 수술 가능
+              </li>
+            </ul>
+            
+            <div className="absolute top-4 right-4 w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center opacity-50 group-hover:opacity-100 transition-opacity">
+              <Eye className="w-6 h-6 text-blue-600" />
+            </div>
+          </div>
+
+          {/* 녹내장 */}
+          <div className="relative bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
+            <h3 className="text-xl font-bold text-slate-800 mb-3">녹내장</h3>
+            <p className="text-emerald-600 font-semibold mb-4">조기 진단과 꾸준한 관리</p>
+            
+            <div className="bg-white/70 rounded-xl p-4 mb-4">
+              <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
+                <Droplets className="w-4 h-4 text-emerald-500" />
+                조기 중심 안압 검지검진 필수
+              </p>
+            </div>
+            
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li className="flex items-center gap-2">
+                <span className="text-emerald-500">●</span> 안압 및 시신경 검사
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-emerald-500">●</span> 최신 기계에 의한 정밀 시야 검사
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-emerald-500">●</span> 망막정 정밀 치료
+              </li>
+            </ul>
+            
+            <div className="absolute top-4 right-4 w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center opacity-50 group-hover:opacity-100 transition-opacity">
+              <Droplets className="w-6 h-6 text-emerald-600" />
+            </div>
+          </div>
+
+          {/* 근시치료 */}
+          <div className="relative bg-gradient-to-br from-purple-50 to-violet-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
+            <h3 className="text-xl font-bold text-slate-800 mb-3">아트로핀 점안액 치료</h3>
+            <p className="text-purple-600 font-semibold mb-4">근시 진행 억제 최대 77%</p>
+            
+            <div className="bg-white/70 rounded-xl p-4 mb-4">
+              <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
+                <Moon className="w-4 h-4 text-purple-500" />
+                부산정보 인터뷰 전담의
+              </p>
+            </div>
+            
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li className="flex items-center gap-2">
+                <span className="text-purple-500">●</span> 드림렌즈, 마이오사이트
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-purple-500">●</span> 1-2-3-4-5 생활습관 가이드
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-purple-500">●</span> 맞춤형 근시 진행 관리
+              </li>
+            </ul>
+            
+            <div className="absolute top-4 right-4 w-12 h-12 bg-purple-100 rounded-full flex items-center justify-center opacity-50 group-hover:opacity-100 transition-opacity">
+              <Moon className="w-6 h-6 text-purple-600" />
+            </div>
+          </div>
+
+          {/* 소아안과 */}
+          <div className="relative bg-gradient-to-br from-pink-50 to-rose-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
+            <h3 className="text-xl font-bold text-slate-800 mb-3">소아안과</h3>
+            <p className="text-pink-600 font-semibold mb-4">아이들의 눈 건강 지킴이</p>
+            
+            <div className="bg-white/70 rounded-xl p-4 mb-4">
+              <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
+                <Baby className="w-4 h-4 text-pink-500" />
+                소아 시각 발달 전문 검사
+              </p>
+            </div>
+            
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li className="flex items-center gap-2">
+                <span className="text-pink-500">●</span> 소아 사시, 약시 치료
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-pink-500">●</span> 성장기 근시 관리
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-pink-500">●</span> 정기적인 시력 검진
+              </li>
+            </ul>
+            
+            <div className="absolute top-4 right-4 w-12 h-12 bg-pink-100 rounded-full flex items-center justify-center opacity-50 group-hover:opacity-100 transition-opacity">
+              <Baby className="w-6 h-6 text-pink-600" />
+            </div>
+          </div>
+
+          {/* 건조증 */}
+          <div className="relative bg-gradient-to-br from-cyan-50 to-sky-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
+            <h3 className="text-xl font-bold text-slate-800 mb-3">건조증</h3>
+            <p className="text-cyan-600 font-semibold mb-4">맞춤형 건조증 치료</p>
+            
+            <div className="bg-white/70 rounded-xl p-4 mb-4">
+              <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
+                <Droplets className="w-4 h-4 text-cyan-500" />
+                눈물층 정밀 검사 시스템
+              </p>
+            </div>
+            
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li className="flex items-center gap-2">
+                <span className="text-cyan-500">●</span> 자가혈청 치료
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-cyan-500">●</span> IPL 레이저 치료
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-cyan-500">●</span> 지속적인 관리 프로그램
+              </li>
+            </ul>
+            
+            <div className="absolute top-4 right-4 w-12 h-12 bg-cyan-100 rounded-full flex items-center justify-center opacity-50 group-hover:opacity-100 transition-opacity">
+              <Droplets className="w-6 h-6 text-cyan-600" />
+            </div>
+          </div>
+
+          {/* 기타 전안부질환 */}
+          <div className="relative bg-gradient-to-br from-amber-50 to-yellow-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
+            <h3 className="text-xl font-bold text-slate-800 mb-3">기타 전안부질환</h3>
+            <p className="text-amber-600 font-semibold mb-4">다양한 안질환 전문 치료</p>
+            
+            <div className="bg-white/70 rounded-xl p-4 mb-4">
+              <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
+                <Microscope className="w-4 h-4 text-amber-500" />
+                정밀 검사와 전문 치료
+              </p>
+            </div>
+            
+            <ul className="space-y-2 text-sm text-slate-600">
+              <li className="flex items-center gap-2">
+                <span className="text-amber-500">●</span> 익상편, 첩모 수술
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-amber-500">●</span> 안검염 치료
+              </li>
+              <li className="flex items-center gap-2">
+                <span className="text-amber-500">●</span> 각막·결막 질환
+              </li>
+            </ul>
+            
+            <div className="absolute top-4 right-4 w-12 h-12 bg-amber-100 rounded-full flex items-center justify-center opacity-50 group-hover:opacity-100 transition-opacity">
+              <Microscope className="w-6 h-6 text-amber-600" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 5. 하단 정보 섹션 - 4개 카드 */}
       <section className="max-w-7xl mx-auto px-8 lg:px-16 py-16 lg:py-24">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {/* 기본 정보 */}
@@ -571,7 +687,7 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* 5. 연락처 카드 */}
+      {/* 6. 연락처 카드 */}
       <section className="max-w-4xl mx-auto px-8 lg:px-16 py-16">
         <div className="bg-gradient-to-br from-indigo-400 via-purple-400 to-pink-400 text-white rounded-3xl p-8 lg:p-12 text-center shadow-xl">
           <h2 className="text-3xl font-bold mb-2">이안과</h2>
@@ -684,7 +800,7 @@ export default function AboutPage() {
         </div>
       )}
 
-      {/* 6. 푸터 */}
+      {/* 7. 푸터 */}
       <footer className="bg-slate-700 text-white py-8">
         <div className="max-w-7xl mx-auto px-8 lg:px-16 text-center">
           <p>© 2025 이동은 안과 전문의. All rights reserved.</p>

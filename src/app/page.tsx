@@ -18,9 +18,10 @@ import {
   XMarkIcon
 } from "@heroicons/react/24/outline";
 import { PlayIcon } from "@heroicons/react/24/solid";
-import { QuickNavMenu } from "@/components/common/quick-nav-menu";
+import { StickyAppHeader } from "@/components/common/app-header";
+import { LandingNavigation } from "@/components/common/landing-navigation";
 import { updates, categoryStyles } from "@/data/updates";
-import { SignedIn, SignedOut, UserButton, useClerk } from '@clerk/nextjs';
+import { useClerk } from '@clerk/nextjs';
 import { ProtectedLink } from "@/components/common/protected-link";
 
 // 데모 영상 데이터 타입
@@ -49,6 +50,7 @@ export default function Home() {
   // 업데이트 모달 상태 관리
   const [isUpdateModalOpen, setIsUpdateModalOpen] = useState(false);
   
+  // Clerk hook
   const { openSignIn } = useClerk();
 
   // ESC 키로 모달 닫기
@@ -473,53 +475,11 @@ export default function Home() {
       )}
 
       {/* 헤더 네비게이션 */}
-      <header className="bg-white/95 backdrop-blur-lg border-b border-slate-200/60 sticky top-0 z-50 shadow-sm">
-        <div className="container mx-auto px-6 lg:px-8 py-3 sm:py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-4">
-              <div className="relative">
-                <Image
-                  src="/assets/logos/eyebottle-logo.png"
-                  alt="아이보틀 로고"
-                  width={44}
-                  height={44}
-                  className="rounded-xl shadow-sm"
-                />
-              </div>
-              <h1 className="text-2xl lg:text-3xl font-bold text-slate-800 tracking-tight">아이보틀</h1>
-              <span className="text-xs font-semibold text-blue-700 bg-blue-100/80 px-3 py-1.5 rounded-full border border-blue-200">Beta</span>
-            </div>
-            {/* Desktop Navigation */}
-            <nav className="hidden lg:flex items-center space-x-8">
-              <a href="#features" className="text-base font-medium text-slate-600 hover:text-blue-600 transition-colors">주요 기능</a>
-              <button onClick={() => setIsUpdateModalOpen(true)} className="text-base font-medium text-slate-600 hover:text-blue-600 transition-colors">업데이트</button>
-              <a href="#footer-nav" className="text-base font-medium text-slate-600 hover:text-blue-600 transition-colors">소개</a>
-              <a href="#footer-nav" className="text-base font-medium text-slate-600 hover:text-blue-600 transition-colors">문의</a>
-              
-              {/* 로그인/사용자 버튼 */}
-              <SignedOut>
-                <button 
-                  onClick={() => openSignIn()}
-                  className="text-base font-medium text-white bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2 rounded-lg hover:from-blue-700 hover:to-indigo-700 transition-all duration-200 shadow-sm hover:shadow-md"
-                >
-                  로그인
-                </button>
-              </SignedOut>
-              <SignedIn>
-                <UserButton afterSignOutUrl="/" />
-              </SignedIn>
-              
-              {/* 주요 기능 네비게이션 메뉴 */}
-              <QuickNavMenu />
-            </nav>
-            {/* Mobile menu - QuickNavMenu만 표시 */}
-            <div className="lg:hidden">
-              <QuickNavMenu />
-            </div>
-          </div>
-        </div>
-
-      </header>
+      <StickyAppHeader 
+        transparentOnTop={false}
+        showHomeText={true}
+        customNavigation={<LandingNavigation onUpdateClick={() => setIsUpdateModalOpen(true)} />}
+      />
 
       {/* 메인 히어로 섹션 */}
       <main className="container mx-auto px-6 lg:px-8 py-20 lg:py-28">
@@ -529,13 +489,13 @@ export default function Home() {
             {/* 메인 로고 */}
             <div className="flex justify-center lg:justify-start mb-10">
               <div className="relative">
-                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-2xl blur-xl"></div>
+                <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-3xl blur-xl"></div>
                 <Image
                   src="/assets/logos/eyebottle-logo.png"
                   alt="아이보틀 로고"
                   width={120}
                   height={120}
-                  className="relative rounded-2xl shadow-lg ring-1 ring-slate-200/50"
+                  className="relative rounded-3xl shadow-lg ring-1 ring-slate-200/50"
                 />
               </div>
             </div>

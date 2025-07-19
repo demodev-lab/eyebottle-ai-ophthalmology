@@ -208,6 +208,43 @@ npm ci
 2. **File permissions**: May need to chmod +x for scripts
 3. **Path issues**: Always use Unix-style paths in WSL2
 
+## 🎨 UI/UX Guidelines
+
+### Unified Header System
+The application uses a unified header system for consistency across all pages. Key principles:
+
+1. **Always use StickyAppHeader**
+   ```tsx
+   import { StickyAppHeader } from '@/components/common/app-header';
+   ```
+
+2. **Header Props**
+   - `pageTitle`: Current page name
+   - `showDemoVideo`: Show demo video button
+   - `demoVideoUrl`: YouTube URL for demo
+   - `customNavigation`: Page-specific navigation (tabs, menus)
+   - `showHomeText`: Show "아이보틀" text on home page
+
+3. **Navigation Patterns**
+   - **Tab Navigation**: For multi-section pages (MyoCare, Exam Results)
+   - **Menu Navigation**: For landing page sections
+   - **No Navigation**: For simple information pages
+
+4. **Implementation Examples**
+   - MyoCare: `/src/app/myocare/layout.tsx`
+   - Exam Results: `/src/app/exam-results/page.tsx`
+   - Landing: `/src/app/page.tsx`
+
+5. **Design Consistency**
+   - Background: `bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40`
+   - Container: `container mx-auto px-6 lg:px-8 py-8`
+   - Active tab: `bg-blue-600 text-white shadow-md`
+   - Logo: Always `rounded-xl` (no beta badge)
+
+For detailed guidelines, see:
+- `/docs/components/header-design-principles.md`
+- `/docs/components/header-implementation-checklist.md`
+
 Remember: This is a medical application. Prioritize accuracy, safety, and Korean language support in every decision.
 
 <rules>

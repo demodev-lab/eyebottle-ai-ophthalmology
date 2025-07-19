@@ -17,6 +17,7 @@ import {
   ContentType,
   DiseaseCategories,
 } from "@/types/patient-guide";
+import { StickyAppHeader } from "@/components/common/app-header";
 
 export default function PatientGuidesPage() {
   const [guides, setGuides] = useState<PatientGuide[]>([]);
@@ -103,13 +104,18 @@ export default function PatientGuidesPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 py-8">
-      <div className="max-w-7xl mx-auto px-4">
-        {/* 헤더 */}
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50">
+      {/* 통합 헤더 */}
+      <StickyAppHeader 
+        pageTitle="환자 안내자료"
+        showDemoVideo={false}
+      />
+      
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        {/* 페이지 설명 및 관리자 버튼 */}
         <div className="flex justify-between items-center mb-8">
           <div>
-            <h1 className="text-3xl font-bold text-slate-800">환자 안내자료</h1>
-            <p className="text-slate-600 mt-2">
+            <p className="text-slate-600">
               수술 전후 안내, 질환 정보, 검사 안내 등 유용한 자료를 제공합니다
             </p>
           </div>

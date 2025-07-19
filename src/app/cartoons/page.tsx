@@ -36,6 +36,7 @@ import {
   DEFAULT_TAGS,
   CartoonTagCategory,
 } from "@/types/cartoon";
+import { StickyAppHeader } from "@/components/common/app-header";
 
 export default function CartoonsPage() {
   const [cartoons, setCartoons] = useState<Cartoon[]>([]);
@@ -144,8 +145,16 @@ export default function CartoonsPage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* 페이지 헤더 - 제거 (레이아웃 헤더로 충분) */}
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40">
+      {/* 통합 헤더 */}
+      <StickyAppHeader 
+        pageTitle="안과 만화"
+        showDemoVideo={true}
+        demoVideoUrl="https://youtu.be/DEMO_CARTOON_GALLERY"
+        demoVideoTitle="안과 만화 데모영상"
+      />
+      
+      <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
 
       {/* 검색 및 필터 섹션 */}
       <Card className="border-0 shadow-lg bg-white p-6">
@@ -381,6 +390,7 @@ export default function CartoonsPage() {
           </DialogContent>
         </Dialog>
       )}
+      </div>
     </div>
   );
 }

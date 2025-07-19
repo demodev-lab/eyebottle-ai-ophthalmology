@@ -125,9 +125,8 @@ export default function DashboardPage() {
   ].filter(item => item.value > 0);
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/20">
-      <div className="max-w-7xl mx-auto p-6 space-y-8">
-        {/* 헤더 섹션 */}
+    <div className="space-y-8">
+        {/* 페이지 헤더 정보 */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
           <div className="space-y-2">
             <div className="flex items-center space-x-3">
@@ -494,6 +493,5 @@ export default function DashboardPage() {
           </Card>
         </div>
       </div>
-    </div>
   );
 }

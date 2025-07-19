@@ -4,7 +4,8 @@ import React, { useState, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
 import { ArrowLeft, Eye, Heart, Activity, Play } from 'lucide-react'
-import { QuickNavMenu } from '@/components/common/quick-nav-menu'
+import { StickyAppHeader } from '@/components/common/app-header'
+import { ExamTabNavigation } from '@/components/exam-results/common/exam-tab-navigation'
 import { PrintPreviewWrapper } from '@/components/exam-results/common/print-preview-wrapper'
 import { DiabeticExamForm } from '@/components/exam-results/diabetic/diabetic-exam-form'
 import { HypertensionExamForm } from '@/components/exam-results/hypertension/hypertension-exam-form'
@@ -1112,53 +1113,18 @@ export default function ExamResultsPage() {
 
 
   return (
-    <div className="min-h-screen bg-gray-50 relative exam-results-page">
-      {/* 고정 헤더 */}
-      <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-lg border-b border-gray-200/60 shadow-sm print-hide">
-        <div className="max-w-6xl mx-auto px-4 py-3 sm:py-4">
-          <div className="flex items-center justify-between">
-            <Link 
-              href="/" 
-              className="group inline-flex items-center px-4 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all duration-300 shadow-md hover:shadow-lg"
-            >
-              <ArrowLeft className="w-5 h-5 mr-2 transition-transform group-hover:-translate-x-1" />
-              <span className="font-medium">홈으로</span>
-            </Link>
-            
-            <div className="flex items-center space-x-3">
-              {/* 주요 기능 네비게이션 메뉴 */}
-              <QuickNavMenu />
-              
-              {/* 데모영상 버튼 */}
-              <a
-                href="https://youtu.be/viqOYiEOBNI?si=DCX41YBhlBs2GKgB"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group inline-flex items-center px-4 py-2 bg-gradient-to-r from-red-500 to-red-600 text-white rounded-xl hover:from-red-600 hover:to-red-700 transition-all duration-300 shadow-md hover:shadow-lg transform hover:scale-105"
-              >
-                <div className="relative mr-2">
-                  <Play className="w-5 h-5 fill-current" />
-                  <div className="absolute inset-0 bg-white/20 rounded-full transform scale-0 group-hover:scale-110 transition-transform duration-300"></div>
-                </div>
-                <span className="font-medium">데모영상</span>
-              </a>
-              
-              {selectedType && (
-                <button
-                  onClick={() => setSelectedType(null)}
-                  className="group inline-flex items-center px-4 py-2 bg-gradient-to-r from-gray-600 to-gray-700 text-white rounded-xl hover:from-gray-700 hover:to-gray-800 transition-all duration-300 shadow-md hover:shadow-lg"
-                >
-                  <ArrowLeft className="w-5 h-5 mr-2 transition-transform group-hover:-translate-x-1" />
-                  <span className="font-medium">다른 검진 선택</span>
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 relative exam-results-page">
+      {/* 통합 헤더 */}
+      <StickyAppHeader 
+        pageTitle="검진결과 작성"
+        showDemoVideo={true}
+        demoVideoUrl="https://youtu.be/viqOYiEOBNI?si=DCX41YBhlBs2GKgB"
+        demoVideoTitle="검진결과 데모영상"
+        customNavigation={<ExamTabNavigation selectedType={selectedType} onTypeChange={setSelectedType} />}
+      />
 
       {/* 메인 콘텐츠 */}
-      <main className="relative z-10 pt-8">
+      <main className="container mx-auto px-6 lg:px-8 py-8">
         {!selectedType && renderTemplateSelector()}
         
         {selectedType === 'diabetic' && renderDiabeticForm()}

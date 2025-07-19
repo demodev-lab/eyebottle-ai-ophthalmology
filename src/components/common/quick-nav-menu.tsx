@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useUser } from '@clerk/nextjs';
 import {
   Bars3Icon,
   XMarkIcon,
@@ -16,7 +17,9 @@ import {
   MicrophoneIcon,
   BookOpenIcon,
   ClipboardDocumentListIcon,
-  HeartIcon
+  HeartIcon,
+  CogIcon,
+  FolderIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 
@@ -103,10 +106,36 @@ const menuItems: MenuItem[] = [
   }
 ];
 
+// 관리자 메뉴 리스트
+const adminMenuItems: MenuItem[] = [
+  {
+    name: '만화 관리',
+    href: '/cartoons/admin',
+    icon: FilmIcon,
+    description: '안과 만화 업로드 및 관리',
+    status: 'active'
+  },
+  {
+    name: '환자 가이드 관리',
+    href: '/patient-guides/admin',
+    icon: FolderIcon,
+    description: '환자 안내자료 관리',
+    status: 'active'
+  },
+  {
+    name: '설정',
+    href: '/admin/settings',
+    icon: CogIcon,
+    description: '시스템 설정',
+    status: 'coming-soon'
+  }
+];
+
 export function QuickNavMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
+  const { user } = useUser();
 
   const toggleMenu = () => {
     setIsOpen(!isOpen);
@@ -226,6 +255,7 @@ export function QuickNavMenu() {
         {/* 메뉴 리스트 */}
         <div className="flex-1 overflow-y-auto py-4">
           <div className="space-y-1 px-4">
+            {/* 일반 메뉴 */}
             {menuItems.map((item) => {
               const Icon = item.icon;
               const isActive = pathname === item.href;
@@ -283,6 +313,78 @@ export function QuickNavMenu() {
                 </Link>
               );
             })}
+            
+            {/* 관리자 메뉴 섹션 */}
+            {user?.publicMetadata?.role === 'admin' && (
+              <>
+                {/* 구분선 */}
+                <div className="my-4 mx-4 border-t border-slate-200" />
+                
+                {/* 관리자 섹션 헤더 */}
+                <div className="px-4 mb-2">
+                  <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">관리자 메뉴</p>
+                </div>
+                
+                {/* 관리자 메뉴 아이템 */}
+                {adminMenuItems.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href;
+                  const isDisabled = item.status === 'coming-soon' || item.href === '#';
+                  
+                  if (isDisabled) {
+                    return (
+                      <div
+                        key={item.name}
+                        className="flex items-center space-x-3 px-4 py-3 rounded-xl text-slate-500 cursor-not-allowed bg-slate-100/80"
+                      >
+                        <Icon className="w-5 h-5 flex-shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center space-x-2">
+                            <p className="text-sm font-medium truncate">{item.name}</p>
+                            {getStatusBadge(item.status)}
+                          </div>
+                          <p className="text-xs text-slate-500 truncate">{item.description}</p>
+                        </div>
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={item.name}
+                      href={item.href}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        closeMenu();
+                      }}
+                      className={cn(
+                        "flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group",
+                        isActive
+                          ? "bg-slate-700 text-white shadow-md"
+                          : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-900"
+                      )}
+                    >
+                      <Icon className={cn(
+                        "w-5 h-5 flex-shrink-0",
+                        isActive ? "text-white" : "text-slate-600 group-hover:text-slate-800"
+                      )} />
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center space-x-2">
+                          <p className="text-sm font-medium truncate">{item.name}</p>
+                          {getStatusBadge(item.status)}
+                        </div>
+                        <p className={cn(
+                          "text-xs truncate",
+                          isActive ? "text-slate-300" : "text-slate-600"
+                        )}>
+                          {item.description}
+                        </p>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </>
+            )}
           </div>
         </div>
 
