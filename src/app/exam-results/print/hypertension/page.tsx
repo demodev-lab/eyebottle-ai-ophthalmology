@@ -7,6 +7,15 @@ import {
   getHypertensionFundusFindings,
   getHypertensionRetinopathyPlan
 } from '@/lib/exam-results-utils'
+import {
+  PrintLayout,
+  PrintSummary,
+  PatientInfo,
+  ResultTable,
+  RecommendationBox,
+  WarningBox
+} from '@/components/exam-results/common/PrintLayout'
+import styles from '@/styles/print-exam-results.module.css'
 
 interface HypertensionData {
   name: string
@@ -66,285 +75,122 @@ function HypertensionPrintContent() {
     return <div className="p-8 text-center">데이터를 로드하는 중...</div>
   }
 
+  const examInfo = getHypertensionRetinopathyInfo(data.fundus.od.stage, data.fundus.os.stage)
+  const fundusFindings = getHypertensionFundusFindings(data.fundus.od.stage, data.fundus.os.stage)
+  const examPlan = getHypertensionRetinopathyPlan(data.fundus.od.stage, data.fundus.os.stage)
+
   return (
-    <div className="bg-white p-8 space-y-6">
-      <div className="max-w-[18cm] mx-auto bg-white">
-        {/* Header with gradient background */}
-        <header className="bg-gradient-to-r from-purple-50 to-pink-50 border-b-2 border-purple-200 p-6 rounded-t-xl mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-5xl font-bold text-gray-800 mb-1">고혈압망막병증 검진 결과</h1>
-              <p className="text-xl text-gray-600">검사일: {data.examDate}</p>
-            </div>
-          </div>
-        </header>
+    <PrintLayout
+      type="hypertension"
+      title="고혈압망막병증 검진 결과"
+      examDate={data.examDate}
+    >
+      {/* Executive Summary */}
+      <PrintSummary
+        type="hypertension"
+        title="고혈압망막병증 검진 결과"
+        items={[
+          { text: examInfo.message, highlight: true },
+          { text: `목표 혈압: ${data.summary.bloodPressureTarget}`, highlight: false },
+          { text: `${examInfo.followUp} 후 정기 검진이 필요합니다`, highlight: false }
+        ]}
+      />
 
-        {/* Executive Summary with visual enhancement */}
-        <section className="mb-8">
-          <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 rounded-r-lg p-6 shadow-sm">
-            <div className="flex items-start">
-              <div className="flex-shrink-0 mr-4">
-                <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-              </div>
-              <div className="flex-1">
-                <h2 className="text-3xl font-bold text-gray-800 mb-3">고혈압망막병증 검진 결과</h2>
-                <ul className="space-y-2 text-xl">
-                  <li className="flex items-start">
-                    <span className="inline-block w-2 h-2 bg-green-600 rounded-full mr-2 mt-2"></span>
-                    <span><span className="font-semibold text-gray-700">{getHypertensionRetinopathyInfo(data.fundus.od.stage, data.fundus.os.stage).message}</span></span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="inline-block w-2 h-2 bg-blue-600 rounded-full mr-2 mt-2"></span>
-                    <span>혈압을 <strong className="text-blue-700">{data.summary.bloodPressureTarget} mmHg</strong> 미만으로 유지하시면 진행을 늦출 수 있습니다</span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="inline-block w-2 h-2 bg-orange-600 rounded-full mr-2 mt-2"></span>
-                    <span><strong className="text-orange-700">{data.summary.followUp} 후</strong> 안저 검사로 변화 여부를 다시 확인하세요</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
+      {/* Patient Info */}
+      <PatientInfo
+        name={data.name}
+        birthDate={data.birthDate}
+        doctorName={data.doctorName}
+      />
 
-        {/* Patient Info Card */}
-        <section className="mb-8">
-          <div className="bg-gray-50 rounded-lg p-5 border border-gray-200">
-            <div className="grid grid-cols-2 gap-x-8 gap-y-3">
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">환자명</span>
-                <span className="text-xl font-bold text-gray-800">{data.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">생년월일</span>
-                <span className="text-xl font-bold text-gray-800">{data.birthDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">검사일</span>
-                <span className="text-xl font-bold text-gray-800">{data.examDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">담당의</span>
-                <span className="text-xl font-bold text-gray-800">{data.doctorName}</span>
-              </div>
-            </div>
-          </div>
-        </section>
+      {/* Fundus Findings Warning */}
+      {fundusFindings && (
+        <WarningBox
+          type="hypertension"
+          message={fundusFindings}
+        />
+      )}
 
-        {/* Fundus Result with Stage Visualization */}
-        <section className="mb-8">
-          <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-            <div className="flex items-center mb-4">
-              <svg className="w-6 h-6 text-purple-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-              <h3 className="text-2xl font-bold text-gray-800">안저 검사 결과</h3>
-            </div>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-lg font-medium text-gray-700 mr-3">우안</span>
-                  <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xl font-semibold">
-                    {data.fundus.od.stage}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-lg font-medium text-gray-700 mr-3">좌안</span>
-                  <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xl font-semibold">
-                    {data.fundus.os.stage}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 p-3 bg-purple-50 rounded-lg">
-              <p className="text-xl text-gray-700">
-                <span className="font-medium">소견:</span> {getHypertensionFundusFindings(data.fundus.od.stage, data.fundus.os.stage)}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Vision & IOP with Icons */}
-        <section className="mb-8">
-          <div className="grid grid-cols-2 gap-6">
-            {/* Vision Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-blue-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">시력 검사</h3>
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="pb-2 text-left text-xl text-gray-600">구분</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">나안</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">교정</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b">
-                    <td className="py-2 text-xl font-medium text-gray-700">우안</td>
-                    <td className="py-2 text-xl text-center">{data.vision.od.naked}</td>
-                    <td className="py-2 text-xl text-center font-bold text-blue-600">{data.vision.od.corrected}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-xl font-medium text-gray-700">좌안</td>
-                    <td className="py-2 text-xl text-center">{data.vision.os.naked}</td>
-                    <td className="py-2 text-xl text-center font-bold text-blue-600">{data.vision.os.corrected}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            
-            {/* IOP Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-green-600 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">안압 검사</h3>
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="pb-2 text-left text-xl text-gray-600">구분</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">측정값</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">정상범위</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b">
-                    <td className="py-2 text-xl font-medium text-gray-700">우안</td>
-                    <td className="py-2 text-xl text-center font-bold text-green-600">{data.iop.od} mmHg</td>
-                    <td className="py-2 text-xl text-center text-gray-500" rowSpan={2}>10-21 mmHg</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-xl font-medium text-gray-700">좌안</td>
-                    <td className="py-2 text-xl text-center font-bold text-green-600">{data.iop.os} mmHg</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* Recommendations */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-2">3. 권고 사항</h2>
-          <ol className="list-decimal pl-6 space-y-1 text-xl">
-            <li>혈압을 꾸준히 관리해 <strong>{data.summary.bloodPressureTarget}&nbsp;mmHg</strong> 미만을 유지하세요.</li>
-            <li>{data.summary.followUp} 후 안저 검사를 예약해 변화 여부를 확인하세요.</li>
-            <li>시력 변화·점이나 번쩍임이 느껴지면 바로 내원하세요.</li>
-          </ol>
-        </section>
-
-        {/* Integrated Plan */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-2">4. 통합 해석 &amp; 향후 계획</h2>
-          <p className="pl-4 text-xl" dangerouslySetInnerHTML={{__html: getHypertensionRetinopathyPlan(data.fundus.od.stage, data.fundus.os.stage)}}></p>
-        </section>
-
-        {/* Footer */}
-        <footer className="mt-auto pt-6 border-t-2 border-gray-200">
-          <div className="flex justify-between items-end">
-            <div className="flex items-center space-x-3">
-              <img src="/assets/logos/lee_eye_symbol.png" alt="이안과의원" width={48} height={48} className="object-contain" />
-              <div>
-                <div className="font-bold text-xl text-gray-800">이안과의원</div>
-                <div className="text-lg text-gray-600">부산광역시 연제구 반송로 30, 석산빌딩 5~8층</div>
-                <div className="text-lg text-gray-600">Tel. 051-866-7592~4</div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-base text-gray-500 mb-1">발행일: {data.examDate}</div>
-              <div className="text-lg font-semibold text-gray-700">{data.doctorName}</div>
-              <div className="mt-2 pt-1 border-t border-gray-400 w-24 ml-auto"></div>
-            </div>
-          </div>
-        </footer>
+      {/* Vision & IOP Tables */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.5rem', marginBottom: '2rem' }}>
+        <ResultTable
+          title="시력 검사"
+          headers={['구분', '나안', '교정']}
+          rows={[
+            { eye: '우안', naked: data.vision.od.naked, corrected: data.vision.od.corrected },
+            { eye: '좌안', naked: data.vision.os.naked, corrected: data.vision.os.corrected }
+          ]}
+        />
+        
+        <ResultTable
+          title="안압 검사"
+          headers={['구분', '측정값', '정상범위']}
+          rows={[
+            { eye: '우안', value: `${data.iop.od} mmHg`, normal: '10-21 mmHg' },
+            { eye: '좌안', value: `${data.iop.os} mmHg`, normal: '10-21 mmHg' }
+          ]}
+        />
       </div>
-      
-      {/* 인쇄용 인라인 스타일 */}
-      <style jsx>{`
-        @media print {
-          /* 페이지 설정 - 브라우저 헤더/푸터 제거 */
-          @page {
-            size: A4;
-            margin: 0;  /* 브라우저 자동 헤더/푸터 제거 */
-          }
-          
-          /* 기본 폰트 크기 */
-          body {
-            margin: 1.5cm;  /* 브라우저 헤더/푸터 제거 후 콘텐츠 여백 */
-            padding: 0;
-            font-size: 11pt;
-          }
-          
-          /* 인쇄 시 텍스트 크기 조정 */
-          .text-5xl { font-size: 24pt !important; }
-          .text-3xl { font-size: 18pt !important; }
-          .text-2xl { font-size: 14pt !important; }
-          .text-xl { font-size: 12pt !important; }
-          .text-lg { font-size: 11pt !important; }
-          
-          /* 헤더 인쇄 최적화 */
-          header {
-            print-color-adjust: exact !important;
-            -webkit-print-color-adjust: exact !important;
-            background: #f3e8ff !important;
-            border-radius: 0 !important;
-          }
-          
-          /* 인쇄 시 간격 축소 */
-          .mb-8 { margin-bottom: 1rem !important; }
-          .mb-4 { margin-bottom: 0.5rem !important; }
-          .mb-3 { margin-bottom: 0.375rem !important; }
-          .mb-2 { margin-bottom: 0.25rem !important; }
-          .mb-1 { margin-bottom: 0.125rem !important; }
-          .p-6 { padding: 0.75rem !important; }
-          .p-5 { padding: 0.625rem !important; }
-          .p-4 { padding: 0.5rem !important; }
-          .space-y-2 > * + * { margin-top: 0.25rem !important; }
-          
-          /* 아이콘 크기 고정 */
-          svg {
-            width: 24px !important;
-            height: 24px !important;
-            max-width: 24px !important;
-            max-height: 24px !important;
-          }
-          
-          /* Footer 항상 표시 */
-          footer {
-            display: block !important;
-            page-break-inside: avoid;
-            margin-top: auto;
-            padding-top: 20px;
-            border-top: 2px solid #e5e7eb;
-          }
-          
-          /* 버튼 숨김 */
-          button {
-            display: none !important;
-          }
-          
-          /* 최대 너비 유지 */
-          .max-w-\\[18cm\\] {
-            max-width: 18cm !important;
-            margin: 0 auto;
-          }
-        }
-      `}</style>
-    </div>
+
+      {/* Fundus Exam Results */}
+      <ResultTable
+        title="안저 검사 결과"
+        headers={['구분', '고혈압망막병증 등급', '추가 소견']}
+        rows={[
+          { eye: '우안', stage: data.fundus.od.stage, additional: data.fundus.od.additional || '-' },
+          { eye: '좌안', stage: data.fundus.os.stage, additional: data.fundus.os.additional || '-' }
+        ]}
+      />
+
+      {/* Recommendations */}
+      <RecommendationBox
+        title="권고사항"
+        items={[
+          `혈압을 ${data.summary.bloodPressureTarget} 이하로 유지`,
+          '정기적인 내과 진료 및 혈압 관리',
+          `${examInfo.followUp} 후 안저 검사 재실시`,
+          '시력 변화 발생 시 즉시 내원'
+        ]}
+      />
+
+      {/* Comprehensive Opinion */}
+      <section className={styles.recommendationSection}>
+        <div style={{ 
+          backgroundColor: '#fee2e2', 
+          border: '1px solid #fca5a5',
+          borderRadius: '0.5rem',
+          padding: '1.5rem'
+        }}>
+          <h3 style={{ fontSize: '1.25rem', fontWeight: 'bold', color: '#991b1b', marginBottom: '0.75rem' }}>
+            종합 소견
+          </h3>
+          <p style={{ fontSize: '1rem', color: '#7f1d1d', lineHeight: '1.75' }}>
+            {examPlan.replace(/\*\*(.*?)\*\*/g, (match, p1) => p1)}
+          </p>
+        </div>
+      </section>
+
+      {/* Footer with hospital info */}
+      <footer style={{ marginTop: '3rem', paddingTop: '1.5rem', borderTop: '2px solid #e5e7eb' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+            <img 
+              src="/assets/logos/lee_eye_symbol.png" 
+              alt="이안과의원" 
+              width={48} 
+              height={48} 
+              style={{ objectFit: 'contain' }} 
+            />
+            <div>
+              <div style={{ fontWeight: 'bold', fontSize: '1.25rem', color: '#1f2937' }}>이안과의원</div>
+              <div style={{ fontSize: '1rem', color: '#4b5563' }}>부산광역시 연제구 반송로 30, 석산빌딩 5~8층</div>
+              <div style={{ fontSize: '1rem', color: '#4b5563' }}>Tel. 051-866-7592~4</div>
+            </div>
+          </div>
+
+        </div>
+      </footer>
+    </PrintLayout>
   )
 }
 
