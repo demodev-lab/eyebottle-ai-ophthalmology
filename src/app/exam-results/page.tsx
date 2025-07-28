@@ -9,7 +9,7 @@ import { PrintPreviewWrapper } from '@/components/exam-results/common/print-prev
 import { DiabeticExamForm } from '@/components/exam-results/diabetic/diabetic-exam-form'
 import { HypertensionExamForm } from '@/components/exam-results/hypertension/hypertension-exam-form'
 import { ComprehensiveExamForm } from '@/components/exam-results/comprehensive/comprehensive-exam-form'
-import { RecentExamsList } from '@/components/exam-results/recent-exams/recent-exams-list'
+import { RecentExamsListSupabase } from '@/components/exam-results/recent-exams/recent-exams-list-supabase'
 import { 
   getDiabeticRetinopathyInfo, 
   getDiabeticRetinopathyPlan,
@@ -18,7 +18,18 @@ import {
   getHypertensionRetinopathyPlan,
   getComprehensiveRiskInfo
 } from '@/lib/exam-results-utils'
-import { saveExamResult, SavedExamResult } from '@/lib/exam-results-storage'
+import { saveExamResult } from '@/lib/exam-results-storage'
+import type { Tables } from '@/types/supabase'
+
+type ExamWithPatient = Tables<'exam_common'> & {
+  patients: {
+    patient_name: string
+    birth_date: string
+  }
+  diabetic_retinopathy_exam?: Tables<'diabetic_retinopathy_exam'>[]
+  hypertension_retinopathy_exam?: Tables<'hypertension_retinopathy_exam'>[]
+  comprehensive_eye_exam?: Tables<'comprehensive_eye_exam'>[]
+}
 
 // 검진 타입 정의
 type ExamType = 'diabetic' | 'hypertension' | 'comprehensive' | null
@@ -261,23 +272,104 @@ export default function ExamResultsPage() {
   };
 
   // 최근 검진 선택 시 폼 채우기
-  const handleSelectRecentExam = (exam: SavedExamResult) => {
+  const handleSelectRecentExam = (exam: ExamWithPatient) => {
     console.log('최근 검진 선택:', exam);
     
     // 검진 타입 설정
-    setSelectedType(exam.examType);
+    setSelectedType(exam.exam_type as ExamType);
     
     // 해당 검진 타입의 데이터 업데이트
-    // examData는 이미 올바른 타입으로 저장되어 있으므로 타입 단언 사용
-    switch (exam.examType) {
-      case 'diabetic':
-        setDiabeticData(exam.examData as DiabeticData);
+    // Supabase 데이터를 기존 폼 데이터 구조로 변환
+    const baseData = {
+      name: exam.patients.patient_name,
+      birthDate: exam.patients.birth_date,
+      examDate: exam.exam_date,
+      doctorName: '', // TODO: 의사 정보 추가 필요
+    };
+
+    switch (exam.exam_type) {
+      case 'diabetes':
+        if (exam.diabetic_retinopathy_exam?.[0]) {
+          const diabeticExam = exam.diabetic_retinopathy_exam[0];
+          setDiabeticData({
+            ...baseData,
+            summary: {
+              stage: diabeticExam.stage || '',
+              followUp: diabeticExam.follow_up_interval || '',
+            },
+            vision: {
+              od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
+              os: { naked: exam.os_visual_acuity || '', corrected: exam.os_corrected_visual || '' },
+            },
+            iop: {
+              od: exam.od_iop?.toString() || '',
+              os: exam.os_iop?.toString() || '',
+            },
+            fundus: {
+              od: { stage: diabeticExam.od_stage || '', additional: diabeticExam.od_additional_findings || '' },
+              os: { stage: diabeticExam.os_stage || '', additional: diabeticExam.os_additional_findings || '' },
+            },
+          });
+        }
         break;
       case 'hypertension':
-        setHypertensionData(exam.examData as HypertensionData);
+        if (exam.hypertension_retinopathy_exam?.[0]) {
+          const hypertensionExam = exam.hypertension_retinopathy_exam[0];
+          setHypertensionData({
+            ...baseData,
+            summary: {
+              stage: hypertensionExam.stage || '',
+              bloodPressureTarget: hypertensionExam.blood_pressure_target || '',
+              followUp: hypertensionExam.follow_up_interval || '',
+            },
+            fundus: {
+              od: { stage: hypertensionExam.od_stage || '', additional: hypertensionExam.od_additional_findings || '' },
+              os: { stage: hypertensionExam.os_stage || '', additional: hypertensionExam.os_additional_findings || '' },
+            },
+            vision: {
+              od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
+              os: { naked: exam.os_visual_acuity || '', corrected: exam.os_corrected_visual || '' },
+            },
+            iop: {
+              od: exam.od_iop?.toString() || '',
+              os: exam.os_iop?.toString() || '',
+            },
+          });
+        }
         break;
       case 'comprehensive':
-        setComprehensiveData(exam.examData as ComprehensiveData);
+        if (exam.comprehensive_eye_exam?.[0]) {
+          const comprehensiveExam = exam.comprehensive_eye_exam[0];
+          setComprehensiveData({
+            ...baseData,
+            summary: {
+              riskLevel: comprehensiveExam.risk_level || '',
+              mainFindings: comprehensiveExam.main_findings || '',
+              followUp: comprehensiveExam.follow_up_interval || '',
+              comprehensiveFinding: exam.comment || '',
+            },
+            vision: {
+              od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
+              os: { naked: exam.os_visual_acuity || '', corrected: exam.os_corrected_visual || '' },
+            },
+            iop: {
+              od: exam.od_iop?.toString() || '',
+              os: exam.os_iop?.toString() || '',
+            },
+            basicExam: {
+              refraction: comprehensiveExam.refraction || '',
+              externalEye: comprehensiveExam.external_eye || '',
+              lens: comprehensiveExam.lens || '',
+              fundus: comprehensiveExam.fundus || '',
+            },
+            detailedExam: {
+              topography: comprehensiveExam.topography || '',
+              oct: comprehensiveExam.oct || '',
+              visualField: comprehensiveExam.visual_field || '',
+              sono: comprehensiveExam.sono || '',
+            },
+          });
+        }
         break;
     }
   };
@@ -336,7 +428,7 @@ export default function ExamResultsPage() {
       </div>
       
       {/* 최근 작성 내역 */}
-      <RecentExamsList onSelectExam={handleSelectRecentExam} />
+      <RecentExamsListSupabase onSelectExam={handleSelectRecentExam} />
     </div>
   )
 

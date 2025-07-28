@@ -1,0 +1,791 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instanciate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "12.2.12 (cd3cf9e)"
+  }
+  public: {
+    Tables: {
+      comprehensive_eye_exam: {
+        Row: {
+          additional_tests: Json | null
+          exam_common_id: string
+          id: string
+          risk_level: string
+        }
+        Insert: {
+          additional_tests?: Json | null
+          exam_common_id: string
+          id?: string
+          risk_level: string
+        }
+        Update: {
+          additional_tests?: Json | null
+          exam_common_id?: string
+          id?: string
+          risk_level?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comprehensive_eye_exam_exam_common_id_fkey"
+            columns: ["exam_common_id"]
+            isOneToOne: true
+            referencedRelation: "exam_common"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      diabetic_retinopathy_exam: {
+        Row: {
+          exam_common_id: string
+          id: string
+          od_macular_edema: boolean
+          od_stage: string
+          os_macular_edema: boolean
+          os_stage: string
+        }
+        Insert: {
+          exam_common_id: string
+          id?: string
+          od_macular_edema?: boolean
+          od_stage: string
+          os_macular_edema?: boolean
+          os_stage: string
+        }
+        Update: {
+          exam_common_id?: string
+          id?: string
+          od_macular_edema?: boolean
+          od_stage?: string
+          os_macular_edema?: boolean
+          os_stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "diabetic_retinopathy_exam_exam_common_id_fkey"
+            columns: ["exam_common_id"]
+            isOneToOne: true
+            referencedRelation: "exam_common"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      emr_template_settings: {
+        Row: {
+          created_at: string
+          custom_comment: string | null
+          id: string
+          template_format: Json | null
+          template_variables: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          custom_comment?: string | null
+          id?: string
+          template_format?: Json | null
+          template_variables?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          custom_comment?: string | null
+          id?: string
+          template_format?: Json | null
+          template_variables?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "emr_template_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      exam_common: {
+        Row: {
+          comment: string | null
+          created_at: string
+          created_by: string
+          exam_date: string
+          exam_type: string
+          id: string
+          od_corrected_visual: string | null
+          od_iop: number | null
+          od_visual_acuity: string | null
+          os_corrected_visual: string | null
+          os_iop: number | null
+          os_visual_acuity: string | null
+          patient_id: string
+          recommendation: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          comment?: string | null
+          created_at?: string
+          created_by: string
+          exam_date: string
+          exam_type: string
+          id?: string
+          od_corrected_visual?: string | null
+          od_iop?: number | null
+          od_visual_acuity?: string | null
+          os_corrected_visual?: string | null
+          os_iop?: number | null
+          os_visual_acuity?: string | null
+          patient_id: string
+          recommendation?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          comment?: string | null
+          created_at?: string
+          created_by?: string
+          exam_date?: string
+          exam_type?: string
+          id?: string
+          od_corrected_visual?: string | null
+          od_iop?: number | null
+          od_visual_acuity?: string | null
+          os_corrected_visual?: string | null
+          os_iop?: number | null
+          os_visual_acuity?: string | null
+          patient_id?: string
+          recommendation?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "exam_common_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "exam_common_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      eye_cartoons: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          is_public: boolean
+          panels: Json
+          tags: string[] | null
+          title: string
+          topic: string
+          updated_at: string
+          view_count: number | null
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          is_public?: boolean
+          panels: Json
+          tags?: string[] | null
+          title: string
+          topic: string
+          updated_at?: string
+          view_count?: number | null
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          is_public?: boolean
+          panels?: Json
+          tags?: string[] | null
+          title?: string
+          topic?: string
+          updated_at?: string
+          view_count?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eye_cartoons_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      hypertension_retinopathy_exam: {
+        Row: {
+          exam_common_id: string
+          id: string
+          od_stage: string
+          os_stage: string
+        }
+        Insert: {
+          exam_common_id: string
+          id?: string
+          od_stage: string
+          os_stage: string
+        }
+        Update: {
+          exam_common_id?: string
+          id?: string
+          od_stage?: string
+          os_stage?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hypertension_retinopathy_exam_exam_common_id_fkey"
+            columns: ["exam_common_id"]
+            isOneToOne: true
+            referencedRelation: "exam_common"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      myopia_display_settings: {
+        Row: {
+          chart_display_options: Json | null
+          created_at: string
+          dashboard_layout: Json | null
+          id: string
+          treatment_colors: Json | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          chart_display_options?: Json | null
+          created_at?: string
+          dashboard_layout?: Json | null
+          id?: string
+          treatment_colors?: Json | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          chart_display_options?: Json | null
+          created_at?: string
+          dashboard_layout?: Json | null
+          id?: string
+          treatment_colors?: Json | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "myopia_display_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      myopia_eye_data: {
+        Row: {
+          axial_length: number | null
+          created_at: string
+          cylinder: number | null
+          exam_id: string
+          eye_type: string
+          id: string
+          se: number | null
+          sphere: number | null
+          updated_at: string
+        }
+        Insert: {
+          axial_length?: number | null
+          created_at?: string
+          cylinder?: number | null
+          exam_id: string
+          eye_type: string
+          id?: string
+          se?: number | null
+          sphere?: number | null
+          updated_at?: string
+        }
+        Update: {
+          axial_length?: number | null
+          created_at?: string
+          cylinder?: number | null
+          exam_id?: string
+          eye_type?: string
+          id?: string
+          se?: number | null
+          sphere?: number | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "myopia_eye_data_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "myopia_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      myopia_records: {
+        Row: {
+          created_at: string
+          created_by: string
+          exam_date: string
+          id: string
+          patient_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          exam_date: string
+          id?: string
+          patient_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          exam_date?: string
+          id?: string
+          patient_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "myopia_records_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "myopia_records_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      myopia_threshold_settings: {
+        Row: {
+          al_red_threshold: number | null
+          al_yellow_threshold: number | null
+          created_at: string
+          id: string
+          se_red_threshold: number | null
+          se_yellow_threshold: number | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          al_red_threshold?: number | null
+          al_yellow_threshold?: number | null
+          created_at?: string
+          id?: string
+          se_red_threshold?: number | null
+          se_yellow_threshold?: number | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          al_red_threshold?: number | null
+          al_yellow_threshold?: number | null
+          created_at?: string
+          id?: string
+          se_red_threshold?: number | null
+          se_yellow_threshold?: number | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "myopia_threshold_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      myopia_treatments: {
+        Row: {
+          created_at: string
+          exam_id: string
+          id: string
+          new_prescription: boolean
+          notes: string | null
+          prescription_details: string | null
+          treatment_method: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          exam_id: string
+          id?: string
+          new_prescription?: boolean
+          notes?: string | null
+          prescription_details?: string | null
+          treatment_method: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          exam_id?: string
+          id?: string
+          new_prescription?: boolean
+          notes?: string | null
+          prescription_details?: string | null
+          treatment_method?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "myopia_treatments_exam_id_fkey"
+            columns: ["exam_id"]
+            isOneToOne: false
+            referencedRelation: "myopia_records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      patients: {
+        Row: {
+          birth_date: string
+          chart_number: string | null
+          created_at: string
+          gender: string
+          guardian_name: string | null
+          guardian_phone: string | null
+          id: string
+          patient_name: string
+          phone: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          birth_date: string
+          chart_number?: string | null
+          created_at?: string
+          gender: string
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          id?: string
+          patient_name: string
+          phone?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          birth_date?: string
+          chart_number?: string | null
+          created_at?: string
+          gender?: string
+          guardian_name?: string | null
+          guardian_phone?: string | null
+          id?: string
+          patient_name?: string
+          phone?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patients_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      treatment_records: {
+        Row: {
+          created_at: string
+          created_by: string
+          id: string
+          insurance_code: string | null
+          notes: string | null
+          patient_id: string
+          treatment_date: string
+          treatment_details: Json | null
+          treatment_type: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by: string
+          id?: string
+          insurance_code?: string | null
+          notes?: string | null
+          patient_id: string
+          treatment_date: string
+          treatment_details?: Json | null
+          treatment_type: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          id?: string
+          insurance_code?: string | null
+          notes?: string | null
+          patient_id?: string
+          treatment_date?: string
+          treatment_details?: Json | null
+          treatment_type?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "treatment_records_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "treatment_records_patient_id_fkey"
+            columns: ["patient_id"]
+            isOneToOne: false
+            referencedRelation: "patients"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_profiles: {
+        Row: {
+          created_at: string
+          doctor_name: string
+          hospital_address: string
+          hospital_name: string
+          hospital_phone: string
+          id: string
+          license_number: string
+          logo_url: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          doctor_name: string
+          hospital_address: string
+          hospital_name: string
+          hospital_phone: string
+          id?: string
+          license_number: string
+          logo_url?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          doctor_name?: string
+          hospital_address?: string
+          hospital_name?: string
+          hospital_phone?: string
+          id?: string
+          license_number?: string
+          logo_url?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_profiles_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      users: {
+        Row: {
+          clerk_user_id: string
+          created_at: string
+          email: string | null
+          id: string
+          is_approved: boolean
+          updated_at: string
+          user_name: string
+        }
+        Insert: {
+          clerk_user_id: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_approved?: boolean
+          updated_at?: string
+          user_name: string
+        }
+        Update: {
+          clerk_user_id?: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_approved?: boolean
+          updated_at?: string
+          user_name?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {},
+  },
+} as const

@@ -14,17 +14,36 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { getPatientById, createVisit, getVisits } from '@/lib/storage';
-import { Patient, TREATMENT_METHOD_LABELS, TreatmentMethod } from '@/types/database';
+import { 
+  getPatients,
+  getMyopiaRecords,
+  saveMyopiaRecord
+} from '@/lib/supabase-storage';
+import type { Tables } from '@/types/supabase';
 import { ArrowLeft, Save } from 'lucide-react';
 import { calculateSE } from '@/lib/calculations';
+import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+
+// Treatment method options (from database enum)
+const TREATMENT_METHODS = [
+  { value: 'glasses', label: '안경' },
+  { value: 'ortho_k', label: '드림렌즈' },
+  { value: 'atropine_001', label: '아트로핀 0.01%' },
+  { value: 'atropine_005', label: '아트로핀 0.05%' },
+  { value: 'atropine_01', label: '아트로핀 0.1%' },
+  { value: 'misight', label: 'MiSight' },
+  { value: 'stellest', label: '스텔레스트' },
+  { value: 'combination', label: '복합치료' },
+  { value: 'none', label: '치료안함' }
+];
 
 export default function NewVisitPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
+  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
   
-  const [patient, setPatient] = useState<Patient | null>(null);
+  const [patient, setPatient] = useState<Tables<'patients'> | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   
@@ -52,79 +71,127 @@ export default function NewVisitPage() {
   );
 
   const loadPatient = useCallback(async () => {
+    console.group('[NewVisitPage] Loading patient data');
+    
+    if (authLoading || !supabaseUser) {
+      console.log('Auth not ready or no user');
+      console.groupEnd();
+      return;
+    }
+
     try {
-      const patientData = getPatientById(patientId);
+      // Load all patients and find the specific one
+      const patients = await getPatients();
+      const patientData = patients.find(p => p.id === patientId);
+      
       if (!patientData) {
+        console.error('Patient not found:', patientId);
         alert('환자를 찾을 수 없습니다.');
         router.push('/myocare/patients');
         return;
       }
+      
       setPatient(patientData);
       
-      // 치료방법 기본값 설정: 최근 방문 > 환자 기본 치료방법
-      const visits = getVisits(patientId);
+      // Load recent visits to get default treatment method
+      const visits = await getMyopiaRecords(patientId);
       let defaultTreatmentMethod = '';
       
-      if (visits.length > 0 && visits[0].treatment_method) {
-        // 최근 방문의 치료방법 사용
-        defaultTreatmentMethod = visits[0].treatment_method;
-      } else if (patientData.treatment_method) {
-        // 환자의 기본 치료방법 사용
-        defaultTreatmentMethod = patientData.treatment_method;
+      if (visits.length > 0) {
+        // Find the most recent treatment
+        const recentTreatments = visits[0].myopia_treatments;
+        if (recentTreatments && recentTreatments.length > 0) {
+          defaultTreatmentMethod = recentTreatments[0].treatment_method;
+        }
       }
       
       if (defaultTreatmentMethod) {
         setFormData(prev => ({ ...prev, treatment_method: defaultTreatmentMethod }));
       }
+      
+      console.log('Patient loaded:', patientData);
+      console.log('Default treatment method:', defaultTreatmentMethod);
     } catch (error) {
-      console.error('환자 로드 실패:', error);
+      console.error('Error loading patient:', error);
+      alert('환자 정보를 불러오는 중 오류가 발생했습니다.');
     } finally {
       setLoading(false);
+      console.groupEnd();
     }
-  }, [patientId, router]);
+  }, [patientId, router, authLoading, supabaseUser]);
 
   useEffect(() => {
     loadPatient();
-  }, [patientId, loadPatient]);
+  }, [loadPatient]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
+    console.group('[NewVisitPage] Saving visit data');
+    
     if (!formData.visit_date) {
       alert('검사일을 입력해주세요.');
+      console.groupEnd();
       return;
     }
 
     setSaving(true);
     try {
-      await createVisit({
+      const recordData = {
         patient_id: patientId,
-        visit_date: formData.visit_date,
-        treatment_method: formData.treatment_method as TreatmentMethod,
-        od_sphere: formData.od_sphere ? parseFloat(formData.od_sphere) : undefined,
-        od_cylinder: formData.od_cylinder ? parseFloat(formData.od_cylinder) : undefined,
-        od_axial_length: formData.od_axial_length ? parseFloat(formData.od_axial_length) : undefined,
-        os_sphere: formData.os_sphere ? parseFloat(formData.os_sphere) : undefined,
-        os_cylinder: formData.os_cylinder ? parseFloat(formData.os_cylinder) : undefined,
-        os_axial_length: formData.os_axial_length ? parseFloat(formData.os_axial_length) : undefined,
-        new_prescription: formData.new_prescription,
-        notes: formData.notes,
-      });
+        exam_date: formData.visit_date,
+        od_data: {
+          sphere: formData.od_sphere ? parseFloat(formData.od_sphere) : undefined,
+          cylinder: formData.od_cylinder ? parseFloat(formData.od_cylinder) : undefined,
+          axial_length: formData.od_axial_length ? parseFloat(formData.od_axial_length) : undefined,
+        },
+        os_data: {
+          sphere: formData.os_sphere ? parseFloat(formData.os_sphere) : undefined,
+          cylinder: formData.os_cylinder ? parseFloat(formData.os_cylinder) : undefined,
+          axial_length: formData.os_axial_length ? parseFloat(formData.os_axial_length) : undefined,
+        },
+        treatment: formData.treatment_method ? {
+          treatment_method: formData.treatment_method,
+          new_prescription: formData.new_prescription,
+          notes: formData.notes || undefined
+        } : undefined,
+      };
       
+      console.log('Saving record data:', recordData);
+      await saveMyopiaRecord(recordData);
+      
+      console.log('Visit saved successfully');
       alert('검사 결과가 저장되었습니다.');
-      router.push('/myocare/patients');
+      router.push(`/myocare/patients/${patientId}/chart`);
     } catch (error) {
-      console.error('검사 결과 저장 실패:', error);
+      console.error('Error saving visit:', error);
       alert('저장 중 오류가 발생했습니다.');
     } finally {
       setSaving(false);
+      console.groupEnd();
     }
   };
 
-  if (loading || !patient) {
+  if (authLoading || loading) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-gray-500">로딩 중...</div>
+      </div>
+    );
+  }
+
+  if (!supabaseUser) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-gray-500">로그인이 필요합니다.</div>
+      </div>
+    );
+  }
+
+  if (!patient) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-gray-500">환자 정보를 찾을 수 없습니다.</div>
       </div>
     );
   }
@@ -143,7 +210,7 @@ export default function NewVisitPage() {
           </Button>
           <div>
             <h1 className="text-3xl font-bold text-slate-800">검사결과 입력</h1>
-            <p className="text-lg text-slate-600 mt-1">{patient.name} 환자의 새로운 검사 결과를 입력하세요</p>
+            <p className="text-lg text-slate-600 mt-1">{patient.patient_name} 환자의 새로운 검사 결과를 입력하세요</p>
           </div>
         </div>
       </div>
@@ -157,7 +224,7 @@ export default function NewVisitPage() {
           <div className="grid grid-cols-3 gap-4">
             <div>
               <p className="text-sm text-slate-600">이름</p>
-              <p className="font-semibold">{patient.name}</p>
+              <p className="font-semibold">{patient.patient_name}</p>
             </div>
             <div>
               <p className="text-sm text-slate-600">생년월일</p>
@@ -201,7 +268,7 @@ export default function NewVisitPage() {
                     <SelectValue placeholder="치료방법 선택" />
                   </SelectTrigger>
                   <SelectContent>
-                    {Object.entries(TREATMENT_METHOD_LABELS).map(([value, label]) => (
+                    {TREATMENT_METHODS.map(({ value, label }) => (
                       <SelectItem key={value} value={value}>
                         {label}
                       </SelectItem>

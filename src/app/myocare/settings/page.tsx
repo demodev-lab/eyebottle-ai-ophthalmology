@@ -7,101 +7,183 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { 
-  getUserSettings, 
-  updateUserSettings,
-  getCurrentUser,
-  createDemoUser
-} from '@/lib/storage';
-import { 
-  UserSettings,
-  TREATMENT_METHOD_LABELS,
-  TreatmentMethod,
-  DEFAULT_SETTINGS
-} from '@/types/database';
+  getMyopiaThresholdSettings,
+  saveMyopiaThresholdSettings,
+  getEMRSettings,
+  saveEMRSettings
+} from '@/lib/supabase-storage';
+import type { Tables } from '@/types/supabase';
 import { Save, RotateCcw } from 'lucide-react';
+import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+
+// Default settings
+const DEFAULT_THRESHOLD_SETTINGS = {
+  se_yellow_threshold: 0.75,
+  se_red_threshold: 1.50,
+  al_yellow_threshold: 0.30,
+  al_red_threshold: 0.60,
+};
+
+const DEFAULT_EMR_VARIABLES = [
+  '[치료방법]',
+  '[구면상당치]',
+  '[안축장]',
+  '[SE 진행속도]',
+  '[AL 진행속도]'
+];
+
+// Treatment method colors
+const TREATMENT_METHOD_COLORS: Record<string, string> = {
+  glasses: '#3b82f6',
+  ortho_k: '#8b5cf6',
+  atropine_001: '#10b981',
+  atropine_005: '#f59e0b',
+  atropine_01: '#ef4444',
+  misight: '#ec4899',
+  stellest: '#6366f1',
+  combination: '#6b7280',
+  none: '#94a3b8'
+};
+
+// Treatment method labels
+const TREATMENT_METHOD_LABELS: Record<string, string> = {
+  glasses: '안경',
+  ortho_k: '드림렌즈',
+  atropine_001: '아트로핀 0.01%',
+  atropine_005: '아트로핀 0.05%',
+  atropine_01: '아트로핀 0.1%',
+  misight: 'MiSight',
+  stellest: '스텔레스트',
+  combination: '복합치료',
+  none: '치료안함'
+};
 
 export default function SettingsPage() {
-  const [settings, setSettings] = useState<UserSettings | null>(null);
+  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
+  const [thresholdSettings, setThresholdSettings] = useState<Tables<'myopia_threshold_settings'> | null>(null);
+  const [_emrSettings, setEMRSettings] = useState<Tables<'emr_template_settings'> | null>(null);
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const [treatmentColors, setTreatmentColors] = useState(TREATMENT_METHOD_COLORS);
+  const [emrTemplate, setEMRTemplate] = useState('');
+  const [selectedVariables, setSelectedVariables] = useState<string[]>(DEFAULT_EMR_VARIABLES);
+  const [customComment, setCustomComment] = useState('');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
   const loadSettings = useCallback(async () => {
+    console.group('[SettingsPage] Loading settings');
+    
+    if (authLoading || !supabaseUser) {
+      console.log('Auth not ready or no user');
+      console.groupEnd();
+      return;
+    }
+
     try {
-      // 현재 사용자 확인, 없으면 데모 사용자 생성
-      let currentUser = getCurrentUser();
-      if (!currentUser) {
-        currentUser = createDemoUser();
+      // Load threshold settings
+      const thresholds = await getMyopiaThresholdSettings();
+      if (thresholds) {
+        setThresholdSettings(thresholds);
+      } else {
+        // Create default settings if not exists
+        const newSettings = await saveMyopiaThresholdSettings(DEFAULT_THRESHOLD_SETTINGS);
+        setThresholdSettings(newSettings);
       }
 
-      const userSettings = getUserSettings();
-      
-      // emrTemplateVariables가 undefined인 경우에만 기본값으로 설정 (빈 배열은 사용자가 의도적으로 비운 것)
-      if (userSettings.emrTemplateVariables === undefined) {
-        userSettings.emrTemplateVariables = DEFAULT_SETTINGS.emrTemplateVariables || [];
+      // Load EMR settings
+      const emr = await getEMRSettings();
+      if (emr) {
+        setEMRSettings(emr);
+        setSelectedVariables(emr.template_variables || DEFAULT_EMR_VARIABLES);
+        setCustomComment(emr.custom_comment || '');
+        // Generate template based on saved variables
+        const template = generateTemplate(emr.template_variables || DEFAULT_EMR_VARIABLES);
+        setEMRTemplate(template);
+      } else {
+        // Create default EMR settings if not exists
+        const template = generateTemplate(DEFAULT_EMR_VARIABLES);
+        const newEMR = await saveEMRSettings({
+          template_variables: DEFAULT_EMR_VARIABLES,
+          template: template,
+          custom_comment: ''
+        });
+        setEMRSettings(newEMR);
+        setEMRTemplate(template);
       }
-      
-      // 템플릿 생성 (항상 재생성하여 최신 변수 선택사항 반영)
-      const originalTemplate = userSettings.emrTemplate;
-      const newTemplate = generateTemplate(userSettings);
-      userSettings.emrTemplate = newTemplate;
-      
-      // 템플릿이 변경되었으면 저장소에 저장
-      if (newTemplate !== originalTemplate) {
-        const { id: _id, user_id: _userId, created_at: _createdAt, ...updates } = userSettings;
-        await updateUserSettings(updates);
-      }
-      
-      setSettings(userSettings);
+
+      console.log('Settings loaded successfully');
     } catch (error) {
-      console.error('설정 로드 실패:', error);
+      console.error('Error loading settings:', error);
+      alert('설정을 불러오는 중 오류가 발생했습니다.');
     } finally {
       setLoading(false);
+      console.groupEnd();
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [authLoading, supabaseUser]);
 
   useEffect(() => {
     loadSettings();
   }, [loadSettings]);
 
   const handleSave = async () => {
-    if (!settings) return;
+    console.group('[SettingsPage] Saving settings');
+    
+    if (!thresholdSettings) {
+      console.error('No threshold settings to save');
+      console.groupEnd();
+      return;
+    }
 
     setSaving(true);
     try {
-      const { id: _id, user_id: _userId, created_at: _createdAt, ...updates } = settings;
-      await updateUserSettings(updates);
+      // Save threshold settings
+      await saveMyopiaThresholdSettings({
+        se_yellow_threshold: thresholdSettings.se_yellow_threshold || 0.75,
+        se_red_threshold: thresholdSettings.se_red_threshold || 1.50,
+        al_yellow_threshold: thresholdSettings.al_yellow_threshold || 0.30,
+        al_red_threshold: thresholdSettings.al_red_threshold || 0.60,
+      });
+
+      // Save EMR settings
+      const template = generateTemplate(selectedVariables);
+      await saveEMRSettings({
+        template_variables: selectedVariables,
+        template: template,
+        custom_comment: customComment
+      });
+
+      console.log('Settings saved successfully');
       alert('설정이 저장되었습니다.');
     } catch (error) {
-      console.error('설정 저장 실패:', error);
+      console.error('Error saving settings:', error);
       alert('설정 저장에 실패했습니다.');
     } finally {
       setSaving(false);
+      console.groupEnd();
     }
   };
 
   const handleReset = () => {
     if (confirm('모든 설정을 초기값으로 되돌리시겠습니까?')) {
-      const resetSettings = {
-        ...settings!,
-        ...DEFAULT_SETTINGS,
-      };
-      
-      // 템플릿도 재생성
-      const newTemplate = generateTemplate(resetSettings);
-      setSettings({
-        ...resetSettings,
-        emrTemplate: newTemplate,
+      // Reset threshold settings
+      setThresholdSettings({
+        ...thresholdSettings!,
+        ...DEFAULT_THRESHOLD_SETTINGS,
       });
+      
+      // Reset EMR settings
+      setSelectedVariables(DEFAULT_EMR_VARIABLES);
+      setCustomComment('');
+      const newTemplate = generateTemplate(DEFAULT_EMR_VARIABLES);
+      setEMRTemplate(newTemplate);
+      
+      // Reset treatment colors
+      setTreatmentColors(TREATMENT_METHOD_COLORS);
     }
   };
 
   // 선택된 변수들을 기반으로 템플릿 생성
-  const generateTemplate = (customSettings?: UserSettings) => {
-    const currentSettings = customSettings || settings;
-    if (!currentSettings) return '';
-    
-    const variables = currentSettings.emrTemplateVariables || [];
+  const generateTemplate = (variables: string[]) => {
     let template = '';
     
     // 치료방법
@@ -156,34 +238,45 @@ export default function SettingsPage() {
     value: string
   ) => {
     const numValue = parseFloat(value);
-    if (isNaN(numValue)) return;
+    if (isNaN(numValue) || !thresholdSettings) return;
 
-    setSettings({
-      ...settings!,
-      thresholds: {
-        ...settings!.thresholds,
-        [type]: {
-          ...settings!.thresholds[type],
-          [level]: numValue,
-        },
-      },
+    // DB 필드가 NUMERIC(4,2)로 제한되어 있으므로 최대값 99.99로 제한
+    const clampedValue = Math.min(Math.max(numValue, 0), 99.99);
+
+    const key = `${type}_${level}_threshold` as keyof Tables<'myopia_threshold_settings'>;
+    setThresholdSettings({
+      ...thresholdSettings,
+      [key]: clampedValue,
     });
   };
 
-  const updateTreatmentColor = (method: TreatmentMethod, color: string) => {
-    setSettings({
-      ...settings!,
-      treatmentColors: {
-        ...settings!.treatmentColors,
-        [method]: color,
-      },
+  const updateTreatmentColor = (method: string, color: string) => {
+    setTreatmentColors({
+      ...treatmentColors,
+      [method]: color,
     });
   };
 
-  if (loading || !settings) {
+  if (authLoading || loading) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-gray-500">로딩 중...</div>
+      </div>
+    );
+  }
+
+  if (!supabaseUser) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-gray-500">로그인이 필요합니다.</div>
+      </div>
+    );
+  }
+
+  if (!thresholdSettings) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-gray-500">설정을 불러올 수 없습니다.</div>
       </div>
     );
   }
@@ -243,7 +336,9 @@ export default function SettingsPage() {
                   id="se-yellow"
                   type="number"
                   step="0.01"
-                  value={settings.thresholds.se.yellow}
+                  min="0"
+                  max="99.99"
+                  value={thresholdSettings.se_yellow_threshold}
                   onChange={(e) => updateThreshold('se', 'yellow', e.target.value)}
                   className="h-12 text-lg font-medium border-2 border-yellow-200 focus:border-yellow-500 focus:ring-yellow-500"
                 />
@@ -258,7 +353,9 @@ export default function SettingsPage() {
                   id="se-red"
                   type="number"
                   step="0.01"
-                  value={settings.thresholds.se.red}
+                  min="0"
+                  max="99.99"
+                  value={thresholdSettings.se_red_threshold}
                   onChange={(e) => updateThreshold('se', 'red', e.target.value)}
                   className="h-12 text-lg font-medium border-2 border-red-200 focus:border-red-500 focus:ring-red-500"
                 />
@@ -284,7 +381,9 @@ export default function SettingsPage() {
                   id="al-yellow"
                   type="number"
                   step="0.01"
-                  value={settings.thresholds.al.yellow}
+                  min="0"
+                  max="99.99"
+                  value={thresholdSettings.al_yellow_threshold}
                   onChange={(e) => updateThreshold('al', 'yellow', e.target.value)}
                   className="h-12 text-lg font-medium border-2 border-yellow-200 focus:border-yellow-500 focus:ring-yellow-500"
                 />
@@ -299,7 +398,9 @@ export default function SettingsPage() {
                   id="al-red"
                   type="number"
                   step="0.01"
-                  value={settings.thresholds.al.red}
+                  min="0"
+                  max="99.99"
+                  value={thresholdSettings.al_red_threshold}
                   onChange={(e) => updateThreshold('al', 'red', e.target.value)}
                   className="h-12 text-lg font-medium border-2 border-red-200 focus:border-red-500 focus:ring-red-500"
                 />
@@ -330,9 +431,9 @@ export default function SettingsPage() {
                     <Input
                       id={`color-${key}`}
                       type="color"
-                      value={settings.treatmentColors[key as TreatmentMethod]}
+                      value={treatmentColors[key]}
                       onChange={(e) =>
-                        updateTreatmentColor(key as TreatmentMethod, e.target.value)
+                        updateTreatmentColor(key, e.target.value)
                       }
                       className="w-20 h-12 p-1 cursor-pointer border-2 border-slate-300 rounded-lg"
                     />
@@ -340,8 +441,8 @@ export default function SettingsPage() {
                   <div 
                     className="flex-1 h-12 rounded-lg border-2 border-slate-200 flex items-center justify-center font-medium text-base"
                     style={{ 
-                      backgroundColor: settings.treatmentColors[key as TreatmentMethod] + '20', 
-                      color: settings.treatmentColors[key as TreatmentMethod] 
+                      backgroundColor: treatmentColors[key] + '20', 
+                      color: treatmentColors[key] 
                     }}
                   >
                     {label}
@@ -382,11 +483,7 @@ export default function SettingsPage() {
                 { var: '[안경처방]', desc: '당일 안경처방 여부' },
                 { var: '[사용자 경과 문구]', desc: '사용자 정의 문구' },
               ].map(({ var: variable, desc }) => {
-                // emrTemplateVariables가 undefined면 기본값 사용, 빈 배열이면 그대로 사용
-                const variables = settings.emrTemplateVariables !== undefined 
-                  ? settings.emrTemplateVariables 
-                  : DEFAULT_SETTINGS.emrTemplateVariables || [];
-                const isChecked = variables.includes(variable);
+                const isChecked = selectedVariables.includes(variable);
                 return (
                   <div key={variable} className="flex items-center space-x-3 bg-white p-3 rounded-lg border border-amber-200">
                     <input
@@ -394,16 +491,14 @@ export default function SettingsPage() {
                       id={`var-${variable}`}
                       checked={isChecked}
                       onChange={() => {
-                        const currentVariables = settings.emrTemplateVariables || DEFAULT_SETTINGS.emrTemplateVariables || [];
                         const updatedVariables = isChecked
-                          ? currentVariables.filter(v => v !== variable)
-                          : [...currentVariables, variable];
-                        const updatedSettings = { ...settings, emrTemplateVariables: updatedVariables };
-                        setSettings(updatedSettings);
+                          ? selectedVariables.filter(v => v !== variable)
+                          : [...selectedVariables, variable];
+                        setSelectedVariables(updatedVariables);
                         
                         // 템플릿 자동 업데이트
-                        const newTemplate = generateTemplate(updatedSettings);
-                        setSettings({ ...updatedSettings, emrTemplate: newTemplate });
+                        const newTemplate = generateTemplate(updatedVariables);
+                        setEMRTemplate(newTemplate);
                       }}
                       className="h-5 w-5 text-blue-600 rounded border-amber-300 focus:ring-2 focus:ring-blue-500"
                     />
@@ -419,7 +514,7 @@ export default function SettingsPage() {
             </div>
             
             {/* 변수가 선택되지 않았을 때 경고 메시지 */}
-            {settings.emrTemplateVariables && settings.emrTemplateVariables.length === 0 && (
+            {selectedVariables.length === 0 && (
               <div className="mt-4 p-4 bg-red-50 rounded-lg border border-red-200">
                 <p className="text-sm text-red-800 font-medium flex items-center">
                   <span className="text-xl mr-2">⚠️</span>
@@ -432,15 +527,15 @@ export default function SettingsPage() {
             )}
             
             {/* 사용자 경과 문구 입력 필드 */}
-            {settings.emrTemplateVariables?.includes('[사용자 경과 문구]') && (
+            {selectedVariables.includes('[사용자 경과 문구]') && (
               <div className="mt-4 p-4 bg-white rounded-lg border border-amber-200">
                 <Label className="text-sm font-medium text-amber-900 mb-2 block">
                   사용자 경과 문구 입력
                 </Label>
                 <Input
                   type="text"
-                  value={settings.customComment || ''}
-                  onChange={(e) => setSettings({ ...settings, customComment: e.target.value })}
+                  value={customComment}
+                  onChange={(e) => setCustomComment(e.target.value)}
                   placeholder="예: 4개월 뒤 경과관찰, AL, 안경시력, 교정 후 진료"
                   className="w-full border-amber-200 focus:border-blue-500 focus:ring-blue-500"
                 />
@@ -450,13 +545,13 @@ export default function SettingsPage() {
           <div className="space-y-3">
             <Label className="text-base font-medium text-slate-700">템플릿 내용</Label>
             <Textarea
-              value={settings.emrTemplate}
+              value={emrTemplate}
               readOnly
               rows={12}
               className="font-mono text-base border-slate-200 bg-slate-50 p-4"
-              placeholder={settings.emrTemplateVariables && settings.emrTemplateVariables.length === 0 
+              placeholder={selectedVariables.length === 0 
                 ? "⚠️ 변수를 선택하지 않아 템플릿이 비어있습니다." 
-                : "체크박스를 선택하여 템플릿을 구성하세요..."}
+                : "체크박스를 선택하엌 템플릿을 구성하세요..."}
             />
           </div>
         </CardContent>

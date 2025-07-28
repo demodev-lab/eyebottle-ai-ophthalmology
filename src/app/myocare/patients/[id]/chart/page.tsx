@@ -13,11 +13,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { getPatientById, getVisits, getUserSettings, updateVisit, deleteVisit } from '@/lib/storage';
-import { Patient, MyoCareVisit, TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
+import { 
+  getPatientById, 
+  getMyopiaRecords, 
+  updateMyopiaRecord, 
+  deleteMyopiaRecord, 
+  getMyopiaThresholdSettings,
+  getEMRSettings 
+} from '@/lib/supabase-storage';
+import { TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
+import type { Tables } from '@/types/supabase';
+import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { 
   calculateAge, 
-  calculateProgressionRate, 
+  calculateProgressionRateSupabase, 
   calculateSE,
   getRiskColor,
   getRiskText 
@@ -72,13 +81,25 @@ const CustomDot = (props: any) => {
   );
 };
 
+type PatientWithTreatment = Tables<'patients'> & {
+  treatment_method?: TreatmentMethod;
+};
+
+type MyopiaRecordWithData = Tables<'myopia_records'> & {
+  myopia_eye_data: Tables<'myopia_eye_data'>[];
+  myopia_treatments: Tables<'myopia_treatments'>[];
+};
+
 export default function PatientChartPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
+  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
   
-  const [patient, setPatient] = useState<Patient | null>(null);
-  const [visits, setVisits] = useState<MyoCareVisit[]>([]);
+  const [patient, setPatient] = useState<PatientWithTreatment | null>(null);
+  const [visits, setVisits] = useState<MyopiaRecordWithData[]>([]);
+  const [thresholdSettings, setThresholdSettings] = useState<Tables<'myopia_threshold_settings'> | null>(null);
+  const [emrSettings, setEmrSettings] = useState<Tables<'emr_template_settings'> | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedEye, setSelectedEye] = useState<'both' | 'od' | 'os'>('both');
   const [editingVisitId, setEditingVisitId] = useState<string | null>(null);
@@ -97,79 +118,97 @@ export default function PatientChartPage() {
   const [copyButtonText, setCopyButtonText] = useState('EMR 복사');
 
   const loadPatientData = useCallback(async () => {
+    if (authLoading || !supabaseUser) {
+      console.log('[MyoCare Chart] Auth not ready');
+      return;
+    }
+
     try {
       console.log('[MyoCare Chart] 환자 데이터 로딩 시작:', patientId);
       
-      const patientData = getPatientById(patientId);
+      const patientData = await getPatientById(patientId);
       if (!patientData) {
         alert('환자를 찾을 수 없습니다.');
         router.push('/myocare/patients');
         return;
       }
-      setPatient(patientData);
+      setPatient(patientData as PatientWithTreatment);
       
-      const visitsData = getVisits(patientId);
+      // 임계값 설정 로드
+      const thresholds = await getMyopiaThresholdSettings();
+      setThresholdSettings(thresholds);
+      
+      // EMR 설정 로드
+      const emr = await getEMRSettings();
+      setEmrSettings(emr);
+      
+      const visitsData = await getMyopiaRecords(patientId);
       console.log('[MyoCare Chart] 방문 기록 로드:', {
         count: visitsData.length,
         visits: visitsData.map(v => ({
-          date: v.visit_date,
-          od_se: v.od_se,
-          os_se: v.os_se,
-          od_sphere: v.od_sphere,
-          od_cylinder: v.od_cylinder,
-          od_al: v.od_axial_length,
-          os_al: v.os_axial_length
+          date: v.exam_date,
+          eye_data: v.myopia_eye_data
         }))
       });
       
       // 방문 날짜 기준으로 오래된 것부터 최신순으로 정렬
       const sortedVisits = visitsData.sort((a, b) => 
-        new Date(a.visit_date).getTime() - new Date(b.visit_date).getTime()
+        new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
       );
       setVisits(sortedVisits);
     } catch (error) {
       console.error('[MyoCare Chart] 환자 데이터 로드 실패:', error);
+      alert('데이터를 불러오는데 실패했습니다.');
     } finally {
       setLoading(false);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [patientId]);
+  }, [patientId, authLoading, supabaseUser, router]);
 
   useEffect(() => {
     loadPatientData();
   }, [patientId, loadPatientData]);
 
-  const handleEdit = (visit: MyoCareVisit) => {
+  const handleEdit = (visit: MyopiaRecordWithData) => {
+    const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
+    const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
+    const treatment = visit.myopia_treatments[0];
+    
     setEditingVisitId(visit.id);
     setEditingData({
-      visit_date: visit.visit_date,
-      od_sphere: visit.od_sphere?.toString() || '',
-      od_cylinder: visit.od_cylinder?.toString() || '',
-      od_axial_length: visit.od_axial_length?.toString() || '',
-      os_sphere: visit.os_sphere?.toString() || '',
-      os_cylinder: visit.os_cylinder?.toString() || '',
-      os_axial_length: visit.os_axial_length?.toString() || '',
-      new_prescription: visit.new_prescription,
-      treatment_method: visit.treatment_method,
+      visit_date: visit.exam_date,
+      od_sphere: odData?.sphere?.toString() || '',
+      od_cylinder: odData?.cylinder?.toString() || '',
+      od_axial_length: odData?.axial_length?.toString() || '',
+      os_sphere: osData?.sphere?.toString() || '',
+      os_cylinder: osData?.cylinder?.toString() || '',
+      os_axial_length: osData?.axial_length?.toString() || '',
+      new_prescription: treatment?.new_prescription || false,
+      treatment_method: treatment?.treatment_method as TreatmentMethod || undefined,
     });
   };
 
   const handleSave = async (visitId: string) => {
     try {
       // 문자열을 숫자로 변환
-      const dataToSave: Partial<MyoCareVisit> = {
-        visit_date: editingData.visit_date,
-        od_sphere: editingData.od_sphere ? parseFloat(editingData.od_sphere) : undefined,
-        od_cylinder: editingData.od_cylinder ? parseFloat(editingData.od_cylinder) : undefined,
-        od_axial_length: editingData.od_axial_length ? parseFloat(editingData.od_axial_length) : undefined,
-        os_sphere: editingData.os_sphere ? parseFloat(editingData.os_sphere) : undefined,
-        os_cylinder: editingData.os_cylinder ? parseFloat(editingData.os_cylinder) : undefined,
-        os_axial_length: editingData.os_axial_length ? parseFloat(editingData.os_axial_length) : undefined,
-        new_prescription: editingData.new_prescription,
-        treatment_method: editingData.treatment_method,
+      const dataToSave = {
+        exam_date: editingData.visit_date,
+        od_data: {
+          sphere: editingData.od_sphere ? parseFloat(editingData.od_sphere) : undefined,
+          cylinder: editingData.od_cylinder ? parseFloat(editingData.od_cylinder) : undefined,
+          axial_length: editingData.od_axial_length ? parseFloat(editingData.od_axial_length) : undefined,
+        },
+        os_data: {
+          sphere: editingData.os_sphere ? parseFloat(editingData.os_sphere) : undefined,
+          cylinder: editingData.os_cylinder ? parseFloat(editingData.os_cylinder) : undefined,
+          axial_length: editingData.os_axial_length ? parseFloat(editingData.os_axial_length) : undefined,
+        },
+        treatment: {
+          new_prescription: editingData.new_prescription,
+          treatment_method: editingData.treatment_method,
+        },
       };
       
-      await updateVisit(visitId, dataToSave);
+      await updateMyopiaRecord(visitId, dataToSave);
       await loadPatientData();
       setEditingVisitId(null);
       setEditingData({});
@@ -187,7 +226,7 @@ export default function PatientChartPage() {
   const handleDelete = async (visitId: string) => {
     if (confirm('이 검사 기록을 삭제하시겠습니까?')) {
       try {
-        await deleteVisit(visitId);
+        await deleteMyopiaRecord(visitId);
         await loadPatientData();
       } catch (error) {
         console.error('검사 삭제 실패:', error);
@@ -282,8 +321,11 @@ export default function PatientChartPage() {
       return '검사 데이터가 없습니다.';
     }
 
-    const settings = getUserSettings();
-    const variables = settings.emrTemplateVariables || [];
+    if (!emrSettings) {
+      return '⚠️ EMR 설정을 불러올 수 없습니다.';
+    }
+
+    const variables = emrSettings.template_variables || [];
     
     // 선택된 변수가 없을 때 처리
     if (variables.length === 0) {
@@ -291,30 +333,44 @@ export default function PatientChartPage() {
     }
     
     const latestVisit = visits[visits.length - 1];
+    const latestOdData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
+    const latestOsData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
+    const latestTreatment = latestVisit.myopia_treatments[0];
+    
     const recentVisits = visits.slice(-10);
-    const progression = recentVisits.length >= 2 ? calculateProgressionRate(recentVisits, settings) : null;
+    const progression = recentVisits.length >= 2 && thresholdSettings ? calculateProgressionRateSupabase(recentVisits, thresholdSettings) : null;
     
     let template = '';
     
     // 치료방법
     if (variables.includes('[치료방법]')) {
-      const treatmentMethod = latestVisit.treatment_method || patient.treatment_method;
-      const treatmentLabel = treatmentMethod ? TREATMENT_METHOD_LABELS[treatmentMethod] : '미지정';
+      const treatmentMethod = latestTreatment?.treatment_method || patient.treatment_method;
+      const treatmentLabel = treatmentMethod ? TREATMENT_METHOD_LABELS[treatmentMethod as TreatmentMethod] : '미지정';
       template += `치료방법: ${treatmentLabel}\n\n`;
     }
     
     // SE 정보
     if (variables.includes('[구면상당치]')) {
-      const odSE = calculateSE(latestVisit.od_sphere, latestVisit.od_cylinder);
-      const osSE = calculateSE(latestVisit.os_sphere, latestVisit.os_cylinder);
-      template += `우안 S.E.: ${odSE !== undefined ? odSE.toFixed(2) : 'N/A'} D / `;
-      template += `좌안 S.E.: ${osSE !== undefined ? osSE.toFixed(2) : 'N/A'} D\n`;
+      let odSE: number | undefined = undefined;
+      let osSE: number | undefined = undefined;
+
+      if (latestOdData && typeof latestOdData.sphere === 'number' && typeof latestOdData.cylinder === 'number') {
+        odSE = calculateSE(latestOdData.sphere, latestOdData.cylinder);
+      }
+      if (latestOsData && typeof latestOsData.sphere === 'number' && typeof latestOsData.cylinder === 'number') {
+        osSE = calculateSE(latestOsData.sphere, latestOsData.cylinder);
+      }
+
+      template += `우안 S.E.: ${odSE !== undefined && !isNaN(odSE) ? odSE.toFixed(2) : 'N/A'} D / `;
+      template += `좌안 S.E.: ${osSE !== undefined && !isNaN(osSE) ? osSE.toFixed(2) : 'N/A'} D\n`;
     }
     
     // AL 정보
     if (variables.includes('[안축장]')) {
-      template += `우안 안축장: ${latestVisit.od_axial_length !== undefined ? latestVisit.od_axial_length.toFixed(2) : 'N/A'} mm / `;
-      template += `좌안 안축장: ${latestVisit.os_axial_length !== undefined ? latestVisit.os_axial_length.toFixed(2) : 'N/A'} mm\n`;
+      const odAL = latestOdData?.axial_length;
+      const osAL = latestOsData?.axial_length;
+      template += `우안 안축장: ${odAL !== undefined && odAL !== null ? odAL.toFixed(2) : 'N/A'} mm / `;
+      template += `좌안 안축장: ${osAL !== undefined && osAL !== null ? osAL.toFixed(2) : 'N/A'} mm\n`;
     }
     
     // 진행속도
@@ -338,13 +394,13 @@ export default function PatientChartPage() {
     }
     
     // 안경처방 - 최신 검사에서 처방이 있었을 때만 표시
-    if (variables.includes('[안경처방]') && latestVisit.new_prescription) {
+    if (variables.includes('[안경처방]') && latestTreatment?.new_prescription) {
       template += '\n당일 안경처방함';
     }
     
     // 사용자 경과 문구
-    if (variables.includes('[사용자 경과 문구]') && settings.customComment) {
-      template += `\n${settings.customComment}`;
+    if (variables.includes('[사용자 경과 문구]') && emrSettings.custom_comment) {
+      template += `\n${emrSettings.custom_comment}`;
     }
     
     return template.trim();
@@ -397,28 +453,29 @@ export default function PatientChartPage() {
     
     console.log('[MyoCare Chart] 치료 구간 계산 시작:', {
       visitsCount: visits.length,
-      patient: patient.name,
+      patient: patient.patient_name,
       patientTreatment: patient.treatment_method,
       treatments: visits.map(v => ({ 
-        date: v.visit_date, 
-        method: v.treatment_method,
-        hasMethod: !!v.treatment_method 
+        date: v.exam_date, 
+        method: v.myopia_treatments[0]?.treatment_method,
+        hasMethod: !!v.myopia_treatments[0]?.treatment_method 
       }))
     });
 
     for (let i = 0; i < visits.length - 1; i++) {
       const currentVisit = visits[i];
       const nextVisit = visits[i + 1];
+      const currentTreatment = currentVisit.myopia_treatments[0];
       
       // 치료방법이 없으면 환자의 기본 치료방법 사용
-      const treatmentMethod = currentVisit.treatment_method || patient.treatment_method;
+      const treatmentMethod = currentTreatment?.treatment_method || patient.treatment_method;
       
       if (treatmentMethod) {
-        const startAge = calculateAge(patient.birth_date, currentVisit.visit_date);
-        const endAge = calculateAge(patient.birth_date, nextVisit.visit_date);
+        const startAge = calculateAge(patient.birth_date, currentVisit.exam_date);
+        const endAge = calculateAge(patient.birth_date, nextVisit.exam_date);
         
-        const settings = getUserSettings();
-        const treatmentColor = settings.treatmentColors[treatmentMethod as TreatmentMethod];
+        // 임계값 설정에서 치료 색상 가져오기 (Supabase에는 treatmentColors가 없으므로 기본값 사용)
+        const treatmentColor = TREATMENT_COLORS_SOLID[treatmentMethod as TreatmentMethod];
         const fillColor = treatmentColor ? hexToRgba(treatmentColor, 0.3) : 'rgba(240, 240, 240, 0.3)';
         
         areas.push({
@@ -434,14 +491,14 @@ export default function PatientChartPage() {
 
     // 마지막 치료 구간 (마지막 검사부터 현재까지) - 현재 치료 중
     const lastVisit = visits[visits.length - 1];
-    const lastTreatmentMethod = lastVisit.treatment_method || patient.treatment_method;
+    const lastTreatment = lastVisit.myopia_treatments[0];
+    const lastTreatmentMethod = lastTreatment?.treatment_method || patient.treatment_method;
     
     if (lastTreatmentMethod) {
-      const startAge = calculateAge(patient.birth_date, lastVisit.visit_date);
+      const startAge = calculateAge(patient.birth_date, lastVisit.exam_date);
       const currentAge = calculateAge(patient.birth_date);
       
-      const settings = getUserSettings();
-      const treatmentColor = settings.treatmentColors[lastTreatmentMethod as TreatmentMethod];
+      const treatmentColor = TREATMENT_COLORS_SOLID[lastTreatmentMethod as TreatmentMethod];
       const fillColor = treatmentColor 
         ? hexToRgba(treatmentColor, 0.5) // 현재 치료 중이므로 50% 투명도로 강조
         : 'rgba(240, 240, 240, 0.5)'; // 기본 색상
@@ -472,49 +529,55 @@ export default function PatientChartPage() {
   };
 
   // 두 검사 간의 진행 속도 계산
-  const calculateProgressionBetweenVisits = (prevVisit: MyoCareVisit, currentVisit: MyoCareVisit) => {
-    const prevDate = new Date(prevVisit.visit_date);
-    const currentDate = new Date(currentVisit.visit_date);
+  const calculateProgressionBetweenVisits = (prevVisit: MyopiaRecordWithData, currentVisit: MyopiaRecordWithData) => {
+    const prevDate = new Date(prevVisit.exam_date);
+    const currentDate = new Date(currentVisit.exam_date);
     const yearsDiff = (currentDate.getTime() - prevDate.getTime()) / (365.25 * 24 * 60 * 60 * 1000);
     
     if (yearsDiff === 0) return { se_od: undefined, se_os: undefined, al_od: undefined, al_os: undefined };
     
-    const prevOdSE = calculateSE(prevVisit.od_sphere, prevVisit.od_cylinder);
-    const currentOdSE = calculateSE(currentVisit.od_sphere, currentVisit.od_cylinder);
-    const prevOsSE = calculateSE(prevVisit.os_sphere, prevVisit.os_cylinder);
-    const currentOsSE = calculateSE(currentVisit.os_sphere, currentVisit.os_cylinder);
+    const prevOdData = prevVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
+    const currentOdData = currentVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
+    const prevOsData = prevVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
+    const currentOsData = currentVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
+    
+    const prevOdSE = calculateSE(prevOdData?.sphere, prevOdData?.cylinder);
+    const currentOdSE = calculateSE(currentOdData?.sphere, currentOdData?.cylinder);
+    const prevOsSE = calculateSE(prevOsData?.sphere, prevOsData?.cylinder);
+    const currentOsSE = calculateSE(currentOsData?.sphere, currentOsData?.cylinder);
     
     const se_od = (prevOdSE !== undefined && currentOdSE !== undefined) 
       ? (currentOdSE - prevOdSE) / yearsDiff : undefined;
     const se_os = (prevOsSE !== undefined && currentOsSE !== undefined)
       ? (currentOsSE - prevOsSE) / yearsDiff : undefined;
-    const al_od = (prevVisit.od_axial_length !== undefined && currentVisit.od_axial_length !== undefined)
-      ? (currentVisit.od_axial_length - prevVisit.od_axial_length) / yearsDiff : undefined;
-    const al_os = (prevVisit.os_axial_length !== undefined && currentVisit.os_axial_length !== undefined)
-      ? (currentVisit.os_axial_length - prevVisit.os_axial_length) / yearsDiff : undefined;
+    const al_od = (prevOdData?.axial_length !== undefined && currentOdData?.axial_length !== undefined)
+      ? (currentOdData.axial_length - prevOdData.axial_length) / yearsDiff : undefined;
+    const al_os = (prevOsData?.axial_length !== undefined && currentOsData?.axial_length !== undefined)
+      ? (currentOsData.axial_length - prevOsData.axial_length) / yearsDiff : undefined;
     
     return { se_od, se_os, al_od, al_os };
   };
 
   // 진행 속도에 따른 위험도 판단
   const getProgressionRiskLevel = (seProgression?: number, alProgression?: number) => {
-    const settings = getUserSettings();
+    if (!thresholdSettings) return RiskLevel.NORMAL;
+    
     let riskLevel = RiskLevel.NORMAL;
     
     if (seProgression !== undefined) {
       const absSeProgression = Math.abs(seProgression);
-      if (absSeProgression >= settings.thresholds.se.red) {
+      if (absSeProgression >= thresholdSettings.se_red_threshold) {
         riskLevel = RiskLevel.RED;
-      } else if (absSeProgression >= settings.thresholds.se.yellow) {
+      } else if (absSeProgression >= thresholdSettings.se_yellow_threshold) {
         riskLevel = RiskLevel.YELLOW;
       }
     }
     
     if (alProgression !== undefined) {
       const absAlProgression = Math.abs(alProgression);
-      if (absAlProgression >= settings.thresholds.al.red && riskLevel !== RiskLevel.RED) {
+      if (absAlProgression >= thresholdSettings.al_red_threshold && riskLevel !== RiskLevel.RED) {
         riskLevel = RiskLevel.RED;
-      } else if (absAlProgression >= settings.thresholds.al.yellow && riskLevel === RiskLevel.NORMAL) {
+      } else if (absAlProgression >= thresholdSettings.al_yellow_threshold && riskLevel === RiskLevel.NORMAL) {
         riskLevel = RiskLevel.YELLOW;
       }
     }
@@ -524,7 +587,10 @@ export default function PatientChartPage() {
 
   const prepareChartData = (type: 'se' | 'axial') => {
     return visits.map((visit, index) => {
-      const age = calculateAge(patient!.birth_date, visit.visit_date);
+      const age = calculateAge(patient!.birth_date, visit.exam_date);
+      const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
+      const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
+      const treatment = visit.myopia_treatments[0];
       
       let odValue: number | null = null;
       let osValue: number | null = null;
@@ -546,24 +612,24 @@ export default function PatientChartPage() {
       
       switch(type) {
         case 'se':
-          odValue = calculateSE(visit.od_sphere, visit.od_cylinder) ?? null;
-          osValue = calculateSE(visit.os_sphere, visit.os_cylinder) ?? null;
+          odValue = calculateSE(odData?.sphere, odData?.cylinder) ?? null;
+          osValue = calculateSE(osData?.sphere, osData?.cylinder) ?? null;
           break;
         case 'axial':
-          odValue = visit.od_axial_length ?? null;
-          osValue = visit.os_axial_length ?? null;
+          odValue = odData?.axial_length ?? null;
+          osValue = osData?.axial_length ?? null;
           break;
       }
       
       return {
-        date: visit.visit_date,
+        date: visit.exam_date,
         age: age,
         od: odValue,
         os: osValue,
         odRisk,
         osRisk,
-        treatment: visit.treatment_method || patient!.treatment_method, // 방문 치료방법이 없으면 환자 기본값 사용
-        new_prescription: visit.new_prescription,
+        treatment: treatment?.treatment_method || 'none', // 방문 치료방법이 없으면 'none' 사용
+        new_prescription: treatment?.new_prescription || false,
       };
     });
   };
@@ -603,35 +669,44 @@ export default function PatientChartPage() {
   };
 
 
-  if (loading || !patient) {
+  if (authLoading || loading || !patient) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-gray-500">로딩 중...</div>
       </div>
     );
   }
+  
+  if (!supabaseUser) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <div className="text-gray-500">로그인이 필요합니다.</div>
+      </div>
+    );
+  }
 
-  const settings = getUserSettings();
   // 최근 2개 검사만으로 진행률 계산
   const recentVisits = visits.slice(-2);
   console.log('[MyoCare Chart] 진행률 계산용 최근 방문:', {
     recentVisitsCount: recentVisits.length,
     recentVisits: recentVisits.map(v => ({
-      date: v.visit_date,
-      od_se: v.od_se,
-      os_se: v.os_se
+      date: v.exam_date,
+      eye_data: v.myopia_eye_data
     }))
   });
   
-  const progression = recentVisits.length >= 2 ? calculateProgressionRate(recentVisits, settings) : null;
+  const progression = recentVisits.length >= 2 && thresholdSettings ? calculateProgressionRateSupabase(recentVisits, thresholdSettings) : null;
   console.log('[MyoCare Chart] 진행률 계산 결과:', progression);
   
   const age = calculateAge(patient.birth_date);
 
   // 최근 검사 정보
   const latestVisit = visits.length > 0 ? visits[visits.length - 1] : null;
-  const odSE = latestVisit ? calculateSE(latestVisit.od_sphere, latestVisit.od_cylinder) : undefined;
-  const osSE = latestVisit ? calculateSE(latestVisit.os_sphere, latestVisit.os_cylinder) : undefined;
+  const latestOdData = latestVisit ? latestVisit.myopia_eye_data.find(e => e.eye_type === 'OD') : null;
+  const latestOsData = latestVisit ? latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS') : null;
+  const latestTreatment = latestVisit ? latestVisit.myopia_treatments[0] : null;
+  const odSE = latestOdData ? calculateSE(latestOdData.sphere, latestOdData.cylinder) : undefined;
+  const osSE = latestOsData ? calculateSE(latestOsData.sphere, latestOsData.cylinder) : undefined;
 
   // 치료 구간 데이터 미리 계산 (디버깅용)
   const treatmentAreas = getTreatmentAreas();
@@ -749,7 +824,7 @@ export default function PatientChartPage() {
             <div className="space-y-3">
               <div>
                 <p className="text-sm text-slate-600">검사일</p>
-                <p className="font-semibold text-lg">{latestVisit?.visit_date || '-'}</p>
+                <p className="font-semibold text-lg">{latestVisit?.exam_date || '-'}</p>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -769,21 +844,21 @@ export default function PatientChartPage() {
                 <div>
                   <p className="text-sm text-slate-600">우안 안축장</p>
                   <p className="font-bold text-blue-600">
-                    {latestVisit?.od_axial_length !== undefined ? `${latestVisit.od_axial_length.toFixed(2)}mm` : '-'}
+                    {latestOdData?.axial_length !== undefined ? `${latestOdData.axial_length.toFixed(2)}mm` : '-'}
                   </p>
                 </div>
                 <div>
                   <p className="text-sm text-slate-600">좌안 안축장</p>
                   <p className="font-bold text-blue-600">
-                    {latestVisit?.os_axial_length !== undefined ? `${latestVisit.os_axial_length.toFixed(2)}mm` : '-'}
+                    {latestOsData?.axial_length !== undefined ? `${latestOsData.axial_length.toFixed(2)}mm` : '-'}
                   </p>
                 </div>
               </div>
               <div>
                 <p className="text-sm text-slate-600">치료방법</p>
                 <p className="font-semibold">
-                  {latestVisit?.treatment_method 
-                    ? TREATMENT_METHOD_LABELS[latestVisit.treatment_method]
+                  {latestTreatment?.treatment_method 
+                    ? TREATMENT_METHOD_LABELS[latestTreatment.treatment_method]
                     : '-'}
                 </p>
               </div>
@@ -853,8 +928,8 @@ export default function PatientChartPage() {
                         <div className="flex items-baseline justify-between">
                           <span className="text-sm text-slate-600">우안:</span>
                           <span className={`${
-                            Math.abs(progression.se_od || 0) >= settings.thresholds.se.red ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                            Math.abs(progression.se_od || 0) >= settings.thresholds.se.yellow ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
+                            Math.abs(progression.se_od || 0) >= (thresholdSettings?.se_red_threshold || 1) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
+                            Math.abs(progression.se_od || 0) >= (thresholdSettings?.se_yellow_threshold || 0.5) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
                             'text-green-600'
                           }`}>
                             <span className="font-bold text-xl">{progression.se_od !== undefined ? progression.se_od.toFixed(2) : '-'}</span>
@@ -864,8 +939,8 @@ export default function PatientChartPage() {
                         <div className="flex items-baseline justify-between">
                           <span className="text-sm text-slate-600">좌안:</span>
                           <span className={`${
-                            Math.abs(progression.se_os || 0) >= settings.thresholds.se.red ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                            Math.abs(progression.se_os || 0) >= settings.thresholds.se.yellow ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
+                            Math.abs(progression.se_os || 0) >= (thresholdSettings?.se_red_threshold || 1) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
+                            Math.abs(progression.se_os || 0) >= (thresholdSettings?.se_yellow_threshold || 0.5) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
                             'text-green-600'
                           }`}>
                             <span className="font-bold text-xl">{progression.se_os !== undefined ? progression.se_os.toFixed(2) : '-'}</span>
@@ -883,8 +958,8 @@ export default function PatientChartPage() {
                           <div className="flex items-baseline justify-between">
                             <span className="text-sm text-slate-600">우안:</span>
                             <span className={`${
-                              (progression.al_od || 0) >= settings.thresholds.al.red ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                              (progression.al_od || 0) >= settings.thresholds.al.yellow ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
+                              (progression.al_od || 0) >= (thresholdSettings?.al_red_threshold || 0.3) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
+                              (progression.al_od || 0) >= (thresholdSettings?.al_yellow_threshold || 0.2) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
                               'text-green-600'
                             }`}>
                               <span className="font-bold text-xl">{progression.al_od !== undefined ? progression.al_od.toFixed(2) : '-'}</span>
@@ -894,8 +969,8 @@ export default function PatientChartPage() {
                           <div className="flex items-baseline justify-between">
                             <span className="text-sm text-slate-600">좌안:</span>
                             <span className={`${
-                              (progression.al_os || 0) >= settings.thresholds.al.red ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                              (progression.al_os || 0) >= settings.thresholds.al.yellow ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
+                              (progression.al_os || 0) >= (thresholdSettings?.al_red_threshold || 0.3) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
+                              (progression.al_os || 0) >= (thresholdSettings?.al_yellow_threshold || 0.2) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
                               'text-green-600'
                             }`}>
                               <span className="font-bold text-xl">{progression.al_os !== undefined ? progression.al_os.toFixed(2) : '-'}</span>
@@ -1086,11 +1161,11 @@ export default function PatientChartPage() {
               </div>
               
               {/* 치료 방법 색상 범례 */}
-              {visits.some(v => v.treatment_method) && (
+              {visits.some(v => v.myopia_treatments?.length > 0) && (
                 <div className="border-t pt-3">
                   <p className="text-xs text-slate-600 text-center mb-2">치료 방법</p>
                   <div className="flex flex-wrap justify-center gap-2">
-                    {Array.from(new Set(visits.filter(v => v.treatment_method).map(v => v.treatment_method))).map(method => (
+                    {Array.from(new Set(visits.filter(v => v.myopia_treatments?.length > 0).map(v => v.myopia_treatments[0].treatment_method))).map(method => (
                       <div key={method} className="flex items-center space-x-1">
                         <div 
                           className="w-3 h-3 rounded" 
@@ -1251,11 +1326,11 @@ export default function PatientChartPage() {
               </div>
               
               {/* 치료 방법 색상 범례 */}
-              {visits.some(v => v.treatment_method) && (
+              {visits.some(v => v.myopia_treatments?.length > 0) && (
                 <div className="border-t pt-3">
                   <p className="text-xs text-slate-600 text-center mb-2">치료 방법</p>
                   <div className="flex flex-wrap justify-center gap-2">
-                    {Array.from(new Set(visits.filter(v => v.treatment_method).map(v => v.treatment_method))).map(method => (
+                    {Array.from(new Set(visits.filter(v => v.myopia_treatments?.length > 0).map(v => v.myopia_treatments[0].treatment_method))).map(method => (
                       <div key={method} className="flex items-center space-x-1">
                         <div 
                           className="w-3 h-3 rounded" 
@@ -1317,9 +1392,12 @@ export default function PatientChartPage() {
               <tbody>
                 {[...visits].reverse().map((visit, index) => {
                   const actualIndex = visits.length - 1 - index;
-                  const odSE = calculateSE(visit.od_sphere, visit.od_cylinder);
-                  const osSE = calculateSE(visit.os_sphere, visit.os_cylinder);
-                  const age = calculateAge(patient.birth_date, visit.visit_date);
+                  const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
+                  const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
+                  const treatment = visit.myopia_treatments[0];
+                  const odSE = calculateSE(odData?.sphere, odData?.cylinder);
+                  const osSE = calculateSE(osData?.sphere, osData?.cylinder);
+                  const age = calculateAge(patient.birth_date, visit.exam_date);
                   const isEditing = editingVisitId === visit.id;
                   
                   // 진행 속도 계산 (이전 검사와 비교)
@@ -1335,12 +1413,12 @@ export default function PatientChartPage() {
                         {isEditing ? (
                           <Input
                             type="date"
-                            value={editingData.visit_date || visit.visit_date}
+                            value={editingData.visit_date || visit.exam_date}
                             onChange={(e) => setEditingData({ ...editingData, visit_date: e.target.value })}
                             className="w-32"
                           />
                         ) : (
-                          visit.visit_date
+                          visit.exam_date
                         )}
                       </td>
                       <td className="p-4 text-sm">{age !== undefined && age !== null ? `${age.toFixed(1)}세` : '-'}</td>
@@ -1381,10 +1459,10 @@ export default function PatientChartPage() {
                             />
                           </div>
                         ) : (
-                          visit.od_sphere !== undefined ? (
+                          odData?.sphere !== undefined ? (
                             <span>
-                              {visit.od_sphere.toFixed(2)}/
-                              {visit.od_cylinder !== undefined ? visit.od_cylinder.toFixed(2) : '0.00'}
+                              {odData.sphere.toFixed(2)}/
+                              {odData.cylinder !== undefined ? odData.cylinder.toFixed(2) : '0.00'}
                             </span>
                           ) : '-'
                         )}
@@ -1428,10 +1506,10 @@ export default function PatientChartPage() {
                             />
                           </div>
                         ) : (
-                          visit.os_sphere !== undefined ? (
+                          osData?.sphere !== undefined ? (
                             <span>
-                              {visit.os_sphere.toFixed(2)}/
-                              {visit.os_cylinder !== undefined ? visit.os_cylinder.toFixed(2) : '0.00'}
+                              {osData.sphere.toFixed(2)}/
+                              {osData.cylinder !== undefined ? osData.cylinder.toFixed(2) : '0.00'}
                             </span>
                           ) : '-'
                         )}
@@ -1458,7 +1536,7 @@ export default function PatientChartPage() {
                           />
                         ) : (
                           <span className="font-bold text-blue-600">
-                            {visit.od_axial_length !== undefined ? visit.od_axial_length.toFixed(2) : '-'}
+                            {odData?.axial_length !== undefined ? odData.axial_length.toFixed(2) : '-'}
                           </span>
                         )}
                       </td>
@@ -1481,7 +1559,7 @@ export default function PatientChartPage() {
                           />
                         ) : (
                           <span className="font-bold text-blue-600">
-                            {visit.os_axial_length !== undefined ? visit.os_axial_length.toFixed(2) : '-'}
+                            {osData?.axial_length !== undefined ? osData.axial_length.toFixed(2) : '-'}
                           </span>
                         )}
                       </td>
@@ -1494,8 +1572,8 @@ export default function PatientChartPage() {
                               {progression.se_od !== undefined && (
                                 <div className="text-xs">
                                   OD: <span className={`font-bold ${
-                                    Math.abs(progression.se_od) >= settings.thresholds.se.red ? 'text-red-600' :
-                                    Math.abs(progression.se_od) >= settings.thresholds.se.yellow ? 'text-yellow-600' : 
+                                    Math.abs(progression.se_od) >= (thresholdSettings?.se_red_threshold || 1) ? 'text-red-600' :
+                                    Math.abs(progression.se_od) >= (thresholdSettings?.se_yellow_threshold || 0.5) ? 'text-yellow-600' : 
                                     'text-green-600'
                                   }`}>
                                     {progression.se_od.toFixed(2)}
@@ -1505,8 +1583,8 @@ export default function PatientChartPage() {
                               {progression.se_os !== undefined && (
                                 <div className="text-xs">
                                   OS: <span className={`font-bold ${
-                                    Math.abs(progression.se_os) >= settings.thresholds.se.red ? 'text-red-600' :
-                                    Math.abs(progression.se_os) >= settings.thresholds.se.yellow ? 'text-yellow-600' : 
+                                    Math.abs(progression.se_os) >= (thresholdSettings?.se_red_threshold || 1) ? 'text-red-600' :
+                                    Math.abs(progression.se_os) >= (thresholdSettings?.se_yellow_threshold || 0.5) ? 'text-yellow-600' : 
                                     'text-green-600'
                                   }`}>
                                     {progression.se_os.toFixed(2)}
@@ -1526,8 +1604,8 @@ export default function PatientChartPage() {
                               {progression.al_od !== undefined && (
                                 <div className="text-xs">
                                   OD: <span className={`font-bold ${
-                                    progression.al_od >= settings.thresholds.al.red ? 'text-red-600' :
-                                    progression.al_od >= settings.thresholds.al.yellow ? 'text-yellow-600' : 
+                                    progression.al_od >= (thresholdSettings?.al_red_threshold || 0.3) ? 'text-red-600' :
+                                    progression.al_od >= (thresholdSettings?.al_yellow_threshold || 0.2) ? 'text-yellow-600' : 
                                     'text-green-600'
                                   }`}>
                                     {progression.al_od.toFixed(2)}
@@ -1537,8 +1615,8 @@ export default function PatientChartPage() {
                               {progression.al_os !== undefined && (
                                 <div className="text-xs">
                                   OS: <span className={`font-bold ${
-                                    progression.al_os >= settings.thresholds.al.red ? 'text-red-600' :
-                                    progression.al_os >= settings.thresholds.al.yellow ? 'text-yellow-600' : 
+                                    progression.al_os >= (thresholdSettings?.al_red_threshold || 0.3) ? 'text-red-600' :
+                                    progression.al_os >= (thresholdSettings?.al_yellow_threshold || 0.2) ? 'text-yellow-600' : 
                                     'text-green-600'
                                   }`}>
                                     {progression.al_os.toFixed(2)}
@@ -1553,12 +1631,12 @@ export default function PatientChartPage() {
                         {isEditing ? (
                           <input
                             type="checkbox"
-                            checked={editingData.new_prescription ?? visit.new_prescription ?? false}
+                            checked={editingData.new_prescription ?? treatment?.new_prescription ?? false}
                             onChange={(e) => setEditingData({ ...editingData, new_prescription: e.target.checked })}
                             className="h-5 w-5"
                           />
                         ) : (
-                          visit.new_prescription ? (
+                          treatment?.new_prescription ? (
                             <span className="inline-flex items-center justify-center w-6 h-6 bg-green-100 text-green-600 rounded-full">
                               ✓
                             </span>
@@ -1570,7 +1648,7 @@ export default function PatientChartPage() {
                       <td className="p-4">
                         {isEditing ? (
                           <Select
-                            value={editingData.treatment_method || visit.treatment_method || ''}
+                            value={editingData.treatment_method || treatment?.treatment_method || ''}
                             onValueChange={(value) => setEditingData({ ...editingData, treatment_method: value as TreatmentMethod })}
                           >
                             <SelectTrigger className="w-36">
@@ -1585,9 +1663,9 @@ export default function PatientChartPage() {
                             </SelectContent>
                           </Select>
                         ) : (
-                          visit.treatment_method && (
+                          treatment?.treatment_method && (
                             <span className="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 font-medium text-xs">
-                              {TREATMENT_METHOD_LABELS[visit.treatment_method]}
+                              {TREATMENT_METHOD_LABELS[treatment.treatment_method as TreatmentMethod]}
                             </span>
                           )
                         )}
