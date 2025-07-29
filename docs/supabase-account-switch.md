@@ -70,7 +70,7 @@ npm run dev
 
 ## 주의사항
 
-1. **API 키 보안**: 
+1. **API 키 보안**:
    - `.env.local` 파일은 절대 Git에 커밋하지 마세요
    - Service Role Key는 특히 중요하므로 안전하게 관리하세요
 

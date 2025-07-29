@@ -17,6 +17,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useAdmin } from "@/hooks/use-admin";
 import {
   Table,
   TableBody,
@@ -39,8 +40,6 @@ import {
   getCartoons,
   updateCartoon,
   deleteCartoon,
-  checkAdminAuth,
-  clearAdminAuth,
 } from "@/lib/cartoon-storage";
 import { Cartoon } from "@/types/cartoon";
 
@@ -48,19 +47,25 @@ export default function AdminPage() {
   const router = useRouter();
   const [cartoons, setCartoons] = useState<Cartoon[]>([]);
   const [loading, setLoading] = useState(true);
+  const { isAdmin, isLoaded } = useAdmin();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [selectedCartoonId, setSelectedCartoonId] = useState<string | null>(null);
 
   useEffect(() => {
-    // 관리자 인증 확인
-    if (!checkAdminAuth()) {
+    // Clerk admin 권한 확인
+    console.log('🔐 Admin 페이지 권한 체크:', { isLoaded, isAdmin });
+    
+    if (isLoaded && !isAdmin) {
+      console.log('❌ Admin 권한 없음 - /cartoons로 리다이렉트');
       router.push("/cartoons");
       return;
     }
 
-    loadCartoons();
+    if (isLoaded && isAdmin) {
+      loadCartoons();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isLoaded, isAdmin]);
 
   const loadCartoons = async () => {
     setLoading(true);
@@ -103,7 +108,7 @@ export default function AdminPage() {
   };
 
   const handleLogout = () => {
-    clearAdminAuth();
+    // Clerk 로그아웃은 Clerk UI를 통해 처리
     router.push("/cartoons");
   };
 

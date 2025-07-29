@@ -1,8 +1,19 @@
 {
-  "enabledMcpjsonServers": [
-    "sequential-thinking",
-    "context7",
-    "playwright",
-    "supabase"
-  ]
+  "permissions": {
+    "allow": [],
+    "deny": []
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./.claude/hooks/user_prompt_submit"
+          }
+        ]
+      }
+    ]
+  }
 }

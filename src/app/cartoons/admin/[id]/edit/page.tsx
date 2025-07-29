@@ -12,12 +12,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
-  checkAdminAuth,
   getCartoonById,
   updateCartoon,
   createCartoonImage,
   generateThumbnail,
 } from "@/lib/cartoon-storage";
+import { useAdmin } from "@/hooks/use-admin";
 import {
   Cartoon,
   CartoonImage,
@@ -30,6 +30,7 @@ export default function EditCartoonPage() {
   const router = useRouter();
   const params = useParams();
   const cartoonId = params.id as string;
+  const { isAdmin, isLoaded } = useAdmin();
   
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -46,16 +47,21 @@ export default function EditCartoonPage() {
   const [images, setImages] = useState<CartoonImage[]>([]);
 
   useEffect(() => {
-    // 관리자 인증 확인
-    if (!checkAdminAuth()) {
+    // Clerk admin 권한 확인
+    console.log('🔐 만화 수정 페이지 권한 체크:', { isLoaded, isAdmin });
+    
+    if (isLoaded && !isAdmin) {
+      console.log('❌ Admin 권한 없음 - /cartoons로 리다이렉트');
       router.push("/cartoons");
       return;
     }
     
-    // 만화 데이터 로드
-    loadCartoon();
+    if (isLoaded && isAdmin) {
+      // 만화 데이터 로드
+      loadCartoon();
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartoonId]);
+  }, [cartoonId, isLoaded, isAdmin]);
 
   const loadCartoon = () => {
     const cartoonData = getCartoonById(cartoonId);

@@ -12,11 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import {
-  checkAdminAuth,
   createCartoon,
   createCartoonImage,
   generateThumbnail,
 } from "@/lib/cartoon-storage";
+import { useAdmin } from "@/hooks/use-admin";
 import {
   CartoonImage,
   CartoonTag,
@@ -28,6 +28,7 @@ export default function NewCartoonPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
+  const { isAdmin, isLoaded } = useAdmin();
   
   // 폼 데이터
   const [formData, setFormData] = useState({
@@ -39,12 +40,15 @@ export default function NewCartoonPage() {
   const [images, setImages] = useState<CartoonImage[]>([]);
 
   useEffect(() => {
-    // 관리자 인증 확인
-    if (!checkAdminAuth()) {
+    // Clerk admin 권한 확인
+    console.log('🔐 새 만화 등록 페이지 권한 체크:', { isLoaded, isAdmin });
+    
+    if (isLoaded && !isAdmin) {
+      console.log('❌ Admin 권한 없음 - /cartoons로 리다이렉트');
       router.push("/cartoons");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [isLoaded, isAdmin]);
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;

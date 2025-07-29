@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Eye, Download, Printer, Key, FilmIcon } from "lucide-react";
+import { Search, Eye, Download, Printer, Key, FilmIcon, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -15,19 +15,9 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
   getCartoons,
   sortCartoons,
   createSampleCartoons,
-  setAdminAuth,
-  checkAdminAuth,
 } from "@/lib/cartoon-storage";
 import {
   Cartoon,
@@ -37,6 +27,8 @@ import {
   CartoonTagCategory,
 } from "@/types/cartoon";
 import { StickyAppHeader } from "@/components/common/app-header";
+import { useAdmin } from "@/hooks/use-admin";
+import { SignInButton } from "@clerk/nextjs";
 
 export default function CartoonsPage() {
   const [cartoons, setCartoons] = useState<Cartoon[]>([]);
@@ -45,21 +37,23 @@ export default function CartoonsPage() {
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<CartoonSortOption>(CartoonSortOption.LATEST);
   const [loading, setLoading] = useState(true);
-  const [adminPassword, setAdminPassword] = useState("");
-  const [showAdminDialog, setShowAdminDialog] = useState(false);
-  const [isAdminAuth, setIsAdminAuth] = useState(false);
+  
+  // Clerk admin 체크
+  const { isAdmin, isLoaded, isSignedIn } = useAdmin();
 
   // 초기 데이터 로드
   useEffect(() => {
     // 샘플 데이터 생성 (처음 실행 시)
     createSampleCartoons();
     
-    // 관리자 인증 확인
-    setIsAdminAuth(checkAdminAuth());
-    
     // 만화 목록 로드
     loadCartoons();
   }, []);
+  
+  // Clerk admin 상태 로깅
+  useEffect(() => {
+    console.log('🔐 Clerk Admin 상태:', { isAdmin, isLoaded, isSignedIn });
+  }, [isAdmin, isLoaded, isSignedIn]);
 
   // 필터링 및 정렬
   useEffect(() => {
@@ -117,17 +111,6 @@ export default function CartoonsPage() {
     );
   };
 
-  const handleAdminAuth = () => {
-    const success = setAdminAuth(adminPassword);
-    if (success) {
-      setIsAdminAuth(true);
-      setShowAdminDialog(false);
-      setAdminPassword("");
-      window.location.reload(); // 레이아웃 업데이트를 위해 새로고침
-    } else {
-      alert("비밀번호가 올바르지 않습니다.");
-    }
-  };
 
   const formatCount = (count: number): string => {
     if (count >= 1000) {
@@ -352,44 +335,33 @@ export default function CartoonsPage() {
           )}
         </div>
 
-      {/* 관리자 로그인 다이얼로그 */}
-      {!isAdminAuth && (
-        <Dialog open={showAdminDialog} onOpenChange={setShowAdminDialog}>
-          <DialogTrigger asChild>
-            <Button
-              variant="outline"
-              size="default"
-              className="fixed bottom-6 right-6 opacity-70 hover:opacity-100 bg-white border-slate-300 shadow-lg hover:shadow-xl transition-all duration-300"
-            >
-              <Key className="w-5 h-5 mr-2" />
-              <span className="text-sm font-medium">관리자</span>
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>관리자 인증</DialogTitle>
-              <DialogDescription>
-                관리자 비밀번호를 입력하세요.
-              </DialogDescription>
-            </DialogHeader>
-            <div className="space-y-4">
-              <Input
-                type="password"
-                placeholder="비밀번호"
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                onKeyPress={(e) => e.key === "Enter" && handleAdminAuth()}
-              />
-              <Button 
-                onClick={handleAdminAuth} 
-                className="w-full h-11 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200"
-              >
-                인증
-              </Button>
-            </div>
-          </DialogContent>
-        </Dialog>
+      {/* Admin 글쓰기 버튼 - Clerk admin에게만 표시 */}
+      {isLoaded && isAdmin && (
+        <Link href="/cartoons/admin/new">
+          <Button
+            size="lg"
+            className="fixed bottom-24 right-6 h-14 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2"
+          >
+            <Plus className="w-5 h-5" />
+            <span>새 만화 등록</span>
+          </Button>
+        </Link>
       )}
+      
+      {/* 로그인 버튼 - 비로그인 상태에서만 표시 */}
+      {isLoaded && !isSignedIn && (
+        <SignInButton mode="modal">
+          <Button
+            variant="outline"
+            size="default"
+            className="fixed bottom-6 right-6 opacity-90 hover:opacity-100 bg-white border-slate-300 shadow-lg hover:shadow-xl transition-all duration-300"
+          >
+            <Key className="w-5 h-5 mr-2" />
+            <span className="text-sm font-medium">로그인</span>
+          </Button>
+        </SignInButton>
+      )}
+      
       </div>
     </div>
   );
