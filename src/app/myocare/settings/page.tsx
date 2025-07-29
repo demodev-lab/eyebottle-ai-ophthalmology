@@ -93,11 +93,11 @@ export default function SettingsPage() {
       // Load EMR settings
       const emr = await getEMRSettings();
       if (emr) {
-        setEMRSettings(emr);
-        setSelectedVariables(emr.template_variables || DEFAULT_EMR_VARIABLES);
+        setEMRSettings(emr as Tables<'emr_template_settings'>);
+        setSelectedVariables((emr.template_variables as any) || DEFAULT_EMR_VARIABLES);
         setCustomComment(emr.custom_comment || '');
         // Generate template based on saved variables
-        const template = generateTemplate(emr.template_variables || DEFAULT_EMR_VARIABLES);
+        const template = generateTemplate((emr.template_variables as any) || DEFAULT_EMR_VARIABLES);
         setEMRTemplate(template);
       } else {
         // Create default EMR settings if not exists
@@ -338,7 +338,7 @@ export default function SettingsPage() {
                   step="0.01"
                   min="0"
                   max="99.99"
-                  value={thresholdSettings.se_yellow_threshold}
+                  value={thresholdSettings.se_yellow_threshold ?? ''}
                   onChange={(e) => updateThreshold('se', 'yellow', e.target.value)}
                   className="h-12 text-lg font-medium border-2 border-yellow-200 focus:border-yellow-500 focus:ring-yellow-500"
                 />
@@ -355,7 +355,7 @@ export default function SettingsPage() {
                   step="0.01"
                   min="0"
                   max="99.99"
-                  value={thresholdSettings.se_red_threshold}
+                  value={thresholdSettings.se_red_threshold ?? ''}
                   onChange={(e) => updateThreshold('se', 'red', e.target.value)}
                   className="h-12 text-lg font-medium border-2 border-red-200 focus:border-red-500 focus:ring-red-500"
                 />
@@ -383,7 +383,7 @@ export default function SettingsPage() {
                   step="0.01"
                   min="0"
                   max="99.99"
-                  value={thresholdSettings.al_yellow_threshold}
+                  value={thresholdSettings.al_yellow_threshold ?? ''}
                   onChange={(e) => updateThreshold('al', 'yellow', e.target.value)}
                   className="h-12 text-lg font-medium border-2 border-yellow-200 focus:border-yellow-500 focus:ring-yellow-500"
                 />
@@ -400,7 +400,7 @@ export default function SettingsPage() {
                   step="0.01"
                   min="0"
                   max="99.99"
-                  value={thresholdSettings.al_red_threshold}
+                  value={thresholdSettings.al_red_threshold ?? ''}
                   onChange={(e) => updateThreshold('al', 'red', e.target.value)}
                   className="h-12 text-lg font-medium border-2 border-red-200 focus:border-red-500 focus:ring-red-500"
                 />

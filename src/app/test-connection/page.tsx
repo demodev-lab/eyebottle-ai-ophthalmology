@@ -31,7 +31,7 @@ export default function TestConnectionPage() {
       const { data: patients, error: patientsError } = await supabase
         .from('patients')
         .select('*')
-        .eq('user_id', supabaseUser.id)
+        .eq('user_id', supabaseUser?.id || '')
         .limit(5);
         
       if (patientsError) {
@@ -46,7 +46,7 @@ export default function TestConnectionPage() {
       const { data: settings, error: settingsError } = await supabase
         .from('myopia_threshold_settings')
         .select('*')
-        .eq('user_id', supabaseUser.id)
+        .eq('user_id', supabaseUser?.id || '')
         .single();
         
       if (settingsError && settingsError.code !== 'PGRST116') {

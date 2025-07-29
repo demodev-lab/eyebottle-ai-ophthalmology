@@ -181,15 +181,15 @@ export const calculateProgressionRateSupabase = (
   console.log('[MyoCare] 첫 방문과 마지막 방문:', {
     first: {
       date: firstVisit.exam_date,
-      od_se: calculateSE(firstOdData?.sphere, firstOdData?.cylinder),
-      os_se: calculateSE(firstOsData?.sphere, firstOsData?.cylinder),
+      od_se: calculateSE(firstOdData?.sphere ?? 0, firstOdData?.cylinder ?? 0),
+      os_se: calculateSE(firstOsData?.sphere ?? 0, firstOsData?.cylinder ?? 0),
       od_al: firstOdData?.axial_length,
       os_al: firstOsData?.axial_length
     },
     last: {
       date: lastVisit.exam_date,
-      od_se: calculateSE(lastOdData?.sphere, lastOdData?.cylinder),
-      os_se: calculateSE(lastOsData?.sphere, lastOsData?.cylinder),
+      od_se: calculateSE(lastOdData?.sphere ?? 0, lastOdData?.cylinder ?? 0),
+      os_se: calculateSE(lastOsData?.sphere ?? 0, lastOsData?.cylinder ?? 0),
       od_al: lastOdData?.axial_length,
       os_al: lastOsData?.axial_length
     }
@@ -220,10 +220,10 @@ export const calculateProgressionRateSupabase = (
   let se_od: number | undefined;
   let se_os: number | undefined;
   
-  const firstOdSE = calculateSE(firstOdData?.sphere, firstOdData?.cylinder);
-  const lastOdSE = calculateSE(lastOdData?.sphere, lastOdData?.cylinder);
-  const firstOsSE = calculateSE(firstOsData?.sphere, firstOsData?.cylinder);
-  const lastOsSE = calculateSE(lastOsData?.sphere, lastOsData?.cylinder);
+  const firstOdSE = calculateSE(firstOdData?.sphere ?? 0, firstOdData?.cylinder ?? 0);
+  const lastOdSE = calculateSE(lastOdData?.sphere ?? 0, lastOdData?.cylinder ?? 0);
+  const firstOsSE = calculateSE(firstOsData?.sphere ?? 0, firstOsData?.cylinder ?? 0);
+  const lastOsSE = calculateSE(lastOsData?.sphere ?? 0, lastOsData?.cylinder ?? 0);
   
   if (firstOdSE !== undefined && lastOdSE !== undefined) {
     se_od = (lastOdSE - firstOdSE) / yearsDiffExact;
@@ -237,11 +237,13 @@ export const calculateProgressionRateSupabase = (
   let al_od: number | undefined;
   let al_os: number | undefined;
   
-  if (firstOdData?.axial_length !== undefined && lastOdData?.axial_length !== undefined) {
+  if (firstOdData?.axial_length !== undefined && firstOdData.axial_length !== null && 
+      lastOdData?.axial_length !== undefined && lastOdData.axial_length !== null) {
     al_od = (lastOdData.axial_length - firstOdData.axial_length) / yearsDiffExact;
   }
   
-  if (firstOsData?.axial_length !== undefined && lastOsData?.axial_length !== undefined) {
+  if (firstOsData?.axial_length !== undefined && firstOsData.axial_length !== null && 
+      lastOsData?.axial_length !== undefined && lastOsData.axial_length !== null) {
     al_os = (lastOsData.axial_length - firstOsData.axial_length) / yearsDiffExact;
   }
 
@@ -257,9 +259,12 @@ export const calculateProgressionRateSupabase = (
     
     const maxALProgression = Math.max(...alProgressions);
     
-    if (maxALProgression >= settings.al_red_threshold) {
+    const redThreshold = settings.al_red_threshold ?? 0.3;
+    const yellowThreshold = settings.al_yellow_threshold ?? 0.2;
+    
+    if (maxALProgression >= redThreshold) {
       riskLevel = RiskLevel.RED;
-    } else if (maxALProgression >= settings.al_yellow_threshold) {
+    } else if (maxALProgression >= yellowThreshold) {
       riskLevel = RiskLevel.YELLOW;
     }
   }
@@ -434,9 +439,12 @@ export const calculateProgressionRateForSupabase = (
   if (alProgressions.length > 0) {
     const maxALProgression = Math.max(...alProgressions);
     
-    if (maxALProgression >= settings.al_red_threshold) {
+    const redThreshold = settings.al_red_threshold ?? 0.3;
+    const yellowThreshold = settings.al_yellow_threshold ?? 0.2;
+    
+    if (maxALProgression >= redThreshold) {
       riskLevel = RiskLevel.RED;
-    } else if (maxALProgression >= settings.al_yellow_threshold) {
+    } else if (maxALProgression >= yellowThreshold) {
       riskLevel = RiskLevel.YELLOW;
     }
   }

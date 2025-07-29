@@ -3,6 +3,17 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import { Eye, Heart, Activity } from 'lucide-react'
+import type { Tables } from '@/types/supabase'
+
+type ExamWithPatient = Tables<'exam_common'> & {
+  patients: {
+    patient_name: string
+    birth_date: string
+  }
+  diabetic_retinopathy_exam?: Tables<'diabetic_retinopathy_exam'>[]
+  hypertension_retinopathy_exam?: Tables<'hypertension_retinopathy_exam'>[]
+  comprehensive_eye_exam?: Tables<'comprehensive_eye_exam'>[]
+}
 import { StickyAppHeader } from '@/components/common/app-header'
 import { ExamTabNavigation } from '@/components/exam-results/common/exam-tab-navigation'
 import { PrintPreviewWrapper } from '@/components/exam-results/common/print-preview-wrapper'
@@ -105,7 +116,7 @@ interface ComprehensiveData extends PatientInfo {
 export default function ExamResultsPage() {
   const { supabaseUser, isLoading: authLoading } = useSupabaseAuth()
   const [selectedType, setSelectedType] = useState<ExamType>(null)
-  const [loading, setLoading] = useState(false)
+  const [_loading, setLoading] = useState(false)
   
   // 오늘 날짜 자동 설정
   const today = new Date().toISOString().split('T')[0]
@@ -323,9 +334,10 @@ export default function ExamResultsPage() {
   };
 
   // 최근 검진 선택 시 폼 채우기
-  const handleSelectRecentExam = useCallback(async (examId: string) => {
+  const handleSelectRecentExam = useCallback(async (exam: ExamWithPatient) => {
     console.group('[ExamResultsPage] Loading exam data');
-    console.log('Selected exam ID:', examId);
+    console.log('Selected exam:', exam);
+    const examId = exam.id;
     
     try {
       setLoading(true);
@@ -533,7 +545,6 @@ export default function ExamResultsPage() {
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('diabetic')} 
             previewId="diabetic-preview"
-            disabled={loading}
           >
             {renderDiabeticPreview()}
           </PrintPreviewWrapper>
@@ -560,7 +571,6 @@ export default function ExamResultsPage() {
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('hypertension')} 
             previewId="hypertension-preview"
-            disabled={loading}
           >
             {renderHypertensionPreview()}
           </PrintPreviewWrapper>
@@ -588,7 +598,6 @@ export default function ExamResultsPage() {
             onPrint={() => handlePrint('comprehensive')} 
             previewId="comprehensive-preview"
             scale={0.8}
-            disabled={loading}
           >
             {renderComprehensivePreview()}
           </PrintPreviewWrapper>

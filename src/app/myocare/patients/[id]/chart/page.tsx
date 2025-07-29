@@ -140,7 +140,7 @@ export default function PatientChartPage() {
       
       // EMR 설정 로드
       const emr = await getEMRSettings();
-      setEmrSettings(emr);
+      setEmrSettings(emr as any);
       
       const visitsData = await getMyopiaRecords(patientId);
       console.log('[MyoCare Chart] 방문 기록 로드:', {
@@ -325,10 +325,10 @@ export default function PatientChartPage() {
       return '⚠️ EMR 설정을 불러올 수 없습니다.';
     }
 
-    const variables = emrSettings.template_variables || [];
+    const variables = (emrSettings.template_variables || []) as any[];
     
     // 선택된 변수가 없을 때 처리
-    if (variables.length === 0) {
+    if (!Array.isArray(variables) || variables.length === 0) {
       return '⚠️ EMR 템플릿 변수가 선택되지 않았습니다.\n설정에서 EMR 템플릿 변수를 선택해주세요.';
     }
     
@@ -541,18 +541,20 @@ export default function PatientChartPage() {
     const prevOsData = prevVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
     const currentOsData = currentVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
     
-    const prevOdSE = calculateSE(prevOdData?.sphere, prevOdData?.cylinder);
-    const currentOdSE = calculateSE(currentOdData?.sphere, currentOdData?.cylinder);
-    const prevOsSE = calculateSE(prevOsData?.sphere, prevOsData?.cylinder);
-    const currentOsSE = calculateSE(currentOsData?.sphere, currentOsData?.cylinder);
+    const prevOdSE = calculateSE(prevOdData?.sphere ?? 0, prevOdData?.cylinder ?? 0);
+    const currentOdSE = calculateSE(currentOdData?.sphere ?? 0, currentOdData?.cylinder ?? 0);
+    const prevOsSE = calculateSE(prevOsData?.sphere ?? 0, prevOsData?.cylinder ?? 0);
+    const currentOsSE = calculateSE(currentOsData?.sphere ?? 0, currentOsData?.cylinder ?? 0);
     
     const se_od = (prevOdSE !== undefined && currentOdSE !== undefined) 
       ? (currentOdSE - prevOdSE) / yearsDiff : undefined;
     const se_os = (prevOsSE !== undefined && currentOsSE !== undefined)
       ? (currentOsSE - prevOsSE) / yearsDiff : undefined;
-    const al_od = (prevOdData?.axial_length !== undefined && currentOdData?.axial_length !== undefined)
+    const al_od = (prevOdData?.axial_length !== undefined && prevOdData?.axial_length !== null && 
+                   currentOdData?.axial_length !== undefined && currentOdData?.axial_length !== null)
       ? (currentOdData.axial_length - prevOdData.axial_length) / yearsDiff : undefined;
-    const al_os = (prevOsData?.axial_length !== undefined && currentOsData?.axial_length !== undefined)
+    const al_os = (prevOsData?.axial_length !== undefined && prevOsData?.axial_length !== null && 
+                   currentOsData?.axial_length !== undefined && currentOsData?.axial_length !== null)
       ? (currentOsData.axial_length - prevOsData.axial_length) / yearsDiff : undefined;
     
     return { se_od, se_os, al_od, al_os };
@@ -564,20 +566,20 @@ export default function PatientChartPage() {
     
     let riskLevel = RiskLevel.NORMAL;
     
-    if (seProgression !== undefined) {
+    if (seProgression !== undefined && thresholdSettings) {
       const absSeProgression = Math.abs(seProgression);
-      if (absSeProgression >= thresholdSettings.se_red_threshold) {
+      if (thresholdSettings.se_red_threshold !== null && absSeProgression >= thresholdSettings.se_red_threshold) {
         riskLevel = RiskLevel.RED;
-      } else if (absSeProgression >= thresholdSettings.se_yellow_threshold) {
+      } else if (thresholdSettings.se_yellow_threshold !== null && absSeProgression >= thresholdSettings.se_yellow_threshold) {
         riskLevel = RiskLevel.YELLOW;
       }
     }
     
-    if (alProgression !== undefined) {
+    if (alProgression !== undefined && thresholdSettings) {
       const absAlProgression = Math.abs(alProgression);
-      if (absAlProgression >= thresholdSettings.al_red_threshold && riskLevel !== RiskLevel.RED) {
+      if (thresholdSettings.al_red_threshold !== null && absAlProgression >= thresholdSettings.al_red_threshold && riskLevel !== RiskLevel.RED) {
         riskLevel = RiskLevel.RED;
-      } else if (absAlProgression >= thresholdSettings.al_yellow_threshold && riskLevel === RiskLevel.NORMAL) {
+      } else if (thresholdSettings.al_yellow_threshold !== null && absAlProgression >= thresholdSettings.al_yellow_threshold && riskLevel === RiskLevel.NORMAL) {
         riskLevel = RiskLevel.YELLOW;
       }
     }
@@ -612,8 +614,8 @@ export default function PatientChartPage() {
       
       switch(type) {
         case 'se':
-          odValue = calculateSE(odData?.sphere, odData?.cylinder) ?? null;
-          osValue = calculateSE(osData?.sphere, osData?.cylinder) ?? null;
+          odValue = calculateSE(odData?.sphere ?? 0, odData?.cylinder ?? 0) ?? null;
+          osValue = calculateSE(osData?.sphere ?? 0, osData?.cylinder ?? 0) ?? null;
           break;
         case 'axial':
           odValue = odData?.axial_length ?? null;
@@ -705,8 +707,8 @@ export default function PatientChartPage() {
   const latestOdData = latestVisit ? latestVisit.myopia_eye_data.find(e => e.eye_type === 'OD') : null;
   const latestOsData = latestVisit ? latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS') : null;
   const latestTreatment = latestVisit ? latestVisit.myopia_treatments[0] : null;
-  const odSE = latestOdData ? calculateSE(latestOdData.sphere, latestOdData.cylinder) : undefined;
-  const osSE = latestOsData ? calculateSE(latestOsData.sphere, latestOsData.cylinder) : undefined;
+  const odSE = latestOdData ? calculateSE(latestOdData.sphere ?? 0, latestOdData.cylinder ?? 0) : undefined;
+  const osSE = latestOsData ? calculateSE(latestOsData.sphere ?? 0, latestOsData.cylinder ?? 0) : undefined;
 
   // 치료 구간 데이터 미리 계산 (디버깅용)
   const treatmentAreas = getTreatmentAreas();
@@ -734,7 +736,7 @@ export default function PatientChartPage() {
           </Button>
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">MyoCare Chart</h1>
-            <p className="text-sm sm:text-lg text-slate-600 mt-1">{patient.name} 환자의 근시 진행 상태</p>
+            <p className="text-sm sm:text-lg text-slate-600 mt-1">{patient.patient_name} 환자의 근시 진행 상태</p>
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
@@ -802,7 +804,7 @@ export default function PatientChartPage() {
             <div className="space-y-3">
               <div>
                 <p className="text-sm text-slate-600">이름</p>
-                <p className="font-semibold text-lg">{patient.name}</p>
+                <p className="font-semibold text-lg">{patient.patient_name}</p>
               </div>
               <div>
                 <p className="text-sm text-slate-600">생년월일 (나이)</p>
@@ -844,13 +846,13 @@ export default function PatientChartPage() {
                 <div>
                   <p className="text-sm text-slate-600">우안 안축장</p>
                   <p className="font-bold text-blue-600">
-                    {latestOdData?.axial_length !== undefined ? `${latestOdData.axial_length.toFixed(2)}mm` : '-'}
+                    {latestOdData?.axial_length !== undefined && latestOdData.axial_length !== null ? `${latestOdData.axial_length.toFixed(2)}mm` : '-'}
                   </p>
                 </div>
                 <div>
                   <p className="text-sm text-slate-600">좌안 안축장</p>
                   <p className="font-bold text-blue-600">
-                    {latestOsData?.axial_length !== undefined ? `${latestOsData.axial_length.toFixed(2)}mm` : '-'}
+                    {latestOsData?.axial_length !== undefined && latestOsData.axial_length !== null ? `${latestOsData.axial_length.toFixed(2)}mm` : '-'}
                   </p>
                 </div>
               </div>
@@ -858,7 +860,7 @@ export default function PatientChartPage() {
                 <p className="text-sm text-slate-600">치료방법</p>
                 <p className="font-semibold">
                   {latestTreatment?.treatment_method 
-                    ? TREATMENT_METHOD_LABELS[latestTreatment.treatment_method]
+                    ? TREATMENT_METHOD_LABELS[latestTreatment.treatment_method as keyof typeof TREATMENT_METHOD_LABELS]
                     : '-'}
                 </p>
               </div>
@@ -1395,8 +1397,8 @@ export default function PatientChartPage() {
                   const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
                   const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
                   const treatment = visit.myopia_treatments[0];
-                  const odSE = calculateSE(odData?.sphere, odData?.cylinder);
-                  const osSE = calculateSE(osData?.sphere, osData?.cylinder);
+                  const odSE = calculateSE(odData?.sphere ?? 0, odData?.cylinder ?? 0);
+                  const osSE = calculateSE(osData?.sphere ?? 0, osData?.cylinder ?? 0);
                   const age = calculateAge(patient.birth_date, visit.exam_date);
                   const isEditing = editingVisitId === visit.id;
                   
@@ -1459,10 +1461,10 @@ export default function PatientChartPage() {
                             />
                           </div>
                         ) : (
-                          odData?.sphere !== undefined ? (
+                          odData?.sphere !== undefined && odData.sphere !== null ? (
                             <span>
                               {odData.sphere.toFixed(2)}/
-                              {odData.cylinder !== undefined ? odData.cylinder.toFixed(2) : '0.00'}
+                              {odData.cylinder !== undefined && odData.cylinder !== null ? odData.cylinder.toFixed(2) : '0.00'}
                             </span>
                           ) : '-'
                         )}
@@ -1506,10 +1508,10 @@ export default function PatientChartPage() {
                             />
                           </div>
                         ) : (
-                          osData?.sphere !== undefined ? (
+                          osData?.sphere !== undefined && osData.sphere !== null ? (
                             <span>
                               {osData.sphere.toFixed(2)}/
-                              {osData.cylinder !== undefined ? osData.cylinder.toFixed(2) : '0.00'}
+                              {osData.cylinder !== undefined && osData.cylinder !== null ? osData.cylinder.toFixed(2) : '0.00'}
                             </span>
                           ) : '-'
                         )}
@@ -1536,7 +1538,7 @@ export default function PatientChartPage() {
                           />
                         ) : (
                           <span className="font-bold text-blue-600">
-                            {odData?.axial_length !== undefined ? odData.axial_length.toFixed(2) : '-'}
+                            {odData?.axial_length !== undefined && odData.axial_length !== null ? odData.axial_length.toFixed(2) : '-'}
                           </span>
                         )}
                       </td>
@@ -1559,7 +1561,7 @@ export default function PatientChartPage() {
                           />
                         ) : (
                           <span className="font-bold text-blue-600">
-                            {osData?.axial_length !== undefined ? osData.axial_length.toFixed(2) : '-'}
+                            {osData?.axial_length !== undefined && osData.axial_length !== null ? osData.axial_length.toFixed(2) : '-'}
                           </span>
                         )}
                       </td>
