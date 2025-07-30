@@ -7,6 +7,7 @@
     "dev:hot": "WATCHPACK_POLLING=true CHOKIDAR_USEPOLLING=true next dev --turbopack",
     "dev:fast": "WATCHPACK_POLLING=true CHOKIDAR_USEPOLLING=true FAST_REFRESH=true next dev --turbopack",
     "build": "next build",
+    "vercel-build": "node scripts/check-build-env.js && npm run build",
     "start": "next start",
     "lint": "next lint",
     "test": "playwright test",

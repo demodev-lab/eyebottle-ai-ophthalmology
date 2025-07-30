@@ -3,6 +3,7 @@ import { ClerkProvider } from '@clerk/nextjs';
 import { koKR } from '@clerk/localizations';
 import { Geist, Geist_Mono } from 'next/font/google';
 import { SupabaseAuthProvider } from '@/components/auth/supabase-auth-provider';
+import { EnvCheck } from '@/components/env-check';
 import './globals.css';
 
 const geistSans = Geist({
@@ -53,6 +54,7 @@ export default function RootLayout({
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
           suppressHydrationWarning={true}
         >
+          <EnvCheck />
           <SupabaseAuthProvider>{children}</SupabaseAuthProvider>
         </body>
       </html>
