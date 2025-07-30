@@ -8,11 +8,23 @@ export async function createClient() {
   console.group('[Supabase Server] Creating server client');
   console.log('URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
   console.log('Key exists:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
+  
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  
+  if (!supabaseUrl || !supabaseAnonKey) {
+    console.error('Supabase environment variables are missing');
+    console.error('URL:', supabaseUrl);
+    console.error('Key exists:', !!supabaseAnonKey);
+    console.groupEnd();
+    throw new Error('Supabase environment variables are not configured');
+  }
+  
   console.groupEnd();
 
   return createServerClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    supabaseUrl,
+    supabaseAnonKey,
     {
       cookies: {
         getAll() {
@@ -20,13 +32,17 @@ export async function createClient() {
         },
         setAll(cookiesToSet) {
           try {
-            cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options),
-            );
-          } catch {
+            cookiesToSet.forEach(({ name, value, options }) => {
+              // 쿠키 옵션 검증
+              if (name && value !== undefined) {
+                cookieStore.set(name, value, options);
+              }
+            });
+          } catch (error) {
             // The `setAll` method was called from a Server Component.
             // This can be ignored if you have middleware refreshing
             // user sessions.
+            console.warn('Cookie set error (expected in Server Components):', error);
           }
         },
       },

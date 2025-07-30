@@ -21,9 +21,19 @@ export default function TestConnectionPage() {
 
   const testDatabaseConnection = useCallback(async () => {
     console.group('🔍 DB 연결 테스트');
-    const supabase = createClient();
     
     try {
+      // Supabase 클라이언트 생성 시도
+      console.log('Creating Supabase client...');
+      const supabase = createClient();
+      console.log('Supabase client created successfully');
+    
+      // 환경변수 확인
+      console.log('Environment check:', {
+        hasUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
+        hasKey: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+        url: process.env.NEXT_PUBLIC_SUPABASE_URL?.substring(0, 30) + '...',
+      });
       // 1. 사용자 정보 조회
       console.log('1. 현재 Supabase 사용자:', supabaseUser);
       
@@ -65,7 +75,14 @@ export default function TestConnectionPage() {
       
     } catch (error) {
       console.error('DB 테스트 오류:', error);
-      setTestError(error instanceof Error ? error.message : '알 수 없는 오류');
+      const errorMessage = error instanceof Error ? error.message : '알 수 없는 오류';
+      setTestError(errorMessage);
+      
+      // 추가 에러 정보 로깅
+      if (error instanceof Error) {
+        console.error('Error stack:', error.stack);
+        console.error('Error name:', error.name);
+      }
     }
     
     console.groupEnd();
