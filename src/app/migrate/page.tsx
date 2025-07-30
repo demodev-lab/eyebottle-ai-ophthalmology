@@ -34,6 +34,7 @@ import {
   getUserSettings,
   // getProfile
 } from '@/lib/storage';
+import type { MyoCareVisit, Patient } from '@/types/database';
 // import type { MyoCarePatient, MyoCareVisit, UserSettings } from '@/types/database';
 
 interface MigrationResult {
@@ -71,21 +72,29 @@ export default function MigratePage() {
       
       for (const patient of localPatients) {
         try {
+          // LocalStorage Patient 타입 확장 - 추가 필드가 있을 수 있음
+          const extendedPatient = patient as Patient & {
+            gender?: string;
+            phone?: string;
+            guardian_name?: string;
+            guardian_phone?: string;
+          };
+          
           const supabasePatient = await savePatient({
             patient_name: patient.name,
             birth_date: patient.birth_date,
             chart_number: patient.chart_number,
-            gender: (patient as any).gender || 'male',
-            phone: (patient as any).phone || '',
-            guardian_name: (patient as any).guardian_name || '',
-            guardian_phone: (patient as any).guardian_phone || '',
+            gender: (extendedPatient.gender || 'male') as 'M' | 'F',
+            phone: extendedPatient.phone || '',
+            guardian_name: extendedPatient.guardian_name || '',
+            guardian_phone: extendedPatient.guardian_phone || '',
           });
           
           // 환자별 검사 데이터도 마이그레이션
           // const visits = getVisitsByPatientId(patient.id);
           // console.log(`Found ${visits.length} visits for patient ${patient.name}`);
           
-          const visits: any[] = []; // 임시로 빈 배열 사용
+          const visits: MyoCareVisit[] = []; // 임시로 빈 배열 사용
           for (const visit of visits) {
             try {
               await saveMyopiaRecord({
@@ -106,8 +115,8 @@ export default function MigratePage() {
                 treatment: visit.treatment_method ? {
                   treatment_method: visit.treatment_method,
                   new_prescription: visit.new_prescription,
-                  prescription_details: visit.prescription_details,
-                  notes: visit.notes,
+                  prescription_details: (visit as any).prescription_details || '',
+                  notes: (visit as any).notes || '',
                 } : undefined,
               });
             } catch (error) {

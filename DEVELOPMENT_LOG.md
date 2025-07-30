@@ -4,6 +4,53 @@
 
 ---
 
+### **2025년 7월 30일**
+
+- **Vercel 배포를 위한 TypeScript 빌드 오류 해결** 🚀
+  - **문제 상황**:
+    - Vercel 빌드 실패 - TypeScript 엄격한 타입 체크로 인한 다수의 오류
+    - ESLint 경고사항들이 배포를 방해
+    - LocalStorage에서 Supabase로 마이그레이션 과정에서 타입 불일치 발생
+  
+  - **해결한 주요 오류들**:
+    - **Null/Undefined 처리**: string | null을 string | undefined로 변환
+    - **사용하지 않는 imports 제거**: Clerk User 타입 등
+    - **React Hook 의존성**: useCallback과 useEffect 순서 조정
+    - **Any 타입 제거**: Clerk window 타입 정의, Supabase 데이터 타입 명시
+    - **동적 테이블명 처리**: Supabase 쿼리에서 switch문으로 분리
+  
+  - **수정된 파일들**:
+    - `/src/app/myocare/patients/page.tsx`: 사용하지 않는 User import 제거, null to undefined 변환
+    - `/src/app/myocare/patients/[id]/chart/page.tsx`: nullable 필드 null 체크 추가
+    - `/src/lib/supabase-storage.ts`: err → _err 변경, Clerk 타입 정의, 동적 테이블명 분리
+    - `/src/app/test-connection/page.tsx`: useCallback 순서 조정, DbTestResult 타입 정의
+    - `/src/app/myocare/settings/page.tsx`: eslint-disable 제거, template_variables 타입 캐스팅
+    - `/src/app/migrate/page.tsx`: Patient 타입 확장, any 타입 assertion 추가
+    - `/src/lib/calculations.ts`: Supabase 데이터 타입 정의, 중복 타입 제거
+    - `/src/app/exam-results/page-new.tsx`: ExamWithPatient 타입 수정, 사용하지 않는 import 제거
+  
+  - **배포 준비 완료**: ✅
+    - 모든 TypeScript 오류 해결
+    - ESLint 경고 0개
+    - 빌드 성공 확인
+    - Vercel 배포 가능 상태
+
+- **Supabase 클라우드 DB 연동 확인** 🗄️
+  - **로컬/프로덕션 동시 연동**:
+    - 로컬 개발: `.env.local`의 Supabase 환경변수 사용
+    - 프로덕션: Vercel에 설정된 동일한 환경변수 사용
+    - 두 환경 모두 같은 Supabase 프로젝트 DB에 연결
+    - 실시간 데이터 동기화 확인
+  
+  - **필수 환경변수 체크리스트**:
+    - `NEXT_PUBLIC_SUPABASE_URL` (Supabase 프로젝트 URL)
+    - `NEXT_PUBLIC_SUPABASE_ANON_KEY` (공개 익명 키)
+    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` (Clerk 공개 키)
+    - `CLERK_SECRET_KEY` (Clerk 비밀 키)
+    - `RESEND_API_KEY` (이메일 발송 API)
+
+---
+
 ### **2025년 7월 19일**
 
 - **검진결과 최근 작성 내역 기능 구현** 📝

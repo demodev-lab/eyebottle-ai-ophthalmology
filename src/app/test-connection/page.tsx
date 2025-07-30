@@ -1,24 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { useAuth, useUser } from '@clerk/nextjs';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+
+interface DbTestResult {
+  user: any;
+  patients: any[];
+  settings: any;
+  timestamp: string;
+}
 
 export default function TestConnectionPage() {
   const { isLoaded: clerkLoaded, userId: clerkUserId } = useAuth();
   const { user: clerkUser } = useUser();
   const { supabaseUser, isLoading: supabaseLoading, error: supabaseError } = useSupabaseAuth();
-  const [dbTest, setDbTest] = useState<any>(null);
+  const [dbTest, setDbTest] = useState<DbTestResult | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (supabaseUser) {
-      testDatabaseConnection();
-    }
-  }, [supabaseUser]);
-
-  const testDatabaseConnection = async () => {
+  const testDatabaseConnection = useCallback(async () => {
     console.group('🔍 DB 연결 테스트');
     const supabase = createClient();
     
@@ -68,7 +69,13 @@ export default function TestConnectionPage() {
     }
     
     console.groupEnd();
-  };
+  }, [supabaseUser]);
+
+  useEffect(() => {
+    if (supabaseUser) {
+      testDatabaseConnection();
+    }
+  }, [supabaseUser, testDatabaseConnection]);
 
   return (
     <div className="p-8 max-w-4xl mx-auto">

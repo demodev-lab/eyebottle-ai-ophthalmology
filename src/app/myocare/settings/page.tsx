@@ -62,8 +62,7 @@ export default function SettingsPage() {
   const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
   const [thresholdSettings, setThresholdSettings] = useState<Tables<'myopia_threshold_settings'> | null>(null);
   const [_emrSettings, setEMRSettings] = useState<Tables<'emr_template_settings'> | null>(null);
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const [treatmentColors, setTreatmentColors] = useState(TREATMENT_METHOD_COLORS);
+  const [_treatmentColors, setTreatmentColors] = useState(TREATMENT_METHOD_COLORS);
   const [emrTemplate, setEMRTemplate] = useState('');
   const [selectedVariables, setSelectedVariables] = useState<string[]>(DEFAULT_EMR_VARIABLES);
   const [customComment, setCustomComment] = useState('');
@@ -94,10 +93,11 @@ export default function SettingsPage() {
       const emr = await getEMRSettings();
       if (emr) {
         setEMRSettings(emr as Tables<'emr_template_settings'>);
-        setSelectedVariables((emr.template_variables as any) || DEFAULT_EMR_VARIABLES);
+        const templateVars = (emr.template_variables as string[]) || DEFAULT_EMR_VARIABLES;
+        setSelectedVariables(templateVars);
         setCustomComment(emr.custom_comment || '');
         // Generate template based on saved variables
-        const template = generateTemplate((emr.template_variables as any) || DEFAULT_EMR_VARIABLES);
+        const template = generateTemplate(templateVars);
         setEMRTemplate(template);
       } else {
         // Create default EMR settings if not exists
@@ -252,7 +252,7 @@ export default function SettingsPage() {
 
   const updateTreatmentColor = (method: string, color: string) => {
     setTreatmentColors({
-      ...treatmentColors,
+      ..._treatmentColors,
       [method]: color,
     });
   };
@@ -431,7 +431,7 @@ export default function SettingsPage() {
                     <Input
                       id={`color-${key}`}
                       type="color"
-                      value={treatmentColors[key]}
+                      value={_treatmentColors[key]}
                       onChange={(e) =>
                         updateTreatmentColor(key, e.target.value)
                       }
@@ -441,8 +441,8 @@ export default function SettingsPage() {
                   <div 
                     className="flex-1 h-12 rounded-lg border-2 border-slate-200 flex items-center justify-center font-medium text-base"
                     style={{ 
-                      backgroundColor: treatmentColors[key] + '20', 
-                      color: treatmentColors[key] 
+                      backgroundColor: _treatmentColors[key] + '20', 
+                      color: _treatmentColors[key] 
                     }}
                   >
                     {label}
