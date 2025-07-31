@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { ClerkProvider } from '@clerk/nextjs';
 import { koKR } from '@clerk/localizations';
 import { Geist, Geist_Mono } from 'next/font/google';
-import Script from 'next/script';
 import { SupabaseAuthProvider } from '@/components/auth/supabase-auth-provider';
 import { EnvCheck } from '@/components/env-check';
 import './globals.css';
@@ -55,46 +54,6 @@ export default function RootLayout({
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
           suppressHydrationWarning={true}
         >
-          <Script id="headers-polyfill" strategy="beforeInteractive">
-            {`
-              // Headers API polyfill for production environment
-              if (typeof window !== 'undefined' && window.Headers) {
-                console.log('[Headers Polyfill] Wrapping native Headers API with safe proxy');
-                
-                // Store original Headers
-                const OriginalHeaders = window.Headers;
-                
-                // Create a safe wrapper using Proxy
-                window.Headers = new Proxy(OriginalHeaders, {
-                  construct(target, args) {
-                    const instance = new target(...args);
-                    
-                    // Wrap the instance methods
-                    return new Proxy(instance, {
-                      get(target, prop) {
-                        if (prop === 'set' || prop === 'append') {
-                          return function(key, value) {
-                            // Filter out problematic values
-                            if (key && value != null && value !== 'undefined' && value !== 'null' && value !== undefined) {
-                              try {
-                                return target[prop].call(target, key, String(value));
-                              } catch (e) {
-                                console.warn('[Headers Polyfill] Caught error in ' + prop + ':', e);
-                                // Silently ignore the error
-                              }
-                            }
-                          };
-                        }
-                        return target[prop];
-                      }
-                    });
-                  }
-                });
-                
-                console.log('[Headers Polyfill] Successfully applied safe Headers proxy');
-              }
-            `}
-          </Script>
           <EnvCheck />
           <SupabaseAuthProvider>{children}</SupabaseAuthProvider>
         </body>
