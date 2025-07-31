@@ -77,6 +77,11 @@ export function createClient(): SupabaseClient<Database> {
   console.log('URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
   console.log('Key exists:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
   
+  // Check if Headers polyfill is applied
+  if (typeof window !== 'undefined' && window.Headers) {
+    console.log('Headers API available:', window.Headers.name || 'Unknown');
+  }
+  
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   
