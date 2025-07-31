@@ -98,7 +98,6 @@ export enum FileType {
 // LocalStorage 키 구조 (Supabase 테이블명과 동일하게)
 export const GUIDE_STORAGE_KEYS = {
   GUIDES: 'patient_guides',
-  ADMIN_AUTH: 'patient_guides_admin',
   VIEW_STATS: 'patient_guides_stats',
   UPLOAD_QUEUE: 'patient_guides_upload_queue',
 } as const;
@@ -121,13 +120,6 @@ export enum GuideSortOption {
   MOST_DOWNLOADED = 'most_downloaded',
   ALPHABETICAL = 'alphabetical',
   CUSTOM_ORDER = 'custom_order',
-}
-
-// 관리자 인증 정보
-export interface AdminAuth {
-  isAuthenticated: boolean;
-  authenticatedAt?: string;
-  expiresAt?: string;
 }
 
 // 통계 정보

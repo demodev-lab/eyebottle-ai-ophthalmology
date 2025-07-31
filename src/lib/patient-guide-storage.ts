@@ -5,7 +5,6 @@ import {
   PatientGuide,
   GuideSearchFilter,
   GuideSortOption,
-  AdminAuth,
   GuideStats,
   GUIDE_STORAGE_KEYS,
   GuideCategory,
@@ -13,9 +12,6 @@ import {
   FileType,
 } from '@/types/patient-guide';
 import { getFromStorage, setToStorage } from './storage-helpers';
-
-// 관리자 비밀번호 (하드코딩)
-const ADMIN_PASSWORD = 'eyebottle2025';
 
 // ===== 안내자료 CRUD 작업 =====
 
@@ -186,42 +182,6 @@ export const sortGuides = (guides: PatientGuide[], sortOption: GuideSortOption):
     default:
       return sorted;
   }
-};
-
-// ===== 관리자 인증 =====
-
-// 관리자 로그인
-export const adminLogin = (password: string): boolean => {
-  if (password !== ADMIN_PASSWORD) return false;
-  
-  const auth: AdminAuth = {
-    isAuthenticated: true,
-    authenticatedAt: new Date().toISOString(),
-    expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(), // 24시간
-  };
-  
-  setToStorage(GUIDE_STORAGE_KEYS.ADMIN_AUTH, auth);
-  return true;
-};
-
-// 관리자 로그아웃
-export const adminLogout = (): void => {
-  setToStorage(GUIDE_STORAGE_KEYS.ADMIN_AUTH, { isAuthenticated: false });
-};
-
-// 관리자 인증 확인
-export const isAdminAuthenticated = (): boolean => {
-  const auth = getFromStorage<AdminAuth>(GUIDE_STORAGE_KEYS.ADMIN_AUTH, { isAuthenticated: false });
-  
-  if (!auth.isAuthenticated || !auth.expiresAt) return false;
-  
-  // 만료 시간 확인
-  if (new Date() > new Date(auth.expiresAt)) {
-    adminLogout();
-    return false;
-  }
-  
-  return true;
 };
 
 // ===== 통계 =====

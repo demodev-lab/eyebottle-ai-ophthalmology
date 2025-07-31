@@ -27,7 +27,6 @@ import {
   createComment,
   deleteComment,
   getCartoons,
-  checkAdminAuth,
 } from "@/lib/cartoon-storage";
 import {
   Cartoon,
@@ -35,6 +34,7 @@ import {
 } from "@/types/cartoon";
 import { pdf } from "@react-pdf/renderer";
 import { CartoonPDFDocument } from "@/components/cartoons/CartoonPDFExport";
+import { useAdmin } from "@/hooks/use-admin";
 
 export default function CartoonDetailPage() {
   const params = useParams();
@@ -46,7 +46,9 @@ export default function CartoonDetailPage() {
   const [relatedCartoons, setRelatedCartoons] = useState<Cartoon[]>([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
-  const [isAdminAuth, setIsAdminAuth] = useState(false);
+  
+  // Clerk 관리자 권한 확인
+  const { isAdmin, isLoaded } = useAdmin();
   
   // 댓글 작성 폼
   const [commentForm, setCommentForm] = useState({
@@ -57,7 +59,6 @@ export default function CartoonDetailPage() {
 
   useEffect(() => {
     loadCartoonData();
-    setIsAdminAuth(checkAdminAuth());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartoonId]);
 
@@ -477,7 +478,7 @@ export default function CartoonDetailPage() {
                           </div>
                           <p className="text-base text-slate-700 leading-relaxed">{comment.content}</p>
                         </div>
-                        {isAdminAuth && (
+                        {isLoaded && isAdmin && (
                           <Button
                             variant="ghost"
                             size="sm"

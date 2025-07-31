@@ -92,7 +92,6 @@ export enum CartoonSortOption {
 export const CARTOON_STORAGE_KEYS = {
   CARTOONS: 'eyebottle_cartoons',
   COMMENTS: 'eyebottle_cartoon_comments',
-  ADMIN_AUTH: 'eyebottle_cartoon_admin_auth',
 } as const;
 
 // 기본 태그 목록

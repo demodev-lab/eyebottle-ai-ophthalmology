@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Eye, Download, Printer, Key, FilmIcon, Plus } from "lucide-react";
+import { Search, Eye, Download, Printer, Key, FilmIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -28,7 +28,6 @@ import {
 } from "@/types/cartoon";
 import { StickyAppHeader } from "@/components/common/app-header";
 import { useAdmin } from "@/hooks/use-admin";
-import { SignInButton } from "@clerk/nextjs";
 
 export default function CartoonsPage() {
   const [cartoons, setCartoons] = useState<Cartoon[]>([]);
@@ -39,7 +38,7 @@ export default function CartoonsPage() {
   const [loading, setLoading] = useState(true);
   
   // Clerk admin 체크
-  const { isAdmin, isLoaded, isSignedIn } = useAdmin();
+  const { isAdmin, isLoaded } = useAdmin();
 
   // 초기 데이터 로드
   useEffect(() => {
@@ -52,8 +51,8 @@ export default function CartoonsPage() {
   
   // Clerk admin 상태 로깅
   useEffect(() => {
-    console.log('🔐 Clerk Admin 상태:', { isAdmin, isLoaded, isSignedIn });
-  }, [isAdmin, isLoaded, isSignedIn]);
+    console.log('🔐 Clerk Admin 상태:', { isAdmin, isLoaded });
+  }, [isAdmin, isLoaded]);
 
   // 필터링 및 정렬
   useEffect(() => {
@@ -138,6 +137,26 @@ export default function CartoonsPage() {
       />
       
       <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
+      
+      {/* 페이지 설명 및 관리자 버튼 */}
+      <div className="flex justify-between items-center mb-8">
+        <div>
+          <p className="text-slate-600">
+            눈 건강 정보를 재미있고 쉽게 전달하는 교육용 만화입니다
+          </p>
+        </div>
+        
+        {/* 관리자 버튼 - Clerk admin에게만 표시 */}
+        {isLoaded && isAdmin && (
+          <Link 
+            href="/cartoons/admin"
+            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-colors"
+          >
+            <Key className="w-5 h-5" />
+            관리자
+          </Link>
+        )}
+      </div>
 
       {/* 검색 및 필터 섹션 */}
       <Card className="border-0 shadow-lg bg-white p-6">
@@ -335,32 +354,6 @@ export default function CartoonsPage() {
           )}
         </div>
 
-      {/* Admin 글쓰기 버튼 - Clerk admin에게만 표시 */}
-      {isLoaded && isAdmin && (
-        <Link href="/cartoons/admin/new">
-          <Button
-            size="lg"
-            className="fixed bottom-24 right-6 h-14 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium shadow-lg hover:shadow-xl transition-all duration-300 flex items-center gap-2"
-          >
-            <Plus className="w-5 h-5" />
-            <span>새 만화 등록</span>
-          </Button>
-        </Link>
-      )}
-      
-      {/* 로그인 버튼 - 비로그인 상태에서만 표시 */}
-      {isLoaded && !isSignedIn && (
-        <SignInButton mode="modal">
-          <Button
-            variant="outline"
-            size="default"
-            className="fixed bottom-6 right-6 opacity-90 hover:opacity-100 bg-white border-slate-300 shadow-lg hover:shadow-xl transition-all duration-300"
-          >
-            <Key className="w-5 h-5 mr-2" />
-            <span className="text-sm font-medium">로그인</span>
-          </Button>
-        </SignInButton>
-      )}
       
       </div>
     </div>
