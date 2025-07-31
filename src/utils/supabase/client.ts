@@ -1,8 +1,63 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
 
+// Headers polyfill for production environment
+if (typeof window !== 'undefined' && (!window.Headers || !window.Headers.prototype.append)) {
+  console.warn('[Supabase Client] Headers API not fully supported, applying polyfill');
+  
+  // Simple Headers polyfill
+  class HeadersPolyfill {
+    private headers: Record<string, string> = {};
+    
+    append(key: string, value: string) {
+      if (key && value && value !== 'undefined' && value !== 'null') {
+        this.headers[key.toLowerCase()] = String(value);
+      }
+    }
+    
+    set(key: string, value: string) {
+      if (key && value && value !== 'undefined' && value !== 'null') {
+        this.headers[key.toLowerCase()] = String(value);
+      }
+    }
+    
+    get(key: string) {
+      return this.headers[key.toLowerCase()] || null;
+    }
+    
+    has(key: string) {
+      return key.toLowerCase() in this.headers;
+    }
+    
+    delete(key: string) {
+      delete this.headers[key.toLowerCase()];
+    }
+    
+    forEach(callback: (value: string, key: string) => void) {
+      Object.entries(this.headers).forEach(([key, value]) => {
+        callback(value, key);
+      });
+    }
+    
+    entries() {
+      return Object.entries(this.headers);
+    }
+    
+    keys() {
+      return Object.keys(this.headers);
+    }
+    
+    values() {
+      return Object.values(this.headers);
+    }
+  }
+  
+  // Override global Headers if needed
+  (window as any).Headers = HeadersPolyfill;
+}
+
 // 안전한 Headers 처리를 위한 fetch wrapper
-const safeFetch = (url: RequestInfo | URL, options?: RequestInit): Promise<Response> => {
+const safeFetch = async (url: RequestInfo | URL, options?: RequestInit): Promise<Response> => {
   const safeOptions = { ...options };
   
   if (safeOptions.headers) {
@@ -13,26 +68,55 @@ const safeFetch = (url: RequestInfo | URL, options?: RequestInit): Promise<Respo
         // Headers 객체인 경우
         safeOptions.headers.forEach((value, key) => {
           if (value && value !== 'undefined' && value !== 'null') {
-            safeHeaders.append(key, String(value));
+            try {
+              safeHeaders.set(key, String(value));
+            } catch (e) {
+              console.warn(`[SafeFetch] Failed to set header ${key}:`, e);
+            }
           }
         });
       } else if (typeof safeOptions.headers === 'object') {
         // 일반 객체인 경우
         Object.entries(safeOptions.headers).forEach(([key, value]) => {
           if (value && value !== 'undefined' && value !== 'null') {
-            safeHeaders.append(key, String(value));
+            try {
+              safeHeaders.set(key, String(value));
+            } catch (e) {
+              console.warn(`[SafeFetch] Failed to set header ${key}:`, e);
+            }
           }
         });
       }
       safeOptions.headers = safeHeaders;
     } catch (error) {
       console.warn('[SafeFetch] Headers processing error:', error);
-      // 에러 발생 시 빈 Headers 사용
-      safeOptions.headers = new Headers();
+      // 에러 발생 시 객체 형태로 전달
+      const headerObj: Record<string, string> = {};
+      
+      if (safeOptions.headers instanceof Headers) {
+        safeOptions.headers.forEach((value, key) => {
+          if (value && value !== 'undefined' && value !== 'null') {
+            headerObj[key] = String(value);
+          }
+        });
+      } else if (typeof safeOptions.headers === 'object') {
+        Object.entries(safeOptions.headers).forEach(([key, value]) => {
+          if (value && value !== 'undefined' && value !== 'null') {
+            headerObj[key] = String(value);
+          }
+        });
+      }
+      
+      safeOptions.headers = headerObj as any;
     }
   }
   
-  return fetch(url, safeOptions);
+  try {
+    return await fetch(url, safeOptions);
+  } catch (error) {
+    console.error('[SafeFetch] Fetch error:', error);
+    throw error;
+  }
 };
 
 export function createClient() {
