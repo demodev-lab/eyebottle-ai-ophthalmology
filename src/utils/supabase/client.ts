@@ -1,60 +1,5 @@
-import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@/types/supabase';
-
-// Headers polyfill for production environment
-if (typeof window !== 'undefined' && (!window.Headers || !window.Headers.prototype.append)) {
-  console.warn('[Supabase Client] Headers API not fully supported, applying polyfill');
-  
-  // Simple Headers polyfill
-  class HeadersPolyfill {
-    private headers: Record<string, string> = {};
-    
-    append(key: string, value: string) {
-      if (key && value && value !== 'undefined' && value !== 'null') {
-        this.headers[key.toLowerCase()] = String(value);
-      }
-    }
-    
-    set(key: string, value: string) {
-      if (key && value && value !== 'undefined' && value !== 'null') {
-        this.headers[key.toLowerCase()] = String(value);
-      }
-    }
-    
-    get(key: string) {
-      return this.headers[key.toLowerCase()] || null;
-    }
-    
-    has(key: string) {
-      return key.toLowerCase() in this.headers;
-    }
-    
-    delete(key: string) {
-      delete this.headers[key.toLowerCase()];
-    }
-    
-    forEach(callback: (value: string, key: string) => void) {
-      Object.entries(this.headers).forEach(([key, value]) => {
-        callback(value, key);
-      });
-    }
-    
-    entries() {
-      return Object.entries(this.headers);
-    }
-    
-    keys() {
-      return Object.keys(this.headers);
-    }
-    
-    values() {
-      return Object.values(this.headers);
-    }
-  }
-  
-  // Override global Headers if needed
-  (window as any).Headers = HeadersPolyfill;
-}
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 // 안전한 Headers 처리를 위한 fetch wrapper
 const safeFetch = async (url: RequestInfo | URL, options?: RequestInit): Promise<Response> => {
@@ -119,7 +64,15 @@ const safeFetch = async (url: RequestInfo | URL, options?: RequestInit): Promise
   }
 };
 
-export function createClient() {
+// Client singleton to avoid recreating on every call
+let supabaseClient: SupabaseClient<Database> | null = null;
+
+export function createClient(): SupabaseClient<Database> {
+  // Return existing client if already created
+  if (supabaseClient) {
+    return supabaseClient;
+  }
+
   console.group('[Supabase Client] Creating browser client');
   console.log('URL:', process.env.NEXT_PUBLIC_SUPABASE_URL);
   console.log('Key exists:', !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
@@ -137,19 +90,32 @@ export function createClient() {
   
   console.groupEnd();
 
-  // Clerk로 인증을 처리하므로 Supabase Auth는 최소한으로 사용
-  return createSupabaseClient<Database>(
-    supabaseUrl,
-    supabaseAnonKey,
-    {
-      auth: {
-        persistSession: false, // 세션 유지 비활성화
-        autoRefreshToken: false, // 토큰 자동 갱신 비활성화
-        detectSessionInUrl: false, // URL에서 세션 감지 비활성화
-      },
-      global: {
-        fetch: safeFetch,
-      },
-    }
-  );
+  // For initial synchronous usage, use require as a fallback
+  // This will be replaced by async initialization in the future
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const supabaseModule = require('@supabase/supabase-js');
+    const createSupabaseClient = supabaseModule.createClient as typeof import('@supabase/supabase-js').createClient;
+
+    // Create and cache the client
+    supabaseClient = createSupabaseClient<Database>(
+      supabaseUrl,
+      supabaseAnonKey,
+      {
+        auth: {
+          persistSession: false, // 세션 유지 비활성화
+          autoRefreshToken: false, // 토큰 자동 갱신 비활성화
+          detectSessionInUrl: false, // URL에서 세션 감지 비활성화
+        },
+        global: {
+          fetch: safeFetch,
+        },
+      }
+    );
+
+    return supabaseClient;
+  } catch (error) {
+    console.error('[Supabase Client] Failed to create client:', error);
+    throw error;
+  }
 }

@@ -1,3 +1,6 @@
+// Apply Headers polyfill before any other imports
+import '@/utils/headers-polyfill';
+
 import type { Metadata } from 'next';
 import { ClerkProvider } from '@clerk/nextjs';
 import { koKR } from '@clerk/localizations';
