@@ -72,7 +72,7 @@ export function SupabaseAuthProvider({
       console.log('Fetching user with clerk_user_id:', clerkUserId);
       
       // 먼저 연결 테스트
-      const { data: _testData, error: testError } = await supabase
+      const { error: testError } = await supabase
         .from('users')
         .select('id')
         .limit(1);
