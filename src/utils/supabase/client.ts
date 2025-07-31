@@ -19,7 +19,7 @@ export function createClient() {
   
   console.groupEnd();
 
-  // Clerk로 인증을 처리하므로 Supabase Auth는 비활성화
+  // Clerk로 인증을 처리하므로 Supabase Auth는 최소한으로 사용
   return createBrowserClient<Database>(
     supabaseUrl,
     supabaseAnonKey,
@@ -28,6 +28,15 @@ export function createClient() {
         persistSession: false, // 세션 유지 비활성화
         autoRefreshToken: false, // 토큰 자동 갱신 비활성화
         detectSessionInUrl: false, // URL에서 세션 감지 비활성화
+      },
+      cookies: {
+        getAll() {
+          // 브라우저에서는 빈 쿠키 반환
+          return [];
+        },
+        setAll() {
+          // 쿠키 설정 무시
+        },
       },
     }
   );
