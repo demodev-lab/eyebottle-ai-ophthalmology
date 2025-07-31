@@ -1,6 +1,9 @@
 import type { Database } from '@/types/supabase';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+// Apply Headers patch before any Supabase initialization
+import '@/utils/patch-headers';
+
 // 안전한 Headers 처리를 위한 fetch wrapper
 const safeFetch = async (url: RequestInfo | URL, options?: RequestInit): Promise<Response> => {
   const safeOptions = { ...options };
