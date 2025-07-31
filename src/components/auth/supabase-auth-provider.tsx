@@ -71,18 +71,6 @@ export function SupabaseAuthProvider({
       // Clerk user ID로 Supabase user 조회
       console.log('Fetching user with clerk_user_id:', clerkUserId);
       
-      // 먼저 연결 테스트
-      const { error: testError } = await supabase
-        .from('users')
-        .select('id')
-        .limit(1);
-      
-      if (testError) {
-        console.error('Supabase connection test failed:', testError);
-      } else {
-        console.log('Supabase connection test passed');
-      }
-      
       const { data: existingUser, error: fetchError } = await supabase
         .from('users')
         .select('*')
