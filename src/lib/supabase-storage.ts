@@ -444,8 +444,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
       const { error: recordError } = await supabase
         .from('myopia_records')
         .update({ exam_date: updates.exam_date })
-        .eq('id', recordId)
-        .eq('user_id', userId);
+        .eq('id', recordId);
       
       if (recordError) throw recordError;
     }
@@ -456,7 +455,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
       const { data: eyeData, error: eyeDataError } = await supabase
         .from('myopia_eye_data')
         .select('*')
-        .eq('myopia_record_id', recordId);
+        .eq('exam_id', recordId);
       
       if (eyeDataError) throw eyeDataError;
 
@@ -506,7 +505,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
       const { data: treatments, error: treatmentError } = await supabase
         .from('myopia_treatments')
         .select('*')
-        .eq('myopia_record_id', recordId);
+        .eq('exam_id', recordId);
       
       if (treatmentError) throw treatmentError;
 

@@ -19,8 +19,16 @@ export function createClient() {
   
   console.groupEnd();
 
+  // Clerk로 인증을 처리하므로 Supabase Auth는 비활성화
   return createBrowserClient<Database>(
     supabaseUrl,
     supabaseAnonKey,
+    {
+      auth: {
+        persistSession: false, // 세션 유지 비활성화
+        autoRefreshToken: false, // 토큰 자동 갱신 비활성화
+        detectSessionInUrl: false, // URL에서 세션 감지 비활성화
+      },
+    }
   );
 }

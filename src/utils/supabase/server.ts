@@ -33,16 +33,22 @@ export async function createClient() {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) => {
-              // 쿠키 옵션 검증
-              if (name && value !== undefined) {
-                cookieStore.set(name, value, options);
+              // 쿠키 값 검증 및 필터링
+              if (name && value !== undefined && value !== null) {
+                // value를 문자열로 변환
+                const safeValue = String(value);
+                
+                // 유효하지 않은 값 필터링
+                if (safeValue && safeValue !== 'undefined' && safeValue !== 'null') {
+                  cookieStore.set(name, safeValue, options);
+                }
               }
             });
           } catch (error) {
             // The `setAll` method was called from a Server Component.
             // This can be ignored if you have middleware refreshing
             // user sessions.
-            console.warn('Cookie set error (expected in Server Components):', error);
+            console.warn('[Supabase Server] Cookie set error (expected in Server Components):', error);
           }
         },
       },

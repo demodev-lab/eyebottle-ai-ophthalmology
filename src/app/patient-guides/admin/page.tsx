@@ -35,7 +35,7 @@ import { useAdmin } from "@/hooks/use-admin";
 
 export default function PatientGuidesAdminPage() {
   const router = useRouter();
-  const { isAdmin, isLoaded, isSignedIn } = useAdmin();
+  const { isAdmin, isLoaded } = useAdmin();
   const [guides, setGuides] = useState<PatientGuide[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingGuide, setEditingGuide] = useState<PatientGuide | null>(null);

@@ -76,9 +76,20 @@ export function SupabaseAuthProvider({
         .eq('clerk_user_id', clerkUserId)
         .single();
 
-      if (fetchError && fetchError.code !== 'PGRST116') {
-        console.error('Error fetching user:', fetchError);
-        throw fetchError;
+      if (fetchError) {
+        if (fetchError.code === 'PGRST116') {
+          // No rows returned - user doesn't exist yet
+          console.log('User not found, will create new user');
+        } else {
+          console.error('Error fetching user:', fetchError);
+          console.error('Error details:', {
+            code: fetchError.code,
+            message: fetchError.message,
+            details: fetchError.details,
+            hint: fetchError.hint
+          });
+          throw fetchError;
+        }
       }
 
       if (existingUser) {
@@ -111,6 +122,16 @@ export function SupabaseAuthProvider({
       }
     } catch (err) {
       console.error('Error syncing user:', err);
+      // 더 자세한 에러 정보 로깅
+      if (err && typeof err === 'object') {
+        console.error('Error details:', {
+          message: (err as any).message,
+          code: (err as any).code,
+          details: (err as any).details,
+          hint: (err as any).hint,
+          stack: (err as any).stack
+        });
+      }
       setError(err as Error);
     } finally {
       setIsLoading(false);
