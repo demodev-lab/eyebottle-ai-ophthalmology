@@ -9,68 +9,26 @@ import type { Database } from '@/types/supabase';
 type Tables = Database['public']['Tables'];
 
 // Helper function to get current user ID
-// Note: This function requires Clerk to be initialized and user to be synced with Supabase
+// Using Supabase Third Party Auth - returns Clerk user ID directly
 async function getCurrentUserId(): Promise<string | null> {
-  const supabase = createClient();
-  
   // Next.js 서버 환경에서는 실행하지 않음
   if (typeof window === 'undefined') {
     console.log('[getCurrentUserId] Running in server environment, returning null');
     return null;
   }
   
-  // LocalStorage에서 currentUserId 확인 (migrate 페이지를 위한 임시 방안)
-  const storedUserId = localStorage.getItem('currentUserId');
-  if (storedUserId) {
-    console.log('[getCurrentUserId] Using stored user ID from migration:', storedUserId);
-    try {
-      // Supabase에서 해당 사용자 존재 확인
-      const { data: user, error } = await supabase
-        .from('users')
-        .select('id')
-        .eq('id', storedUserId)
-        .single();
-        
-      if (!error && user) {
-        return user.id;
-      }
-    } catch {
-      console.log('[getCurrentUserId] Stored user ID not found in Supabase');
-    }
-  }
-  
   // Clerk의 user 정보 가져오기 - window.Clerk는 Clerk SDK가 로드되면 사용 가능
   const clerkUser = (window as any).Clerk?.user;
   
   if (!clerkUser || !clerkUser.id) {
-    console.log('[getCurrentUserId] No Clerk user found, Clerk may not be loaded yet');
+    console.log('[getCurrentUserId] No Clerk user found');
     return null;
   }
   
-  try {
-    // Clerk user ID로 Supabase user 조회
-    const { data: user, error } = await supabase
-      .from('users')
-      .select('id')
-      .eq('clerk_user_id', clerkUser.id)
-      .single();
-      
-    if (error) {
-      if (error.code === 'PGRST116') {
-        console.log('[getCurrentUserId] User not found in Supabase, may need to sync');
-        console.log('[getCurrentUserId] Clerk user ID:', clerkUser.id);
-      } else {
-        console.error('[getCurrentUserId] Error fetching user:', error);
-      }
-      return null;
-    }
-    
-    console.log('[getCurrentUserId] Found user ID:', user?.id);
-    return user?.id || null;
-  } catch (err) {
-    console.error('[getCurrentUserId] Unexpected error:', err);
-    return null;
-  }
+  // Third Party Auth 사용 시 Clerk user ID를 직접 반환
+  // JWT의 sub claim이 user_id로 사용됨
+  console.log('[getCurrentUserId] Using Clerk user ID:', clerkUser.id);
+  return clerkUser.id;
 }
 
 // ============= User & Profile Functions =============
@@ -83,13 +41,13 @@ export async function saveUserProfile(profile: {
   license_number: string;
   logo_url?: string;
 }) {
-  console.group('[Supabase Storage] Saving user profile');
+  console.log('[Supabase Storage] Saving user profile');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
@@ -104,23 +62,23 @@ export async function saveUserProfile(profile: {
 
   if (error) {
     console.error('Error saving profile:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Profile saved:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
 export async function getUserProfile() {
-  console.group('[Supabase Storage] Getting user profile');
+  console.log('[Supabase Storage] Getting user profile');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     return null;
   }
 
@@ -132,25 +90,25 @@ export async function getUserProfile() {
 
   if (error && error.code !== 'PGRST116') { // PGRST116 = no rows returned
     console.error('Error getting profile:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Profile retrieved:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
 // ============= Patient Functions =============
 
 export async function getPatients() {
-  console.group('[Supabase Storage] Getting patients');
+  console.log('[Supabase Storage] Getting patients');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     return [];
   }
 
@@ -162,23 +120,23 @@ export async function getPatients() {
 
   if (error) {
     console.error('Error getting patients:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log(`Retrieved ${data?.length || 0} patients`);
-  console.groupEnd();
+  // console.groupEnd();
   return data || [];
 }
 
 export async function getPatientById(patientId: string) {
-  console.group('[Supabase Storage] Getting patient by ID');
+  console.log('[Supabase Storage] Getting patient by ID');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     return null;
   }
 
@@ -191,12 +149,12 @@ export async function getPatientById(patientId: string) {
 
   if (error) {
     console.error('Error getting patient:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Patient retrieved:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
@@ -209,13 +167,13 @@ export async function savePatient(patient: {
   guardian_name?: string;
   guardian_phone?: string;
 }) {
-  console.group('[Supabase Storage] Saving patient');
+  console.log('[Supabase Storage] Saving patient');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
@@ -230,12 +188,12 @@ export async function savePatient(patient: {
 
   if (error) {
     console.error('Error saving patient:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Patient saved:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
@@ -243,7 +201,7 @@ export async function updatePatient(
   patientId: string,
   updates: Partial<Tables['patients']['Update']>
 ) {
-  console.group('[Supabase Storage] Updating patient');
+  console.log('[Supabase Storage] Updating patient');
   const supabase = createClient();
   
   const { data, error } = await supabase
@@ -255,17 +213,17 @@ export async function updatePatient(
 
   if (error) {
     console.error('Error updating patient:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Patient updated:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
 export async function deletePatient(patientId: string) {
-  console.group('[Supabase Storage] Deleting patient');
+  console.log('[Supabase Storage] Deleting patient');
   const supabase = createClient();
   
   const { error } = await supabase
@@ -275,18 +233,18 @@ export async function deletePatient(patientId: string) {
 
   if (error) {
     console.error('Error deleting patient:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Patient deleted successfully');
-  console.groupEnd();
+  // console.groupEnd();
 }
 
 // ============= MyoCare (Myopia) Functions =============
 
 export async function getMyopiaRecords(patientId: string) {
-  console.group('[Supabase Storage] Getting myopia records');
+  console.log('[Supabase Storage] Getting myopia records');
   const supabase = createClient();
   
   // 메인 레코드와 관련 데이터를 함께 가져오기
@@ -302,12 +260,12 @@ export async function getMyopiaRecords(patientId: string) {
 
   if (error) {
     console.error('Error getting myopia records:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log(`Retrieved ${data?.length || 0} myopia records`);
-  console.groupEnd();
+  // console.groupEnd();
   return data || [];
 }
 
@@ -333,13 +291,13 @@ export async function saveMyopiaRecord(record: {
     notes?: string;
   };
 }) {
-  console.group('[Supabase Storage] Saving myopia record');
+  console.log('[Supabase Storage] Saving myopia record');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
@@ -392,11 +350,11 @@ export async function saveMyopiaRecord(record: {
     }
 
     console.log('Myopia record saved successfully');
-    console.groupEnd();
+    // console.groupEnd();
     return mainRecord;
   } catch (error) {
     console.error('Error saving myopia record:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 }
@@ -418,13 +376,13 @@ export async function updateMyopiaRecord(recordId: string, updates: {
     treatment_method?: string;
   };
 }) {
-  console.group('[Supabase Storage] Updating myopia record');
+  console.log('[Supabase Storage] Updating myopia record');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
@@ -510,22 +468,22 @@ export async function updateMyopiaRecord(recordId: string, updates: {
     }
 
     console.log('Myopia record updated successfully');
-    console.groupEnd();
+    // console.groupEnd();
   } catch (error) {
     console.error('Error updating myopia record:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 }
 
 export async function deleteMyopiaRecord(recordId: string) {
-  console.group('[Supabase Storage] Deleting myopia record');
+  console.log('[Supabase Storage] Deleting myopia record');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
@@ -540,10 +498,10 @@ export async function deleteMyopiaRecord(recordId: string) {
     if (error) throw error;
 
     console.log('Myopia record deleted successfully');
-    console.groupEnd();
+    // console.groupEnd();
   } catch (error) {
     console.error('Error deleting myopia record:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 }
@@ -551,13 +509,13 @@ export async function deleteMyopiaRecord(recordId: string) {
 // ============= Settings Functions =============
 
 export async function getMyopiaThresholdSettings() {
-  console.group('[Supabase Storage] Getting threshold settings');
+  console.log('[Supabase Storage] Getting threshold settings');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     return null;
   }
 
@@ -569,12 +527,12 @@ export async function getMyopiaThresholdSettings() {
 
   if (error && error.code !== 'PGRST116') {
     console.error('Error getting threshold settings:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Threshold settings:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
@@ -584,13 +542,13 @@ export async function saveMyopiaThresholdSettings(settings: {
   al_yellow_threshold?: number;
   al_red_threshold?: number;
 }) {
-  console.group('[Supabase Storage] Saving threshold settings');
+  console.log('[Supabase Storage] Saving threshold settings');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
@@ -607,23 +565,23 @@ export async function saveMyopiaThresholdSettings(settings: {
 
   if (error) {
     console.error('Error saving threshold settings:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Threshold settings saved:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
 export async function getEMRSettings() {
-  console.group('[Supabase Storage] Getting EMR settings');
+  console.log('[Supabase Storage] Getting EMR settings');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     return null;
   }
 
@@ -635,7 +593,7 @@ export async function getEMRSettings() {
 
   if (error && error.code !== 'PGRST116') {
     console.error('Error getting EMR settings:', error);
-    console.groupEnd();
+    // console.groupEnd();
     // Return default settings instead of throwing error
     return {
       template_variables: ['[치료방법]', '[구면상당치]', '[안축장]', '[SE 진행속도]', '[AL 진행속도]', '[안경처방]', '[사용자 경과 문구]'],
@@ -644,7 +602,7 @@ export async function getEMRSettings() {
   }
 
   console.log('EMR settings:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
@@ -653,13 +611,13 @@ export async function saveEMRSettings(settings: {
   template?: string;
   custom_comment?: string;
 }) {
-  console.group('[Supabase Storage] Saving EMR settings');
+  console.log('[Supabase Storage] Saving EMR settings');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
@@ -679,25 +637,25 @@ export async function saveEMRSettings(settings: {
 
   if (error) {
     console.error('Error saving EMR settings:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('EMR settings saved:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
 
 // ============= Exam Results Functions =============
 
 export async function getExamResults(patientId?: string) {
-  console.group('[Supabase Storage] Getting exam results');
+  console.log('[Supabase Storage] Getting exam results');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     return [];
   }
 
@@ -720,12 +678,12 @@ export async function getExamResults(patientId?: string) {
 
   if (error) {
     console.error('Error getting exam results:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log(`Retrieved ${data?.length || 0} exam results`);
-  console.groupEnd();
+  // console.groupEnd();
   return data || [];
 }
 
@@ -745,13 +703,13 @@ export async function saveExamResult(exam: {
   };
   specific_data: any; // 검사 타입별 특화 데이터
 }) {
-  console.group('[Supabase Storage] Saving exam result');
+  console.log('[Supabase Storage] Saving exam result');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
@@ -806,23 +764,23 @@ export async function saveExamResult(exam: {
     }
 
     console.log('Exam result saved successfully');
-    console.groupEnd();
+    // console.groupEnd();
     return commonData;
   } catch (error) {
     console.error('Error saving exam result:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 }
 
 export async function getRecentExams(limit = 10) {
-  console.group('[Supabase Storage] Getting recent exams');
+  console.log('[Supabase Storage] Getting recent exams');
   const supabase = createClient();
   const userId = await getCurrentUserId();
   
   if (!userId) {
     console.error('No user ID found');
-    console.groupEnd();
+    // console.groupEnd();
     return [];
   }
 
@@ -838,17 +796,17 @@ export async function getRecentExams(limit = 10) {
 
   if (error) {
     console.error('Error getting recent exams:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log(`Retrieved ${data?.length || 0} recent exams`);
-  console.groupEnd();
+  // console.groupEnd();
   return data || [];
 }
 
 export async function deleteExamResult(examId: string) {
-  console.group('[Supabase Storage] Deleting exam result');
+  console.log('[Supabase Storage] Deleting exam result');
   const supabase = createClient();
   
   // 외래키 제약 때문에 exam_common을 삭제하면 관련 데이터도 자동 삭제됨 (CASCADE)
@@ -859,16 +817,16 @@ export async function deleteExamResult(examId: string) {
 
   if (error) {
     console.error('Error deleting exam result:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Exam result deleted successfully');
-  console.groupEnd();
+  // console.groupEnd();
 }
 
 export async function getExamResultById(examId: string) {
-  console.group('[Supabase Storage] Getting exam result by ID');
+  console.log('[Supabase Storage] Getting exam result by ID');
   const supabase = createClient();
   
   const { data, error } = await supabase
@@ -885,11 +843,11 @@ export async function getExamResultById(examId: string) {
 
   if (error) {
     console.error('Error getting exam result:', error);
-    console.groupEnd();
+    // console.groupEnd();
     throw error;
   }
 
   console.log('Exam result retrieved:', data);
-  console.groupEnd();
+  // console.groupEnd();
   return data;
 }
