@@ -6,7 +6,6 @@ import { DocumentTextIcon, FilmIcon, DocumentIcon, EyeIcon, ArrowDownTrayIcon, M
 import { 
   getGuides, 
   sortGuides, 
-  isAdminAuthenticated,
   createSampleGuides,
 } from "@/lib/patient-guide-storage";
 import { 
@@ -18,6 +17,7 @@ import {
   DiseaseCategories,
 } from "@/types/patient-guide";
 import { StickyAppHeader } from "@/components/common/app-header";
+import { useAdmin } from "@/hooks/use-admin";
 
 export default function PatientGuidesPage() {
   const [guides, setGuides] = useState<PatientGuide[]>([]);
@@ -26,19 +26,23 @@ export default function PatientGuidesPage() {
   const [selectedDisease, setSelectedDisease] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<GuideSortOption>(GuideSortOption.CUSTOM_ORDER);
-  const [isAdmin, setIsAdmin] = useState(false);
+  
+  // Clerk 관리자 권한 확인
+  const { isAdmin, isLoaded } = useAdmin();
 
   useEffect(() => {
     // 샘플 데이터 생성
     createSampleGuides();
-    
-    // 관리자 권한 확인
-    setIsAdmin(isAdminAuthenticated());
-    
-    // 안내자료 로드
-    loadGuides();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  
+  useEffect(() => {
+    // Clerk 로드 완료 후 안내자료 로드
+    if (isLoaded) {
+      loadGuides();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLoaded, isAdmin]);
 
   useEffect(() => {
     filterAndSortGuides();
@@ -120,14 +124,16 @@ export default function PatientGuidesPage() {
             </p>
           </div>
           
-          {/* 관리자 버튼 */}
-          <Link 
-            href="/patient-guides/admin"
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-colors"
-          >
-            <KeyIcon className="w-5 h-5" />
-            관리자
-          </Link>
+          {/* 관리자 버튼 - Clerk admin에게만 표시 */}
+          {isLoaded && isAdmin && (
+            <Link 
+              href="/patient-guides/admin"
+              className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-colors"
+            >
+              <KeyIcon className="w-5 h-5" />
+              관리자
+            </Link>
+          )}
         </div>
 
         {/* 검색 및 필터 */}

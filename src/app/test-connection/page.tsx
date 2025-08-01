@@ -1,28 +1,39 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { createClient } from '@/utils/supabase/client';
 import { useAuth, useUser } from '@clerk/nextjs';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+
+interface DbTestResult {
+  user: any;
+  patients: any[];
+  settings: any;
+  timestamp: string;
+}
 
 export default function TestConnectionPage() {
   const { isLoaded: clerkLoaded, userId: clerkUserId } = useAuth();
   const { user: clerkUser } = useUser();
   const { supabaseUser, isLoading: supabaseLoading, error: supabaseError } = useSupabaseAuth();
-  const [dbTest, setDbTest] = useState<any>(null);
+  const [dbTest, setDbTest] = useState<DbTestResult | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (supabaseUser) {
-      testDatabaseConnection();
-    }
-  }, [supabaseUser]);
-
-  const testDatabaseConnection = async () => {
+  const testDatabaseConnection = useCallback(async () => {
     console.group('🔍 DB 연결 테스트');
-    const supabase = createClient();
     
     try {
+      // Supabase 클라이언트 생성 시도
+      console.log('Creating Supabase client...');
+      const supabase = createClient();
+      console.log('Supabase client created successfully');
+    
+      // 환경변수 확인
+      console.log('Environment check:', {
+        hasUrl: !!process.env.NEXT_PUBLIC_SUPABASE_URL,
+        hasKey: !!process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+        url: process.env.NEXT_PUBLIC_SUPABASE_URL?.substring(0, 30) + '...',
+      });
       // 1. 사용자 정보 조회
       console.log('1. 현재 Supabase 사용자:', supabaseUser);
       
@@ -31,7 +42,7 @@ export default function TestConnectionPage() {
       const { data: patients, error: patientsError } = await supabase
         .from('patients')
         .select('*')
-        .eq('user_id', supabaseUser.id)
+        .eq('user_id', supabaseUser?.id || '')
         .limit(5);
         
       if (patientsError) {
@@ -46,7 +57,7 @@ export default function TestConnectionPage() {
       const { data: settings, error: settingsError } = await supabase
         .from('myopia_threshold_settings')
         .select('*')
-        .eq('user_id', supabaseUser.id)
+        .eq('user_id', supabaseUser?.id || '')
         .single();
         
       if (settingsError && settingsError.code !== 'PGRST116') {
@@ -64,11 +75,24 @@ export default function TestConnectionPage() {
       
     } catch (error) {
       console.error('DB 테스트 오류:', error);
-      setTestError(error instanceof Error ? error.message : '알 수 없는 오류');
+      const errorMessage = error instanceof Error ? error.message : '알 수 없는 오류';
+      setTestError(errorMessage);
+      
+      // 추가 에러 정보 로깅
+      if (error instanceof Error) {
+        console.error('Error stack:', error.stack);
+        console.error('Error name:', error.name);
+      }
     }
     
     console.groupEnd();
-  };
+  }, [supabaseUser]);
+
+  useEffect(() => {
+    if (supabaseUser) {
+      testDatabaseConnection();
+    }
+  }, [supabaseUser, testDatabaseConnection]);
 
   return (
     <div className="p-8 max-w-4xl mx-auto">

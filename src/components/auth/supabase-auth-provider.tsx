@@ -32,11 +32,29 @@ export function SupabaseAuthProvider({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<Error | null>(null);
 
-  const supabase = createClient();
+  const [supabase, setSupabase] = useState<ReturnType<typeof createClient> | null>(null);
+  
+  // Supabase 클라이언트 초기화
+  useEffect(() => {
+    try {
+      const client = createClient();
+      setSupabase(client);
+    } catch (error) {
+      console.error('[SupabaseAuthProvider] Failed to create Supabase client:', error);
+      setError(error as Error);
+      setIsLoading(false);
+    }
+  }, []);
 
   // Clerk 사용자와 Supabase 사용자 동기화
   const syncUser = useCallback(async () => {
     console.group('[SupabaseAuthProvider] Syncing user');
+    
+    if (!supabase) {
+      console.log('Supabase client not initialized');
+      console.groupEnd();
+      return;
+    }
     
     if (!clerkUserId || !clerkUser) {
       console.log('No Clerk user found');
@@ -51,14 +69,28 @@ export function SupabaseAuthProvider({
       setError(null);
 
       // Clerk user ID로 Supabase user 조회
+      console.log('Fetching user with clerk_user_id:', clerkUserId);
+      
       const { data: existingUser, error: fetchError } = await supabase
         .from('users')
         .select('*')
         .eq('clerk_user_id', clerkUserId)
         .single();
 
-      if (fetchError && fetchError.code !== 'PGRST116') {
-        throw fetchError;
+      if (fetchError) {
+        if (fetchError.code === 'PGRST116') {
+          // No rows returned - user doesn't exist yet
+          console.log('User not found, will create new user');
+        } else {
+          console.error('Error fetching user:', fetchError);
+          console.error('Error details:', {
+            code: fetchError.code,
+            message: fetchError.message,
+            details: fetchError.details,
+            hint: fetchError.hint
+          });
+          throw fetchError;
+        }
       }
 
       if (existingUser) {
@@ -67,18 +99,22 @@ export function SupabaseAuthProvider({
       } else {
         // 새 사용자 생성
         console.log('Creating new user');
+        const userData = {
+          clerk_user_id: clerkUserId,
+          email: clerkUser.primaryEmailAddress?.emailAddress || '',
+          user_name: clerkUser.fullName || clerkUser.firstName || 'Unknown',
+          is_approved: false,
+        };
+        console.log('User data to insert:', userData);
+        
         const { data: newUser, error: createError } = await supabase
           .from('users')
-          .insert({
-            clerk_user_id: clerkUserId,
-            email: clerkUser.primaryEmailAddress?.emailAddress || '',
-            user_name: clerkUser.fullName || clerkUser.firstName || 'Unknown',
-            is_approved: false,
-          })
+          .insert(userData)
           .select()
           .single();
 
         if (createError) {
+          console.error('Error creating user:', createError);
           throw createError;
         }
 
@@ -87,6 +123,16 @@ export function SupabaseAuthProvider({
       }
     } catch (err) {
       console.error('Error syncing user:', err);
+      // 더 자세한 에러 정보 로깅
+      if (err && typeof err === 'object') {
+        console.error('Error details:', {
+          message: (err as any).message,
+          code: (err as any).code,
+          details: (err as any).details,
+          hint: (err as any).hint,
+          stack: (err as any).stack
+        });
+      }
       setError(err as Error);
     } finally {
       setIsLoading(false);
@@ -96,10 +142,10 @@ export function SupabaseAuthProvider({
 
   // Clerk 인증 상태 변경 시 동기화
   useEffect(() => {
-    if (!clerkLoaded) return;
+    if (!clerkLoaded || !supabase) return;
 
     syncUser();
-  }, [clerkLoaded, clerkUserId, syncUser]);
+  }, [clerkLoaded, clerkUserId, supabase, syncUser]);
 
   const refreshUser = async () => {
     await syncUser();

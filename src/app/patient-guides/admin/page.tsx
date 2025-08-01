@@ -11,7 +11,6 @@ import {
   EyeIcon,
   EyeSlashIcon,
   DocumentArrowUpIcon,
-  KeyIcon,
   XMarkIcon,
   DocumentIcon,
 } from "@heroicons/react/24/outline";
@@ -20,9 +19,6 @@ import {
   createGuide,
   updateGuide,
   deleteGuide,
-  adminLogin,
-  adminLogout,
-  isAdminAuthenticated,
   formatFileSize,
 } from "@/lib/patient-guide-storage";
 import { 
@@ -35,11 +31,11 @@ import {
   DEFAULT_GUIDE_TAGS,
   FileType,
 } from "@/types/patient-guide";
+import { useAdmin } from "@/hooks/use-admin";
 
 export default function PatientGuidesAdminPage() {
   const router = useRouter();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [password, setPassword] = useState("");
+  const { isAdmin, isLoaded } = useAdmin();
   const [guides, setGuides] = useState<PatientGuide[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editingGuide, setEditingGuide] = useState<PatientGuide | null>(null);
@@ -61,39 +57,17 @@ export default function PatientGuidesAdminPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    checkAuth();
-  }, []);
+    // Clerk admin 권한 확인
+    if (isLoaded && !isAdmin) {
+      router.push("/patient-guides");
+    }
+  }, [isLoaded, isAdmin, router]);
 
   useEffect(() => {
-    if (isAuthenticated) {
+    if (isLoaded && isAdmin) {
       loadGuides();
     }
-  }, [isAuthenticated]);
-
-  const checkAuth = () => {
-    const authenticated = isAdminAuthenticated();
-    setIsAuthenticated(authenticated);
-    if (!authenticated) {
-      // 인증되지 않은 경우 로그인 화면 표시
-    }
-  };
-
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
-    const success = adminLogin(password);
-    if (success) {
-      setIsAuthenticated(true);
-      setPassword("");
-    } else {
-      alert("비밀번호가 올바르지 않습니다.");
-    }
-  };
-
-  const handleLogout = () => {
-    adminLogout();
-    setIsAuthenticated(false);
-    router.push("/patient-guides");
-  };
+  }, [isLoaded, isAdmin]);
 
   const loadGuides = () => {
     const allGuides = getGuides(); // 모든 자료 표시 (비공개 포함)
@@ -212,47 +186,18 @@ export default function PatientGuidesAdminPage() {
     loadGuides();
   };
 
-  // 로그인 화면
-  if (!isAuthenticated) {
+  // 권한 확인 중
+  if (!isLoaded) {
     return (
       <div className="min-h-screen bg-gradient-to-br from-slate-50 to-blue-50 flex items-center justify-center">
-        <div className="bg-white p-8 rounded-xl shadow-lg w-full max-w-md">
-          <div className="flex items-center gap-3 mb-6">
-            <KeyIcon className="w-8 h-8 text-slate-700" />
-            <h1 className="text-2xl font-bold text-slate-800">관리자 로그인</h1>
-          </div>
-          
-          <form onSubmit={handleLogin}>
-            <div className="mb-4">
-              <label className="block text-sm font-medium text-slate-700 mb-2">
-                비밀번호
-              </label>
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                placeholder="비밀번호를 입력하세요"
-                required
-              />
-            </div>
-            
-            <button
-              type="submit"
-              className="w-full py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              로그인
-            </button>
-          </form>
-          
-          <div className="mt-4 text-center">
-            <Link href="/patient-guides" className="text-sm text-slate-600 hover:text-slate-800">
-              돌아가기
-            </Link>
-          </div>
-        </div>
+        <div className="text-slate-500">로딩 중...</div>
       </div>
     );
+  }
+
+  // 관리자 권한 없음
+  if (!isAdmin) {
+    return null; // useEffect에서 리다이렉트 처리
   }
 
   // 관리자 페이지
@@ -272,22 +217,13 @@ export default function PatientGuidesAdminPage() {
             <h1 className="text-3xl font-bold text-slate-800">환자 안내자료 관리</h1>
           </div>
           
-          <div className="flex items-center gap-4">
-            <button
-              onClick={() => setShowForm(true)}
-              className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              <PlusIcon className="w-5 h-5" />
-              새 자료 추가
-            </button>
-            
-            <button
-              onClick={handleLogout}
-              className="px-4 py-2 bg-slate-600 text-white rounded-lg hover:bg-slate-700 transition-colors"
-            >
-              로그아웃
-            </button>
-          </div>
+          <button
+            onClick={() => setShowForm(true)}
+            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            <PlusIcon className="w-5 h-5" />
+            새 자료 추가
+          </button>
         </div>
 
         {/* 통계 */}

@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Badge } from '@/components/ui/badge';
 import {
   Table,
   TableBody,
@@ -26,7 +25,6 @@ import {
   calculateProgressionRateForSupabase,
   calculateAge,
   daysSinceLastVisit,
-  getRiskColor,
   getRiskText
 } from '@/lib/calculations';
 import { 
@@ -34,7 +32,7 @@ import {
   RiskLevel
 } from '@/types/database';
 import type { Tables } from '@/types/supabase';
-import { Search, UserPlus, Users, FileText, LineChart, Edit2, Trash2 } from 'lucide-react';
+import { Search, UserPlus, Users, Edit2, Trash2 } from 'lucide-react';
 import { NewPatientModal } from '@/components/myocare/patients/new-patient-modal-supabase';
 import { EditPatientModal } from '@/components/myocare/patients/edit-patient-modal-supabase';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
@@ -177,8 +175,13 @@ export default function PatientsPage() {
     
     try {
       await savePatient({
-        ...patientData,
+        patient_name: patientData.patient_name,
+        birth_date: patientData.birth_date,
         gender: patientData.gender as 'M' | 'F',
+        chart_number: patientData.chart_number || undefined,
+        phone: patientData.phone || undefined,
+        guardian_name: patientData.guardian_name || undefined,
+        guardian_phone: patientData.guardian_phone || undefined,
       });
       console.log('Patient created successfully');
       setShowNewPatientModal(false);

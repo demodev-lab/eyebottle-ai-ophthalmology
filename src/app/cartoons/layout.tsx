@@ -1,19 +1,10 @@
 "use client";
 
-import { ReactNode, useState, useEffect } from "react";
+import { ReactNode } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ArrowLeft, FilmIcon, Settings } from "lucide-react";
-import { checkAdminAuth } from "@/lib/cartoon-storage";
+import { ArrowLeft, FilmIcon } from "lucide-react";
 
 export default function CartoonsLayout({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const [isAdminAuth, setIsAdminAuth] = useState(false);
-  const isAdminPage = pathname.includes("/admin");
-  
-  useEffect(() => {
-    setIsAdminAuth(checkAdminAuth());
-  }, []);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40">
@@ -48,17 +39,6 @@ export default function CartoonsLayout({ children }: { children: ReactNode }) {
                 </Link>
               </div>
             </div>
-            
-            {/* 관리자 메뉴 */}
-            {isAdminAuth && !isAdminPage && (
-              <Link
-                href="/cartoons/admin"
-                className="flex items-center gap-2 h-10 px-4 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium rounded-lg shadow-md hover:shadow-lg transition-all duration-200"
-              >
-                <Settings className="w-4 h-4" />
-                <span className="text-sm">관리자</span>
-              </Link>
-            )}
           </div>
         </div>
       </header>

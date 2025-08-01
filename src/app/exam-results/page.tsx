@@ -294,8 +294,8 @@ export default function ExamResultsPage() {
           setDiabeticData({
             ...baseData,
             summary: {
-              stage: diabeticExam.stage || '',
-              followUp: diabeticExam.follow_up_interval || '',
+              stage: diabeticExam.od_stage || diabeticExam.os_stage || '',
+              followUp: '',
             },
             vision: {
               od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
@@ -306,8 +306,8 @@ export default function ExamResultsPage() {
               os: exam.os_iop?.toString() || '',
             },
             fundus: {
-              od: { stage: diabeticExam.od_stage || '', additional: diabeticExam.od_additional_findings || '' },
-              os: { stage: diabeticExam.os_stage || '', additional: diabeticExam.os_additional_findings || '' },
+              od: { stage: diabeticExam.od_stage || '', additional: '' },
+              os: { stage: diabeticExam.os_stage || '', additional: '' },
             },
           });
         }
@@ -318,13 +318,13 @@ export default function ExamResultsPage() {
           setHypertensionData({
             ...baseData,
             summary: {
-              stage: hypertensionExam.stage || '',
-              bloodPressureTarget: hypertensionExam.blood_pressure_target || '',
-              followUp: hypertensionExam.follow_up_interval || '',
+              stage: hypertensionExam.od_stage || hypertensionExam.os_stage || '',
+              bloodPressureTarget: '',
+              followUp: '',
             },
             fundus: {
-              od: { stage: hypertensionExam.od_stage || '', additional: hypertensionExam.od_additional_findings || '' },
-              os: { stage: hypertensionExam.os_stage || '', additional: hypertensionExam.os_additional_findings || '' },
+              od: { stage: hypertensionExam.od_stage || '', additional: '' },
+              os: { stage: hypertensionExam.os_stage || '', additional: '' },
             },
             vision: {
               od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
@@ -344,8 +344,8 @@ export default function ExamResultsPage() {
             ...baseData,
             summary: {
               riskLevel: comprehensiveExam.risk_level || '',
-              mainFindings: comprehensiveExam.main_findings || '',
-              followUp: comprehensiveExam.follow_up_interval || '',
+              mainFindings: '',
+              followUp: '',
               comprehensiveFinding: exam.comment || '',
             },
             vision: {
@@ -357,16 +357,16 @@ export default function ExamResultsPage() {
               os: exam.os_iop?.toString() || '',
             },
             basicExam: {
-              refraction: comprehensiveExam.refraction || '',
-              externalEye: comprehensiveExam.external_eye || '',
-              lens: comprehensiveExam.lens || '',
-              fundus: comprehensiveExam.fundus || '',
+              refraction: '',
+              externalEye: '',
+              lens: '',
+              fundus: '',
             },
             detailedExam: {
-              topography: comprehensiveExam.topography || '',
-              oct: comprehensiveExam.oct || '',
-              visualField: comprehensiveExam.visual_field || '',
-              sono: comprehensiveExam.sono || '',
+              topography: '',
+              oct: '',
+              visualField: '',
+              sono: '',
             },
           });
         }

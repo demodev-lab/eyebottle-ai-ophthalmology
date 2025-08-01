@@ -3,6 +3,17 @@
 import React, { useState, useEffect, useCallback } from 'react'
 import Image from 'next/image'
 import { Eye, Heart, Activity } from 'lucide-react'
+import type { Tables } from '@/types/supabase'
+
+type ExamWithDetails = Tables<'exam_common'> & {
+  patients: {
+    patient_name: string
+    birth_date: string
+  }
+  diabetic_retinopathy_exam: Tables<'diabetic_retinopathy_exam'> | null
+  hypertension_retinopathy_exam: Tables<'hypertension_retinopathy_exam'> | null
+  comprehensive_eye_exam: Tables<'comprehensive_eye_exam'> | null
+}
 import { StickyAppHeader } from '@/components/common/app-header'
 import { ExamTabNavigation } from '@/components/exam-results/common/exam-tab-navigation'
 import { PrintPreviewWrapper } from '@/components/exam-results/common/print-preview-wrapper'
@@ -11,11 +22,11 @@ import { HypertensionExamForm } from '@/components/exam-results/hypertension/hyp
 import { ComprehensiveExamForm } from '@/components/exam-results/comprehensive/comprehensive-exam-form'
 import { RecentExamsListSupabase } from '@/components/exam-results/recent-exams/recent-exams-list-supabase'
 import { 
-  getDiabeticRetinopathyInfo, 
+  getDiabeticRetinopathyInfo,
   getDiabeticRetinopathyPlan,
   getHypertensionRetinopathyInfo,
-  getHypertensionFundusFindings,
   getHypertensionRetinopathyPlan,
+  getHypertensionFundusFindings,
   getComprehensiveRiskInfo
 } from '@/lib/exam-results-utils'
 import { saveExamResult, getExamResultById } from '@/lib/supabase-storage'
@@ -105,7 +116,7 @@ interface ComprehensiveData extends PatientInfo {
 export default function ExamResultsPage() {
   const { supabaseUser, isLoading: authLoading } = useSupabaseAuth()
   const [selectedType, setSelectedType] = useState<ExamType>(null)
-  const [loading, setLoading] = useState(false)
+  const [_loading, setLoading] = useState(false)
   
   // 오늘 날짜 자동 설정
   const today = new Date().toISOString().split('T')[0]
@@ -323,14 +334,17 @@ export default function ExamResultsPage() {
   };
 
   // 최근 검진 선택 시 폼 채우기
-  const handleSelectRecentExam = useCallback(async (examId: string) => {
+  const handleSelectRecentExam = useCallback(async (exam: Tables<'exam_common'> & { patients: { patient_name: string; birth_date: string } }) => {
     console.group('[ExamResultsPage] Loading exam data');
-    console.log('Selected exam ID:', examId);
+    console.log('Selected exam:', exam);
+    const examId = exam.id;
     
     try {
       setLoading(true);
       const examData = await getExamResultById(examId);
-      const exam = examData as any;
+      
+      // ExamWithDetails 타입으로 안전하게 캐스팅
+      const exam = examData as ExamWithDetails;
       console.log('Loaded exam data:', exam);
       
       // 검진 타입 설정
@@ -363,15 +377,21 @@ export default function ExamResultsPage() {
       // 검사 타입별 데이터 설정
       switch (exam.exam_type) {
         case 'diabetes':
-          if (exam.diabetic_retinopathy_exam && exam.diabetic_retinopathy_exam.length > 0) {
-            const diabeticExam = exam.diabetic_retinopathy_exam[0];
+          if (exam.diabetic_retinopathy_exam) {
+            const diabeticExam = exam.diabetic_retinopathy_exam;
+            // 기본값 설정 - 실제 데이터베이스에는 stage 정보만 있음
+            const stageInfo = getDiabeticRetinopathyInfo(
+              diabeticExam.od_stage || '정상',
+              diabeticExam.os_stage || '정상'
+            );
+            
             setDiabeticData({
               ...commonInfo,
               vision: visionData,
               iop: iopData,
               summary: {
-                stage: diabeticExam.summary_stage || '경증 비증식 당뇨망막병증',
-                followUp: diabeticExam.follow_up || '6개월'
+                stage: stageInfo.message || '경증 비증식 당뇨망막병증',
+                followUp: stageInfo.followUp || '6개월'
               },
               fundus: {
                 od: { stage: diabeticExam.od_stage || '', additional: '—' },
@@ -382,16 +402,22 @@ export default function ExamResultsPage() {
           break;
           
         case 'hypertension':
-          if (exam.hypertension_retinopathy_exam && exam.hypertension_retinopathy_exam.length > 0) {
-            const hypertensionExam = exam.hypertension_retinopathy_exam[0];
+          if (exam.hypertension_retinopathy_exam) {
+            const hypertensionExam = exam.hypertension_retinopathy_exam;
+            // 기본값 설정 - 실제 데이터베이스에는 stage 정보만 있음
+            const stageInfo = getHypertensionRetinopathyInfo(
+              hypertensionExam.od_stage || '정상',
+              hypertensionExam.os_stage || '정상'
+            );
+            
             setHypertensionData({
               ...commonInfo,
               vision: visionData,
               iop: iopData,
               summary: {
-                stage: hypertensionExam.summary_stage || '1기 고혈압망막병증',
-                bloodPressureTarget: hypertensionExam.blood_pressure_target || '130/80',
-                followUp: hypertensionExam.follow_up || '6개월'
+                stage: stageInfo.message || '1기 고혈압망막병증',
+                bloodPressureTarget: stageInfo.bloodPressureTarget || '130/80',
+                followUp: stageInfo.followUp || '6개월'
               },
               fundus: {
                 od: { stage: hypertensionExam.od_stage || '', additional: '—' },
@@ -402,29 +428,32 @@ export default function ExamResultsPage() {
           break;
           
         case 'comprehensive':
-          if (exam.comprehensive_eye_exam && exam.comprehensive_eye_exam.length > 0) {
-            const comprehensiveExam = exam.comprehensive_eye_exam[0];
+          if (exam.comprehensive_eye_exam) {
+            const comprehensiveExam = exam.comprehensive_eye_exam;
+            // additional_tests JSON 필드에서 데이터 추출
+            const additionalTests = comprehensiveExam.additional_tests as Record<string, any> || {};
+            
             setComprehensiveData({
               ...commonInfo,
               vision: visionData,
               iop: iopData,
               summary: {
                 riskLevel: comprehensiveExam.risk_level || '정상',
-                mainFindings: comprehensiveExam.main_findings || '특이 소견 없음',
-                followUp: comprehensiveExam.follow_up || '12개월',
-                comprehensiveFinding: comprehensiveExam.comprehensive_finding || ''
+                mainFindings: additionalTests.main_findings || '특이 소견 없음',
+                followUp: additionalTests.follow_up || '12개월',
+                comprehensiveFinding: additionalTests.comprehensive_finding || ''
               },
               basicExam: {
-                refraction: comprehensiveExam.basic_refraction || '정상',
-                externalEye: comprehensiveExam.basic_external_eye || '정상',
-                lens: comprehensiveExam.basic_lens || '투명',
-                fundus: comprehensiveExam.basic_fundus || '정상'
+                refraction: additionalTests.basic_refraction || '정상',
+                externalEye: additionalTests.basic_external_eye || '정상',
+                lens: additionalTests.basic_lens || '투명',
+                fundus: additionalTests.basic_fundus || '정상'
               },
               detailedExam: {
-                topography: comprehensiveExam.detailed_topography || '정상',
-                oct: comprehensiveExam.detailed_oct || '정상',
-                visualField: comprehensiveExam.detailed_visual_field || '정상',
-                sono: comprehensiveExam.detailed_sono || '정상'
+                topography: additionalTests.detailed_topography || '정상',
+                oct: additionalTests.detailed_oct || '정상',
+                visualField: additionalTests.detailed_visual_field || '정상',
+                sono: additionalTests.detailed_sono || '정상'
               }
             });
           }
@@ -533,7 +562,6 @@ export default function ExamResultsPage() {
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('diabetic')} 
             previewId="diabetic-preview"
-            disabled={loading}
           >
             {renderDiabeticPreview()}
           </PrintPreviewWrapper>
@@ -560,7 +588,6 @@ export default function ExamResultsPage() {
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('hypertension')} 
             previewId="hypertension-preview"
-            disabled={loading}
           >
             {renderHypertensionPreview()}
           </PrintPreviewWrapper>
@@ -588,7 +615,6 @@ export default function ExamResultsPage() {
             onPrint={() => handlePrint('comprehensive')} 
             previewId="comprehensive-preview"
             scale={0.8}
-            disabled={loading}
           >
             {renderComprehensivePreview()}
           </PrintPreviewWrapper>

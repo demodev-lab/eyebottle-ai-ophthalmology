@@ -34,13 +34,23 @@ async function getCurrentUserId(): Promise<string | null> {
       if (!error && user) {
         return user.id;
       }
-    } catch (err) {
+    } catch {
       console.log('[getCurrentUserId] Stored user ID not found in Supabase');
     }
   }
   
   // Clerk의 user 정보 가져오기 - window.Clerk는 Clerk SDK가 로드되면 사용 가능
-  const clerkUser = window.Clerk?.user;
+  // Clerk 타입 정의
+  interface ClerkWindow extends Window {
+    Clerk?: {
+      user?: {
+        id: string;
+        [key: string]: unknown;
+      };
+    };
+  }
+  
+  const clerkUser = (window as ClerkWindow).Clerk?.user;
   
   if (!clerkUser || !clerkUser.id) {
     console.log('[getCurrentUserId] No Clerk user found, Clerk may not be loaded yet');
@@ -434,8 +444,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
       const { error: recordError } = await supabase
         .from('myopia_records')
         .update({ exam_date: updates.exam_date })
-        .eq('id', recordId)
-        .eq('user_id', userId);
+        .eq('id', recordId);
       
       if (recordError) throw recordError;
     }
@@ -446,7 +455,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
       const { data: eyeData, error: eyeDataError } = await supabase
         .from('myopia_eye_data')
         .select('*')
-        .eq('myopia_record_id', recordId);
+        .eq('exam_id', recordId);
       
       if (eyeDataError) throw eyeDataError;
 
@@ -496,7 +505,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
       const { data: treatments, error: treatmentError } = await supabase
         .from('myopia_treatments')
         .select('*')
-        .eq('myopia_record_id', recordId);
+        .eq('exam_id', recordId);
       
       if (treatmentError) throw treatmentError;
 
@@ -774,27 +783,37 @@ export async function saveExamResult(exam: {
     if (commonError) throw commonError;
 
     // 2. 검사 타입별 특화 데이터 저장
-    let specificTable = '';
     switch (exam.exam_type) {
       case 'diabetes':
-        specificTable = 'diabetic_retinopathy_exam';
+        const { error: diabetesError } = await supabase
+          .from('diabetic_retinopathy_exam')
+          .insert({
+            exam_common_id: commonData.id,
+            ...exam.specific_data,
+          });
+        if (diabetesError) throw diabetesError;
         break;
+        
       case 'hypertension':
-        specificTable = 'hypertension_retinopathy_exam';
+        const { error: hypertensionError } = await supabase
+          .from('hypertension_retinopathy_exam')
+          .insert({
+            exam_common_id: commonData.id,
+            ...exam.specific_data,
+          });
+        if (hypertensionError) throw hypertensionError;
         break;
+        
       case 'comprehensive':
-        specificTable = 'comprehensive_eye_exam';
+        const { error: comprehensiveError } = await supabase
+          .from('comprehensive_eye_exam')
+          .insert({
+            exam_common_id: commonData.id,
+            ...exam.specific_data,
+          });
+        if (comprehensiveError) throw comprehensiveError;
         break;
     }
-
-    const { error: specificError } = await supabase
-      .from(specificTable)
-      .insert({
-        exam_common_id: commonData.id,
-        ...exam.specific_data,
-      });
-
-    if (specificError) throw specificError;
 
     console.log('Exam result saved successfully');
     console.groupEnd();

@@ -181,15 +181,15 @@ export const calculateProgressionRateSupabase = (
   console.log('[MyoCare] 첫 방문과 마지막 방문:', {
     first: {
       date: firstVisit.exam_date,
-      od_se: calculateSE(firstOdData?.sphere, firstOdData?.cylinder),
-      os_se: calculateSE(firstOsData?.sphere, firstOsData?.cylinder),
+      od_se: calculateSE(firstOdData?.sphere ?? 0, firstOdData?.cylinder ?? 0),
+      os_se: calculateSE(firstOsData?.sphere ?? 0, firstOsData?.cylinder ?? 0),
       od_al: firstOdData?.axial_length,
       os_al: firstOsData?.axial_length
     },
     last: {
       date: lastVisit.exam_date,
-      od_se: calculateSE(lastOdData?.sphere, lastOdData?.cylinder),
-      os_se: calculateSE(lastOsData?.sphere, lastOsData?.cylinder),
+      od_se: calculateSE(lastOdData?.sphere ?? 0, lastOdData?.cylinder ?? 0),
+      os_se: calculateSE(lastOsData?.sphere ?? 0, lastOsData?.cylinder ?? 0),
       od_al: lastOdData?.axial_length,
       os_al: lastOsData?.axial_length
     }
@@ -220,10 +220,10 @@ export const calculateProgressionRateSupabase = (
   let se_od: number | undefined;
   let se_os: number | undefined;
   
-  const firstOdSE = calculateSE(firstOdData?.sphere, firstOdData?.cylinder);
-  const lastOdSE = calculateSE(lastOdData?.sphere, lastOdData?.cylinder);
-  const firstOsSE = calculateSE(firstOsData?.sphere, firstOsData?.cylinder);
-  const lastOsSE = calculateSE(lastOsData?.sphere, lastOsData?.cylinder);
+  const firstOdSE = calculateSE(firstOdData?.sphere ?? 0, firstOdData?.cylinder ?? 0);
+  const lastOdSE = calculateSE(lastOdData?.sphere ?? 0, lastOdData?.cylinder ?? 0);
+  const firstOsSE = calculateSE(firstOsData?.sphere ?? 0, firstOsData?.cylinder ?? 0);
+  const lastOsSE = calculateSE(lastOsData?.sphere ?? 0, lastOsData?.cylinder ?? 0);
   
   if (firstOdSE !== undefined && lastOdSE !== undefined) {
     se_od = (lastOdSE - firstOdSE) / yearsDiffExact;
@@ -237,11 +237,13 @@ export const calculateProgressionRateSupabase = (
   let al_od: number | undefined;
   let al_os: number | undefined;
   
-  if (firstOdData?.axial_length !== undefined && lastOdData?.axial_length !== undefined) {
+  if (firstOdData?.axial_length !== undefined && firstOdData.axial_length !== null && 
+      lastOdData?.axial_length !== undefined && lastOdData.axial_length !== null) {
     al_od = (lastOdData.axial_length - firstOdData.axial_length) / yearsDiffExact;
   }
   
-  if (firstOsData?.axial_length !== undefined && lastOsData?.axial_length !== undefined) {
+  if (firstOsData?.axial_length !== undefined && firstOsData.axial_length !== null && 
+      lastOsData?.axial_length !== undefined && lastOsData.axial_length !== null) {
     al_os = (lastOsData.axial_length - firstOsData.axial_length) / yearsDiffExact;
   }
 
@@ -257,9 +259,12 @@ export const calculateProgressionRateSupabase = (
     
     const maxALProgression = Math.max(...alProgressions);
     
-    if (maxALProgression >= settings.al_red_threshold) {
+    const redThreshold = settings.al_red_threshold ?? 0.3;
+    const yellowThreshold = settings.al_yellow_threshold ?? 0.2;
+    
+    if (maxALProgression >= redThreshold) {
       riskLevel = RiskLevel.RED;
-    } else if (maxALProgression >= settings.al_yellow_threshold) {
+    } else if (maxALProgression >= yellowThreshold) {
       riskLevel = RiskLevel.YELLOW;
     }
   }
@@ -350,12 +355,39 @@ export const getRiskText = (riskLevel: RiskLevel): string => {
   }
 };
 
+// Supabase 타입 정의
+interface MyopiaThresholdSettings {
+  se_yellow_threshold?: number | null;
+  se_red_threshold?: number | null;
+  al_yellow_threshold?: number | null;
+  al_red_threshold?: number | null;
+}
+
+interface ProgressionResult {
+  od?: {
+    progression?: {
+      se?: number;
+      al?: number;
+    };
+  };
+  os?: {
+    progression?: {
+      se?: number;
+      al?: number;
+    };
+  };
+  riskLevel: RiskLevel;
+  reliability: {
+    yearsDiff: number;
+  };
+}
+
 // Supabase 데이터를 위한 진행률 계산 함수
 export const calculateProgressionRateForSupabase = (
-  firstRecord: any, // myopia_records with myopia_eye_data
-  lastRecord: any,  // myopia_records with myopia_eye_data
-  settings: any     // myopia_threshold_settings
-): any => {
+  firstRecord: MyopiaRecordWithData,
+  lastRecord: MyopiaRecordWithData,
+  settings: MyopiaThresholdSettings
+): ProgressionResult => {
   console.group('[MyoCare] Supabase 진행률 계산 시작');
   console.log('첫 번째 기록:', firstRecord);
   console.log('마지막 기록:', lastRecord);
@@ -364,7 +396,12 @@ export const calculateProgressionRateForSupabase = (
   if (!firstRecord || !lastRecord || !settings) {
     console.log('필수 데이터 누락');
     console.groupEnd();
-    return { riskLevel: RiskLevel.NORMAL };
+    return { 
+      riskLevel: RiskLevel.NORMAL,
+      reliability: {
+        yearsDiff: 0
+      }
+    };
   }
 
   // 시간 차이 계산 (년 단위)
@@ -374,17 +411,12 @@ export const calculateProgressionRateForSupabase = (
   if (daysDiff < DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS) {
     console.log('[MyoCare] 검사 간격이 너무 짧음:', daysDiff, '일');
     console.groupEnd();
-    return { riskLevel: RiskLevel.NORMAL };
-  }
-
-  // 신뢰도 계산
-  let reliability: 'high' | 'medium' | 'low';
-  if (daysDiff >= PROGRESSION_CONSTANTS.HIGH_RELIABILITY_DAYS) {
-    reliability = 'high';
-  } else if (daysDiff >= PROGRESSION_CONSTANTS.MEDIUM_RELIABILITY_DAYS) {
-    reliability = 'medium';
-  } else {
-    reliability = 'low';
+    return { 
+      riskLevel: RiskLevel.NORMAL,
+      reliability: {
+        yearsDiff: 0
+      }
+    };
   }
 
   const yearsDiffExact = daysDiff / DATE_CONSTANTS.DAYS_IN_YEAR;
@@ -434,9 +466,12 @@ export const calculateProgressionRateForSupabase = (
   if (alProgressions.length > 0) {
     const maxALProgression = Math.max(...alProgressions);
     
-    if (maxALProgression >= settings.al_red_threshold) {
+    const redThreshold = settings.al_red_threshold ?? 0.3;
+    const yellowThreshold = settings.al_yellow_threshold ?? 0.2;
+    
+    if (maxALProgression >= redThreshold) {
       riskLevel = RiskLevel.RED;
-    } else if (maxALProgression >= settings.al_yellow_threshold) {
+    } else if (maxALProgression >= yellowThreshold) {
       riskLevel = RiskLevel.YELLOW;
     }
   }
@@ -444,7 +479,9 @@ export const calculateProgressionRateForSupabase = (
   const result = {
     ...progression,
     riskLevel,
-    reliability,
+    reliability: {
+      yearsDiff: yearsDiffExact
+    },
   };
 
   console.log('[MyoCare] Supabase 진행률 계산 결과:', result);

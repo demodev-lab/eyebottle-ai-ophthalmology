@@ -166,44 +166,6 @@ export const deleteComment = (id: string): void => {
   setToStorage(CARTOON_STORAGE_KEYS.COMMENTS, filtered);
 };
 
-// 관리자 인증
-export const checkAdminAuth = (): boolean => {
-  // 서버 사이드에서는 false 반환
-  if (typeof window === 'undefined') return false;
-  
-  const authTime = localStorage.getItem(CARTOON_STORAGE_KEYS.ADMIN_AUTH);
-  if (!authTime) return false;
-  
-  // 24시간 유효
-  const authDate = new Date(authTime);
-  const now = new Date();
-  const diffHours = (now.getTime() - authDate.getTime()) / (1000 * 60 * 60);
-  
-  return diffHours < 24;
-};
-
-export const setAdminAuth = (password: string): boolean => {
-  // 서버 사이드에서는 false 반환
-  if (typeof window === 'undefined') return false;
-  
-  // 임시 비밀번호 (추후 환경변수로 관리)
-  const ADMIN_PASSWORD = 'eyebottle2025';
-  
-  if (password === ADMIN_PASSWORD) {
-    localStorage.setItem(CARTOON_STORAGE_KEYS.ADMIN_AUTH, new Date().toISOString());
-    return true;
-  }
-  
-  return false;
-};
-
-export const clearAdminAuth = (): void => {
-  // 서버 사이드에서는 실행하지 않음
-  if (typeof window === 'undefined') return;
-  
-  localStorage.removeItem(CARTOON_STORAGE_KEYS.ADMIN_AUTH);
-};
-
 // 이미지 관리 유틸리티
 export const createCartoonImage = (
   file: File,
@@ -290,5 +252,4 @@ export const createSampleCartoons = (): void => {
 export const clearCartoonData = (): void => {
   localStorage.removeItem(CARTOON_STORAGE_KEYS.CARTOONS);
   localStorage.removeItem(CARTOON_STORAGE_KEYS.COMMENTS);
-  localStorage.removeItem(CARTOON_STORAGE_KEYS.ADMIN_AUTH);
 };
