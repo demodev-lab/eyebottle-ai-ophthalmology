@@ -40,17 +40,7 @@ async function getCurrentUserId(): Promise<string | null> {
   }
   
   // Clerk의 user 정보 가져오기 - window.Clerk는 Clerk SDK가 로드되면 사용 가능
-  // Clerk 타입 정의
-  interface ClerkWindow extends Window {
-    Clerk?: {
-      user?: {
-        id: string;
-        [key: string]: unknown;
-      };
-    };
-  }
-  
-  const clerkUser = (window as ClerkWindow).Clerk?.user;
+  const clerkUser = (window as any).Clerk?.user;
   
   if (!clerkUser || !clerkUser.id) {
     console.log('[getCurrentUserId] No Clerk user found, Clerk may not be loaded yet');
