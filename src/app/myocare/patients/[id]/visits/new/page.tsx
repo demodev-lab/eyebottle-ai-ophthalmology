@@ -42,7 +42,7 @@ export default function NewVisitPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
-  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isLoading: authLoading } = useSupabaseAuth();
   const { isSignedIn } = useAuth();
   
   const [patient, setPatient] = useState<Tables<'patients'> | null>(null);
