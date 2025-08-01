@@ -53,7 +53,9 @@ export default function RootLayout({
           className={`${geistSans.variable} ${geistMono.variable} antialiased`}
           suppressHydrationWarning={true}
         >
-          <SupabaseAuthProvider>{children}</SupabaseAuthProvider>
+          <SupabaseAuthProvider>
+            {children}
+          </SupabaseAuthProvider>
         </body>
       </html>
     </ClerkProvider>
