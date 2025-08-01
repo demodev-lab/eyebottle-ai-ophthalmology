@@ -15,6 +15,7 @@ import {
 import type { Tables } from '@/types/supabase';
 import { Save, RotateCcw } from 'lucide-react';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+import { useAuth } from '@clerk/nextjs';
 
 // Default settings
 const DEFAULT_THRESHOLD_SETTINGS = {
@@ -59,7 +60,8 @@ const TREATMENT_METHOD_LABELS: Record<string, string> = {
 };
 
 export default function SettingsPage() {
-  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
+  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isSignedIn } = useAuth();
   const [thresholdSettings, setThresholdSettings] = useState<Tables<'myopia_threshold_settings'> | null>(null);
   const [_emrSettings, setEMRSettings] = useState<Tables<'emr_template_settings'> | null>(null);
   const [_treatmentColors, setTreatmentColors] = useState(TREATMENT_METHOD_COLORS);
@@ -72,7 +74,7 @@ export default function SettingsPage() {
   const loadSettings = useCallback(async () => {
     console.group('[SettingsPage] Loading settings');
     
-    if (authLoading || !supabaseUser) {
+    if (authLoading || !isSignedIn || !supabase) {
       console.log('Auth not ready or no user');
       console.groupEnd();
       return;
@@ -119,7 +121,7 @@ export default function SettingsPage() {
       setLoading(false);
       console.groupEnd();
     }
-  }, [authLoading, supabaseUser]);
+  }, [authLoading, isSignedIn, supabase]);
 
   useEffect(() => {
     loadSettings();
@@ -265,7 +267,7 @@ export default function SettingsPage() {
     );
   }
 
-  if (!supabaseUser) {
+  if (!isSignedIn) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-gray-500">로그인이 필요합니다.</div>

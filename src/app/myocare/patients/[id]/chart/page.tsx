@@ -24,6 +24,7 @@ import {
 import { TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
 import type { Tables } from '@/types/supabase';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+import { useAuth } from '@clerk/nextjs';
 import { 
   calculateAge, 
   calculateProgressionRateSupabase, 
@@ -94,7 +95,8 @@ export default function PatientChartPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
-  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
+  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isSignedIn } = useAuth();
   
   const [patient, setPatient] = useState<PatientWithTreatment | null>(null);
   const [visits, setVisits] = useState<MyopiaRecordWithData[]>([]);
@@ -118,7 +120,7 @@ export default function PatientChartPage() {
   const [copyButtonText, setCopyButtonText] = useState('EMR 복사');
 
   const loadPatientData = useCallback(async () => {
-    if (authLoading || !supabaseUser) {
+    if (authLoading || !isSignedIn || !supabase) {
       console.log('[MyoCare Chart] Auth not ready');
       return;
     }
@@ -162,7 +164,7 @@ export default function PatientChartPage() {
     } finally {
       setLoading(false);
     }
-  }, [patientId, authLoading, supabaseUser, router]);
+  }, [patientId, authLoading, isSignedIn, supabase, router]);
 
   useEffect(() => {
     loadPatientData();
@@ -679,7 +681,7 @@ export default function PatientChartPage() {
     );
   }
   
-  if (!supabaseUser) {
+  if (!isSignedIn) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-gray-500">로그인이 필요합니다.</div>

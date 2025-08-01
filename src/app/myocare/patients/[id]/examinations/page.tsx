@@ -15,6 +15,7 @@ import {
 import { TREATMENT_METHOD_LABELS, TreatmentMethod } from '@/types/database';
 import type { Tables } from '@/types/supabase';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+import { useAuth } from '@clerk/nextjs';
 import { ArrowLeft, Edit2, Trash2, Save, X, Plus } from 'lucide-react';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
@@ -28,7 +29,8 @@ export default function ExaminationsPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
-  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
+  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isSignedIn } = useAuth();
   
   const [patient, setPatient] = useState<Tables<'patients'> | null>(null);
   const [examinations, setExaminations] = useState<MyopiaRecordWithData[]>([]);
@@ -39,7 +41,7 @@ export default function ExaminationsPage() {
   const loadPatientAndExaminations = useCallback(async () => {
     console.group('[ExaminationsPage] Loading data');
     
-    if (!supabaseUser) {
+    if (!isSignedIn) {
       console.log('No authenticated user');
       console.groupEnd();
       return;
@@ -68,13 +70,13 @@ export default function ExaminationsPage() {
       setLoading(false);
       console.groupEnd();
     }
-  }, [patientId, supabaseUser, router]);
+  }, [patientId, isSignedIn, router]);
 
   useEffect(() => {
-    if (!authLoading && supabaseUser) {
+    if (!authLoading && isSignedIn) {
       loadPatientAndExaminations();
     }
-  }, [authLoading, supabaseUser, loadPatientAndExaminations]);
+  }, [authLoading, isSignedIn, loadPatientAndExaminations]);
 
   const handleEdit = (exam: MyopiaRecordWithData) => {
     const odData = exam.myopia_eye_data.find(e => e.eye_type === 'OD');
@@ -150,7 +152,7 @@ export default function ExaminationsPage() {
     );
   }
 
-  if (!supabaseUser) {
+  if (!isSignedIn) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-gray-500">로그인이 필요합니다.</div>

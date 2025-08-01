@@ -23,6 +23,7 @@ import type { Tables } from '@/types/supabase';
 import { ArrowLeft, Save } from 'lucide-react';
 import { calculateSE } from '@/lib/calculations';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+import { useAuth } from '@clerk/nextjs';
 
 // Treatment method options (from database enum)
 const TREATMENT_METHODS = [
@@ -41,7 +42,8 @@ export default function NewVisitPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
-  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
+  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isSignedIn } = useAuth();
   
   const [patient, setPatient] = useState<Tables<'patients'> | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,7 +75,7 @@ export default function NewVisitPage() {
   const loadPatient = useCallback(async () => {
     console.group('[NewVisitPage] Loading patient data');
     
-    if (authLoading || !supabaseUser) {
+    if (authLoading || !isSignedIn) {
       console.log('Auth not ready or no user');
       console.groupEnd();
       return;
@@ -118,7 +120,7 @@ export default function NewVisitPage() {
       setLoading(false);
       console.groupEnd();
     }
-  }, [patientId, router, authLoading, supabaseUser]);
+  }, [patientId, router, authLoading, isSignedIn]);
 
   useEffect(() => {
     loadPatient();
@@ -180,7 +182,7 @@ export default function NewVisitPage() {
     );
   }
 
-  if (!supabaseUser) {
+  if (!isSignedIn) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-gray-500">로그인이 필요합니다.</div>

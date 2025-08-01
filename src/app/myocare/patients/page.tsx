@@ -36,6 +36,7 @@ import { Search, UserPlus, Users, Edit2, Trash2 } from 'lucide-react';
 import { NewPatientModal } from '@/components/myocare/patients/new-patient-modal-supabase';
 import { EditPatientModal } from '@/components/myocare/patients/edit-patient-modal-supabase';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+import { useAuth } from '@clerk/nextjs';
 
 // Type for patient with additional computed fields
 type PatientWithStats = Tables<'patients'> & {
@@ -48,7 +49,8 @@ type PatientWithStats = Tables<'patients'> & {
 
 export default function PatientsPage() {
   const router = useRouter();
-  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
+  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isSignedIn } = useAuth();
   const [patients, setPatients] = useState<PatientWithStats[]>([]);
   const [filteredPatients, setFilteredPatients] = useState<PatientWithStats[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -81,7 +83,7 @@ export default function PatientsPage() {
   const loadPatients = useCallback(async () => {
     console.group('[PatientsPage] Loading patients');
     
-    if (authLoading || !supabaseUser) {
+    if (authLoading || !isSignedIn || !supabase) {
       console.log('Auth not ready or no user');
       console.groupEnd();
       return;
@@ -147,11 +149,11 @@ export default function PatientsPage() {
       setLoading(false);
       console.groupEnd();
     }
-  }, [authLoading, supabaseUser]);
+  }, [authLoading, isSignedIn, supabase]);
 
   useEffect(() => {
     loadPatients();
-  }, [supabaseUser, authLoading, loadPatients]);
+  }, [isSignedIn, authLoading, loadPatients]);
 
   const handleDeletePatient = async (patientId: string) => {
     console.group('[PatientsPage] Deleting patient');
@@ -217,7 +219,7 @@ export default function PatientsPage() {
     );
   }
 
-  if (!supabaseUser) {
+  if (!isSignedIn) {
     return (
       <div className="flex items-center justify-center min-h-screen">
         <div className="text-lg">로그인이 필요합니다.</div>

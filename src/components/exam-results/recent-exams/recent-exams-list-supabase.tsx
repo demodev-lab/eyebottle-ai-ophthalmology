@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import { Trash2, Clock, FileText } from 'lucide-react'
 import { getRecentExams, deleteExamResult } from '@/lib/supabase-storage'
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider'
+import { useAuth } from '@clerk/nextjs'
 import type { Tables } from '@/types/supabase'
 
 type ExamWithPatient = Tables<'exam_common'> & {
@@ -18,17 +19,17 @@ interface RecentExamsListSupabaseProps {
 }
 
 export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabaseProps) {
-  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth()
+  const { supabase, isLoading: authLoading } = useSupabaseAuth()
+  const { isSignedIn } = useAuth()
   const [recentExams, setRecentExams] = useState<ExamWithPatient[]>([])
   const [loading, setLoading] = useState(true)
 
   // 최근 검진 목록 조회
   const loadRecentExams = useCallback(async () => {
-    console.group('[RecentExamsList] Loading recent exams')
+    console.log('[RecentExamsList] Loading recent exams')
     
-    if (!supabaseUser) {
-      console.log('No authenticated user')
-      console.groupEnd()
+    if (!isSignedIn || !supabase) {
+      console.log('[RecentExamsList] No authenticated user')
       return
     }
 
@@ -36,21 +37,20 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
       setLoading(true)
       const exams = await getRecentExams(10) as ExamWithPatient[]
       setRecentExams(exams)
-      console.log(`Loaded ${exams.length} recent exams`)
+      console.log(`[RecentExamsList] Loaded ${exams.length} recent exams`)
     } catch (error) {
-      console.error('Failed to load recent exams:', error)
+      console.error('[RecentExamsList] Failed to load recent exams:', error)
     } finally {
       setLoading(false)
-      console.groupEnd()
     }
-  }, [supabaseUser])
+  }, [isSignedIn, supabase])
 
   // 컴포넌트 마운트 시 목록 로드
   useEffect(() => {
-    if (!authLoading && supabaseUser) {
+    if (!authLoading && isSignedIn && supabase) {
       loadRecentExams()
     }
-  }, [authLoading, supabaseUser, loadRecentExams])
+  }, [authLoading, isSignedIn, supabase, loadRecentExams])
 
   // 검진 삭제 처리
   const handleDelete = async (examId: string) => {
@@ -102,7 +102,7 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
     )
   }
 
-  if (!supabaseUser) {
+  if (!isSignedIn) {
     return (
       <div className="mt-12 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200 shadow-lg p-8">
         <div className="text-center text-gray-500">

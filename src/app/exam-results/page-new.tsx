@@ -31,6 +31,7 @@ import {
 } from '@/lib/exam-results-utils'
 import { saveExamResult, getExamResultById } from '@/lib/supabase-storage'
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider'
+import { useAuth } from '@clerk/nextjs'
 // import type { Tables } from '@/types/supabase'
 
 // 검진 타입 정의
@@ -114,7 +115,8 @@ interface ComprehensiveData extends PatientInfo {
 }
 
 export default function ExamResultsPage() {
-  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth()
+  const { supabase, isLoading: authLoading } = useSupabaseAuth()
+  const { isSignedIn } = useAuth()
   const [selectedType, setSelectedType] = useState<ExamType>(null)
   const [_loading, setLoading] = useState(false)
   
@@ -232,7 +234,7 @@ export default function ExamResultsPage() {
 
   // 새로운 인쇄 함수 - Supabase에 저장 후 인쇄
   const handlePrint = async (type: ExamType) => {
-    if (!type || !supabaseUser) return;
+    if (!type || !isSignedIn || !supabase) return;
     
     let data;
     let patientId = '';
@@ -478,7 +480,7 @@ export default function ExamResultsPage() {
     );
   }
 
-  if (!supabaseUser) {
+  if (!isSignedIn) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-gray-500">로그인이 필요합니다.</div>
