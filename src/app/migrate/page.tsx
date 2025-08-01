@@ -20,6 +20,7 @@ import {
   Activity
 } from 'lucide-react';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+import { useAuth, useUser } from '@clerk/nextjs';
 import {
   savePatient,
   saveMyopiaRecord,
@@ -46,7 +47,9 @@ interface MigrationResult {
 
 export default function MigratePage() {
   const router = useRouter();
-  const { supabaseUser, isLoading: authLoading } = useSupabaseAuth();
+  const { isLoading: authLoading } = useSupabaseAuth();
+  const { isSignedIn } = useAuth();
+  const { user: clerkUser } = useUser();
   const [migrating, setMigrating] = useState(false);
   const [progress, setProgress] = useState(0);
   const [results, setResults] = useState<MigrationResult[]>([]);
@@ -55,10 +58,10 @@ export default function MigratePage() {
 
   // 현재 사용자 ID 설정 (임시)
   useEffect(() => {
-    if (supabaseUser) {
-      localStorage.setItem('currentUserId', supabaseUser.id);
+    if (clerkUser) {
+      localStorage.setItem('currentUserId', clerkUser.id);
     }
-  }, [supabaseUser]);
+  }, [clerkUser]);
 
   const migratePatients = async (): Promise<MigrationResult> => {
     console.group('[Migration] Migrating patients');
@@ -299,7 +302,7 @@ export default function MigratePage() {
     );
   }
 
-  if (!supabaseUser) {
+  if (!isSignedIn) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <Card className="max-w-md w-full">
