@@ -15,12 +15,12 @@ interface DbTestResult {
 export default function TestConnectionPage() {
   const { isLoaded: clerkLoaded, userId: clerkUserId } = useAuth();
   const { user: clerkUser } = useUser();
-  const { supabaseUser, isLoading: supabaseLoading, error: supabaseError } = useSupabaseAuth();
+  const { isLoading: supabaseLoading } = useSupabaseAuth();
   const [dbTest, setDbTest] = useState<DbTestResult | null>(null);
   const [testError, setTestError] = useState<string | null>(null);
 
   const testDatabaseConnection = useCallback(async () => {
-    console.group('🔍 DB 연결 테스트');
+    console.log('🔍 DB 연결 테스트 시작');
     
     try {
       // Supabase 클라이언트 생성 시도
@@ -35,14 +35,14 @@ export default function TestConnectionPage() {
         url: process.env.NEXT_PUBLIC_SUPABASE_URL?.substring(0, 30) + '...',
       });
       // 1. 사용자 정보 조회
-      console.log('1. 현재 Supabase 사용자:', supabaseUser);
+      console.log('1. 현재 Clerk 사용자:', clerkUser);
       
       // 2. 환자 목록 조회 테스트
       console.log('2. 환자 목록 조회 시도...');
       const { data: patients, error: patientsError } = await supabase
         .from('patients')
         .select('*')
-        .eq('user_id', supabaseUser?.id || '')
+        .eq('user_id', clerkUserId || '')
         .limit(5);
         
       if (patientsError) {
@@ -57,7 +57,7 @@ export default function TestConnectionPage() {
       const { data: settings, error: settingsError } = await supabase
         .from('myopia_threshold_settings')
         .select('*')
-        .eq('user_id', supabaseUser?.id || '')
+        .eq('user_id', clerkUserId || '')
         .single();
         
       if (settingsError && settingsError.code !== 'PGRST116') {
@@ -67,7 +67,7 @@ export default function TestConnectionPage() {
       }
       
       setDbTest({
-        user: supabaseUser,
+        user: clerkUser as any,
         patients: patients || [],
         settings: settings || null,
         timestamp: new Date().toISOString()
@@ -85,14 +85,14 @@ export default function TestConnectionPage() {
       }
     }
     
-    console.groupEnd();
-  }, [supabaseUser]);
+    console.log('🔍 DB 연결 테스트 종료');
+  }, [clerkUserId, clerkUser]);
 
   useEffect(() => {
-    if (supabaseUser) {
+    if (clerkUserId) {
       testDatabaseConnection();
     }
-  }, [supabaseUser, testDatabaseConnection]);
+  }, [clerkUserId, testDatabaseConnection]);
 
   return (
     <div className="p-8 max-w-4xl mx-auto">
@@ -115,8 +115,8 @@ export default function TestConnectionPage() {
           <pre className="text-sm">
             {JSON.stringify({
               loading: supabaseLoading,
-              user: supabaseUser,
-              error: supabaseError?.message
+              user: clerkUser,
+              error: null
             }, null, 2)}
           </pre>
         </div>
@@ -139,7 +139,7 @@ export default function TestConnectionPage() {
         
         <button
           onClick={testDatabaseConnection}
-          disabled={!supabaseUser}
+          disabled={!clerkUserId}
           className="px-4 py-2 bg-blue-500 text-white rounded disabled:bg-gray-300"
         >
           DB 연결 재테스트
