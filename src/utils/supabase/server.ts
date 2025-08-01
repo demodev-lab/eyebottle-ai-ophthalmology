@@ -1,4 +1,4 @@
-import { createServerClient as createSupabaseServerClient } from '@supabase/ssr';
+import { createBrowserClient } from '@supabase/ssr';
 import { auth } from '@clerk/nextjs/server';
 import type { Database } from '@/types/supabase';
 
@@ -18,20 +18,20 @@ export async function createClient() {
     throw new Error('Supabase environment variables are not configured');
   }
 
-  // 토큰이 있을 때만 헤더 설정
-  const headers: Record<string, string> = {};
-  if (clerkToken) {
-    headers.Authorization = `Bearer ${clerkToken}`;
-  }
-
-  return createSupabaseServerClient<Database>(
+  // Third Party Auth 사용 시 fetch를 오버라이드하여 JWT 토큰 전달
+  return createBrowserClient<Database>(
     supabaseUrl,
     supabaseAnonKey,
     {
       global: {
-        headers,
+        fetch: async (url, options = {}) => {
+          const headers = new Headers(options.headers || {});
+          if (clerkToken) {
+            headers.set('Authorization', `Bearer ${clerkToken}`);
+          }
+          return fetch(url, { ...options, headers });
+        },
       },
-      cookies: {},
     },
   );
 }
