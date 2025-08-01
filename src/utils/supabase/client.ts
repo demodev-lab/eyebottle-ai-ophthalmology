@@ -17,8 +17,20 @@ export function createClient() {
               const token = await window.Clerk.session?.getToken();
               if (token) {
                 console.log('[Supabase Client] Using Clerk JWT token for authentication');
-                // options.headers가 undefined일 수 있으므로 안전하게 처리
-                const headers = new Headers(options.headers || {});
+                
+                // Headers 객체를 더 안전하게 생성
+                let headers: Headers;
+                if (options.headers instanceof Headers) {
+                  // 이미 Headers 객체인 경우 복사
+                  headers = new Headers(options.headers);
+                } else if (options.headers && typeof options.headers === 'object') {
+                  // 일반 객체인 경우
+                  headers = new Headers(options.headers as HeadersInit);
+                } else {
+                  // headers가 없는 경우
+                  headers = new Headers();
+                }
+                
                 headers.set('Authorization', `Bearer ${token}`);
                 return fetch(url, { ...options, headers });
               }
