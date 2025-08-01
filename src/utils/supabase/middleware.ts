@@ -22,7 +22,7 @@ export async function updateSession(request: NextRequest) {
           setAll(cookiesToSet) {
             console.log('[Supabase Middleware] Setting cookies:', cookiesToSet.length);
             
-            cookiesToSet.forEach(({ name, value, options }) => {
+            cookiesToSet.forEach(({ name, value }) => {
               request.cookies.set(name, value);
             });
             
