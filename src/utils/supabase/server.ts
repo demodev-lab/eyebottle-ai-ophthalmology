@@ -18,15 +18,18 @@ export async function createClient() {
     throw new Error('Supabase environment variables are not configured');
   }
 
+  // 토큰이 있을 때만 헤더 설정
+  const headers: Record<string, string> = {};
+  if (clerkToken) {
+    headers.Authorization = `Bearer ${clerkToken}`;
+  }
+
   return createSupabaseServerClient<Database>(
     supabaseUrl,
     supabaseAnonKey,
     {
       global: {
-        headers: {
-          // Clerk JWT 토큰을 Authorization 헤더에 추가
-          Authorization: clerkToken ? `Bearer ${clerkToken}` : '',
-        },
+        headers,
       },
       cookies: {},
     },
