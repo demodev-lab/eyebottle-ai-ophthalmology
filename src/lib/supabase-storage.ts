@@ -8,8 +8,48 @@ import type { Database } from '@/types/supabase';
 
 type Tables = Database['public']['Tables'];
 
+// Helper function to ensure user exists in database and get UUID
+async function ensureUserExists(clerkUserId: string, clerkUser: any): Promise<string> {
+  const supabase = createClient();
+  
+  console.log('[ensureUserExists] Checking for existing user with clerk_user_id:', clerkUserId);
+  
+  // clerk_user_id로 user 조회
+  const { data: existingUser, error: selectError } = await supabase
+    .from('users')
+    .select('id')
+    .eq('clerk_user_id', clerkUserId)
+    .single();
+    
+  if (existingUser && !selectError) {
+    console.log('[ensureUserExists] Found existing user with UUID:', existingUser.id);
+    return existingUser.id;
+  }
+  
+  // user가 없으면 생성
+  console.log('[ensureUserExists] Creating new user record');
+  const { data: newUser, error: insertError } = await supabase
+    .from('users')
+    .insert({
+      clerk_user_id: clerkUserId,
+      email: clerkUser.primaryEmailAddress?.emailAddress || '',
+      user_name: clerkUser.fullName || clerkUser.firstName || clerkUser.username || 'User',
+      is_approved: false
+    })
+    .select('id')
+    .single();
+    
+  if (insertError) {
+    console.error('[ensureUserExists] Error creating user:', insertError);
+    throw insertError;
+  }
+  
+  console.log('[ensureUserExists] Created new user with UUID:', newUser.id);
+  return newUser.id;
+}
+
 // Helper function to get current user ID
-// Using Supabase Third Party Auth - returns Clerk user ID directly
+// 임시: Clerk user를 users 테이블에 등록하고 UUID 반환
 async function getCurrentUserId(): Promise<string | null> {
   // Next.js 서버 환경에서는 실행하지 않음
   if (typeof window === 'undefined') {
@@ -25,10 +65,15 @@ async function getCurrentUserId(): Promise<string | null> {
     return null;
   }
   
-  // Third Party Auth 사용 시 Clerk user ID를 직접 반환
-  // JWT의 sub claim이 user_id로 사용됨
-  console.log('[getCurrentUserId] Using Clerk user ID:', clerkUser.id);
-  return clerkUser.id;
+  try {
+    // Clerk user를 DB에 등록하고 UUID 가져오기
+    const uuid = await ensureUserExists(clerkUser.id, clerkUser);
+    console.log('[getCurrentUserId] Returning UUID:', uuid);
+    return uuid;
+  } catch (error) {
+    console.error('[getCurrentUserId] Error ensuring user exists:', error);
+    return null;
+  }
 }
 
 // ============= User & Profile Functions =============
@@ -514,10 +559,11 @@ export async function getMyopiaThresholdSettings() {
   const userId = await getCurrentUserId();
   
   if (!userId) {
-    console.error('No user ID found');
-    // console.groupEnd();
+    console.error('[getMyopiaThresholdSettings] No user ID found');
     return null;
   }
+  
+  console.log('[getMyopiaThresholdSettings] Querying with user_id:', userId);
 
   const { data, error } = await supabase
     .from('myopia_threshold_settings')
@@ -525,14 +571,24 @@ export async function getMyopiaThresholdSettings() {
     .eq('user_id', userId)
     .single();
 
-  if (error && error.code !== 'PGRST116') {
-    console.error('Error getting threshold settings:', error);
-    // console.groupEnd();
-    throw error;
+  if (error) {
+    console.error('[getMyopiaThresholdSettings] Supabase error:');
+    console.error('  - Code:', error.code);
+    console.error('  - Message:', error.message);
+    console.error('  - Details:', error.details);
+    console.error('  - Hint:', error.hint);
+    console.error('  - User ID:', userId);
+    console.error('  - Full error:', error);
+    
+    if (error.code !== 'PGRST116') { // PGRST116 = no rows returned
+      throw error;
+    }
+    
+    // 데이터가 없는 경우 null 반환
+    return null;
   }
 
-  console.log('Threshold settings:', data);
-  // console.groupEnd();
+  console.log('[getMyopiaThresholdSettings] Retrieved settings:', data);
   return data;
 }
 
