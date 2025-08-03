@@ -32,6 +32,12 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
 
   console.log('[Middleware] Processing complete');
   return NextResponse.next();
+}, {
+  // 커스텀 도메인 무시 옵션 추가
+  domain: undefined,
+  isSatellite: false,
+  signInUrl: '/sign-in',
+  signUpUrl: '/sign-up'
 });
 
 export const config = {
