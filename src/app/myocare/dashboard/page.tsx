@@ -21,7 +21,40 @@ import {
   TreatmentMethod
 } from '@/types/database';
 import { Users, AlertTriangle, Activity, CheckCircle, TrendingUp, Calendar, BarChart3 } from 'lucide-react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+// Recharts는 동적 import로 로드하여 번들 크기 최적화
+import dynamic from 'next/dynamic';
+import { Suspense } from 'react';
+
+// 차트 컴포넌트들을 동적으로 로드
+const DashboardPieChart = dynamic(() => 
+  import('@/components/myocare/dashboard/dashboard-pie-chart').then(mod => ({ default: mod.DashboardPieChart })), 
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-[300px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+          <p className="text-gray-600 text-sm">차트 로딩 중...</p>
+        </div>
+      </div>
+    )
+  }
+);
+
+const RiskDistributionChart = dynamic(() => 
+  import('@/components/myocare/dashboard/risk-distribution-chart').then(mod => ({ default: mod.RiskDistributionChart })), 
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-[300px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+          <p className="text-gray-600 text-sm">차트 로딩 중...</p>
+        </div>
+      </div>
+    )
+  }
+);
 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats>({
@@ -116,13 +149,6 @@ export default function DashboardPage() {
   }
 
   const normalPatients = stats.totalPatients - stats.highRiskPatients - stats.mediumRiskPatients;
-
-  // 위험도 분포 데이터
-  const riskDistributionData = [
-    { name: '고위험', value: stats.highRiskPatients, color: '#ef4444' },
-    { name: '중위험', value: stats.mediumRiskPatients, color: '#eab308' },
-    { name: '정상', value: normalPatients, color: '#22c55e' },
-  ].filter(item => item.value > 0);
 
   return (
     <div className="space-y-8">
@@ -293,73 +319,16 @@ export default function DashboardPage() {
               </div>
             </CardHeader>
             <CardContent className="pt-6">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={Object.entries(stats.treatmentDistribution)
-                        .filter(([, count]) => count > 0)
-                        .map(([key, count]) => ({
-                          name: TREATMENT_METHOD_LABELS[key as TreatmentMethod],
-                          value: count,
-                          color: {
-                            'atropine_0.042': '#3b82f6',
-                            'atropine_0.05': '#2563eb',
-                            'atropine_0.063': '#6366f1',
-                            'atropine_0.125': '#4f46e5',
-                            'dream_lens': '#a855f7',
-                            'myosight': '#f97316',
-                            'dims_glasses': '#10b981',
-                            'combined': '#14b8a6',
-                          }[key] || '#6b7280'
-                        }))}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      dataKey="value"
-                      paddingAngle={3}
-                    >
-                      {Object.entries(stats.treatmentDistribution)
-                        .filter(([, count]) => count > 0)
-                        .map(([key], index) => {
-                          const colors = {
-                            'atropine_0.042': '#3b82f6',
-                            'atropine_0.05': '#2563eb',
-                            'atropine_0.063': '#6366f1',
-                            'atropine_0.125': '#4f46e5',
-                            'dream_lens': '#a855f7',
-                            'myosight': '#f97316',
-                            'dims_glasses': '#10b981',
-                            'combined': '#14b8a6',
-                          };
-                          return <Cell key={`cell-${index}`} fill={colors[key as keyof typeof colors] || '#6b7280'} />
-                        })}
-                    </Pie>
-                    <Tooltip 
-                      formatter={(value) => [`${value}명`, '환자 수']}
-                      contentStyle={{
-                        backgroundColor: 'white',
-                        border: 'none',
-                        borderRadius: '12px',
-                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                        fontSize: '13px'
-                      }}
-                    />
-                    <Legend 
-                      verticalAlign="middle" 
-                      align="right"
-                      layout="vertical"
-                      iconSize={8}
-                      wrapperStyle={{
-                        fontSize: '12px',
-                        paddingLeft: '24px',
-                        fontWeight: '500'
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+              <Suspense fallback={
+                <div className="w-full h-[300px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                    <p className="text-gray-600 text-sm">차트 로딩 중...</p>
+                  </div>
+                </div>
+              }>
+                <DashboardPieChart treatmentDistribution={stats.treatmentDistribution} />
+              </Suspense>
               
               {/* 치료방법 요약 통계 */}
               <div className="mt-6 grid grid-cols-2 gap-4">
@@ -417,46 +386,20 @@ export default function DashboardPage() {
               </div>
             </CardHeader>
             <CardContent className="pt-6">
-              <div className="h-72">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={riskDistributionData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={100}
-                      dataKey="value"
-                      paddingAngle={5}
-                    >
-                      {riskDistributionData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip 
-                      formatter={(value) => [`${value}명`, '환자 수']}
-                      contentStyle={{
-                        backgroundColor: 'white',
-                        border: 'none',
-                        borderRadius: '12px',
-                        boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
-                        fontSize: '13px'
-                      }}
-                    />
-                    <Legend 
-                      verticalAlign="middle" 
-                      align="right"
-                      layout="vertical"
-                      iconSize={8}
-                      wrapperStyle={{
-                        fontSize: '12px',
-                        paddingLeft: '24px',
-                        fontWeight: '500'
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
+              <Suspense fallback={
+                <div className="w-full h-[300px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                    <p className="text-gray-600 text-sm">차트 로딩 중...</p>
+                  </div>
+                </div>
+              }>
+                <RiskDistributionChart 
+                  highRiskPatients={stats.highRiskPatients}
+                  mediumRiskPatients={stats.mediumRiskPatients}
+                  totalPatients={stats.totalPatients}
+                />
+              </Suspense>
               
               {/* 위험도 요약 통계 */}
               <div className="mt-6 grid grid-cols-2 gap-4">

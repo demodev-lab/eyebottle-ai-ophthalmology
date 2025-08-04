@@ -1,6 +1,8 @@
 "use client";
 
 import Image from "next/image";
+// 최적화된 이미지 컴포넌트 사용
+import { OptimizedImage } from '@/components/common/optimized-image';
 import Link from "next/link";
 import { useState, useEffect } from "react";
 import { 
@@ -18,6 +20,8 @@ import {
   XMarkIcon
 } from "@heroicons/react/24/outline";
 import { PlayIcon } from "@heroicons/react/24/solid";
+// 스크롤바 스타일을 동적으로 로드하여 성능 최적화
+import { useScrollbarStyles } from '@/hooks/use-scrollbar-styles';
 import { StickyAppHeader } from "@/components/common/app-header";
 import { LandingNavigation } from "@/components/common/landing-navigation";
 import { updates, categoryStyles } from "@/data/updates";
@@ -35,6 +39,9 @@ interface DemoVideo {
 }
 
 export default function Home() {
+  // 스크롤바 스타일을 동적으로 로드
+  useScrollbarStyles();
+  
   const [isVideoModalOpen, setIsVideoModalOpen] = useState(false);
   
   // 메일 팝업 상태 관리 추가
@@ -486,12 +493,14 @@ export default function Home() {
             <div className="flex justify-center lg:justify-start mb-10">
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-3xl blur-xl"></div>
-                <Image
+                <OptimizedImage
                   src="/assets/logos/eyebottle-logo.png"
                   alt="아이보틀 로고"
                   width={120}
                   height={120}
                   className="relative rounded-3xl shadow-lg ring-1 ring-slate-200/50"
+                  priority={true}
+                  lazy={false}
                 />
               </div>
             </div>

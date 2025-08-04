@@ -2,6 +2,8 @@
 "use client";
 
 import Image from "next/image";
+// 최적화된 이미지 컴포넌트 사용
+import { OptimizedImage } from '@/components/common/optimized-image';
 import { useState, useEffect } from "react";
 import { 
   ArrowRightIcon,
@@ -17,8 +19,13 @@ import {
   Newspaper
 } from "lucide-react";
 import { StickyAppHeader } from '@/components/common/app-header';
+// 스크롤바 스타일을 동적으로 로드하여 성능 최적화
+import { useScrollbarStyles } from '@/hooks/use-scrollbar-styles';
 
 export default function AboutPage() {
+  // 스크롤바 스타일을 동적으로 로드
+  useScrollbarStyles();
+  
   // 메일 팝업 상태 관리
   const [isMailPopupOpen, setIsMailPopupOpen] = useState(false);
   const [mailForm, setMailForm] = useState({
@@ -142,12 +149,13 @@ export default function AboutPage() {
       <section className="relative bg-gradient-to-br from-blue-400 via-indigo-400 to-purple-400 text-white overflow-hidden">
         {/* 배경 이미지 */}
         <div className="absolute inset-0">
-          <Image
+          <OptimizedImage
             src="/assets/clinic/clinic-me.jpg"
             alt="진료실 배경"
             fill
             className="object-cover opacity-30"
-            priority
+            priority={true}
+            lazy={false}
           />
         </div>
         <div className="absolute inset-0 bg-gradient-to-tr from-blue-500/50 via-indigo-400/30 to-purple-500/40" />
@@ -157,12 +165,14 @@ export default function AboutPage() {
             {/* 아이보틀 로고 */}
             <div className="w-32 h-32 lg:w-40 lg:h-40 mx-auto mb-8 rounded-full overflow-hidden bg-white/10 backdrop-blur-sm p-4">
               <div className="w-full h-full rounded-full bg-white/90 flex items-center justify-center">
-                <Image
+                <OptimizedImage
                   src="/assets/logos/eyebottle-logo.png"
                   alt="아이보틀 로고"
                   width={80}
                   height={80}
                   className="w-16 h-16 lg:w-20 lg:h-20 object-contain"
+                  priority={true}
+                  lazy={false}
                 />
               </div>
             </div>
@@ -245,12 +255,13 @@ export default function AboutPage() {
                     {/* 이미지 컨테이너 - 흰 배경과 자연스럽게 블렌딩 */}
                     <div className="relative z-10 w-full h-[220px] flex items-center justify-center mb-6">
                       <div className="relative w-[200px] h-[200px] rounded-2xl bg-white/80 flex items-center justify-center backdrop-blur-sm shadow-inner">
-                        <Image
+                        <OptimizedImage
                           src="/assets/equipment/centurion-gold-transparent.png"
                           alt="알콘 센츄리온 골드"
                           width={180}
                           height={180}
                           className="object-contain drop-shadow-lg transition-all duration-500 group-hover:scale-105"
+                          lazy={true}
                         />
                       </div>
                     </div>
@@ -278,12 +289,13 @@ export default function AboutPage() {
                     
                     <div className="relative z-10 w-full h-[220px] flex items-center justify-center mb-6">
                       <div className="relative w-[200px] h-[200px] rounded-2xl bg-white/80 flex items-center justify-center backdrop-blur-sm shadow-inner">
-                        <Image
+                        <OptimizedImage
                           src="/assets/equipment/artevo-zeiss.png"
                           alt="Zeiss Artevo 현미경"
                           width={180}
                           height={180}
                           className="object-contain drop-shadow-lg transition-all duration-500 group-hover:scale-105"
+                          lazy={true}
                         />
                       </div>
                     </div>

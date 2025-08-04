@@ -33,57 +33,35 @@ import {
   getRiskText 
 } from '@/lib/calculations';
 import { ArrowLeft, Edit2, Trash2, Save, X, Printer, FileText, Plus } from 'lucide-react';
-import { pdf } from '@react-pdf/renderer';
-import { MyoCarePDF } from '@/components/myocare/common/myocare-pdf';
+// PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
 import { PrintFooter, executePrint } from '@/components/print';
+// 인쇄 스타일을 동적으로 로드하여 성능 최적화
+import { usePrintStyles } from '@/hooks/use-print-styles';
 import { TREATMENT_COLORS_SOLID, PRINT_CONSTANTS } from '@/constants';
 import { TreatmentArea } from '@/types/chart-props';
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  ReferenceLine,
-} from 'recharts';
+// Recharts는 동적 import로 로드하여 번들 크기 최적화
+import dynamic from 'next/dynamic';
+import { Suspense } from 'react';
+
+// MyoCareChart 컴포넌트를 동적으로 로드
+const MyoCareChart = dynamic(() => 
+  import('@/components/myocare/chart/myocare-chart').then(mod => ({ default: mod.MyoCareChart })), 
+  { 
+    ssr: false,
+    loading: () => (
+      <div className="w-full h-[400px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+          <p className="text-gray-600 text-sm">차트 로딩 중...</p>
+        </div>
+      </div>
+    )
+  }
+);
 
 
 
-// 커스텀 Dot 컴포넌트
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const CustomDot = (props: any) => {
-  const { cx, cy, payload, dataKey } = props;
-  const riskLevel = dataKey === 'od' ? payload.odRisk : payload.osRisk;
-  const color = getRiskColor(riskLevel);
-  
-  return (
-    <g>
-      <circle 
-        cx={cx} 
-        cy={cy} 
-        r={5} 
-        fill={color} 
-        stroke="#fff" 
-        strokeWidth={2}
-      />
-      {/* 안경 처방 표시 */}
-      {payload.new_prescription && (
-        <text
-          x={cx}
-          y={cy - 10}
-          textAnchor="middle"
-          fontSize="14"
-          fill="#4b5563"
-        >
-          👓
-        </text>
-      )}
-    </g>
-  );
-};
+// CustomDot 컴포넌트는 MyoCareChart 컴포넌트로 이동됨
 
 type PatientWithTreatment = Tables<'patients'> & {
   treatment_method?: TreatmentMethod;
@@ -124,6 +102,9 @@ export default function PatientChartPage() {
     treatment_method?: TreatmentMethod;
   }>({});
   const [copyButtonText, setCopyButtonText] = useState('EMR 복사');
+
+  // 인쇄 스타일을 동적으로 로드
+  usePrintStyles();
 
   const loadPatientData = useCallback(async () => {
     // if (authLoading || !isSignedIn || !supabase) {
@@ -505,10 +486,21 @@ export default function PatientChartPage() {
     return template.trim();
   };
 
-  // PDF 생성 함수
+  // PDF 생성 함수 - 동적 import로 번들 크기 최적화
   const handlePDF = async () => {
     try {
       console.log('[MyoCare Chart] PDF 생성 시작');
+      
+      if (!patient) {
+        alert('환자 정보를 불러올 수 없습니다.');
+        return;
+      }
+      
+      // PDF 라이브러리와 컴포넌트를 동적으로 로드
+      const [{ pdf }, { MyoCarePDF }] = await Promise.all([
+        import('@react-pdf/renderer'),
+        import('@/components/myocare/common/myocare-pdf')
+      ]);
       
       // 현재 치료 방법 찾기
       const currentTreatment = visits[0]?.myopia_treatments?.[0]?.treatment_method;
@@ -1204,98 +1196,24 @@ export default function PatientChartPage() {
                 {renderTreatmentOverlay('se')}
               </div>
               
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={prepareChartData('se')}
+              <Suspense fallback={
+                <div className="w-full h-[400px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                    <p className="text-gray-600 text-sm">차트 로딩 중...</p>
+                  </div>
+                </div>
+              }>
+                <MyoCareChart
+                  chartData={prepareChartData('se')}
+                  selectedEye={selectedEye}
+                  yAxisType="se"
+                  yAxisLabel="굴절력 (D)"
+                  formatValue={(value: number) => `${value}D`}
+                  yAxisDomain={[-20, 5]}
                   margin={{ top: 20, right: 50, left: 50, bottom: 60 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                  <XAxis 
-                    dataKey="age" 
-                    label={{ value: '나이 (세)', position: 'insideBottom', offset: -5 }}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <YAxis 
-                    domain={[-20, 5]}
-                    tickFormatter={(value) => `${value}D`}
-                    label={{ 
-                      value: '굴절력 (D)', 
-                      angle: -90, 
-                      position: 'insideLeft' 
-                    }}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <Tooltip 
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    formatter={(value: any) => {
-                      if (value === null || value === undefined) return '-';
-                      return `${value}D`;
-                    }}
-                    labelFormatter={(label) => `${Number(label).toFixed(1)}세`}
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    content={(props: any) => {
-                      const { active, payload, label } = props;
-                      if (!active || !payload || !payload.length) return null;
-                      
-                      const data = payload[0]?.payload;
-                      const treatment = data?.treatment as TreatmentMethod | undefined;
-                      
-                      return (
-                        <div className="bg-white p-3 rounded-lg shadow-lg border border-gray-200">
-                          <p className="font-semibold">{`${Number(label).toFixed(1)}세`}</p>
-                          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                          {payload.map((entry: any, index: number) => (
-                            <p key={index} style={{ color: entry.color }}>
-                              {entry.dataKey}: {entry.value}D
-                            </p>
-                          ))}
-                          {treatment && (
-                            <p className="text-sm text-gray-600 mt-1">
-                              치료: {TREATMENT_METHOD_LABELS[treatment]}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    }}
-                  />
-                  <Legend 
-                    verticalAlign="top" 
-                    height={36}
-                    iconType="line"
-                    align="left"
-                    wrapperStyle={{ paddingLeft: '40px' }}
-                  />
-                  
-                  {/* 위험 구간 표시 */}
-                  <ReferenceLine y={-6} stroke="#ff0000" strokeDasharray="5 5" />
-                  <ReferenceLine y={-3} stroke="#ffa500" strokeDasharray="5 5" />
-                  
-                  {(selectedEye === 'both' || selectedEye === 'od') && (
-                    <Line
-                      name="우안 (OD)"
-                      type="monotone"
-                      dataKey="od"
-                      stroke="#3b82f6"
-                      strokeWidth={2}
-                      dot={<CustomDot />}
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                  )}
-                  {(selectedEye === 'both' || selectedEye === 'os') && (
-                    <Line
-                      name="좌안 (OS)"
-                      type="monotone"
-                      dataKey="os"
-                      stroke="#f97316"
-                      strokeWidth={2}
-                      dot={<CustomDot />}
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
+                />
+              </Suspense>
             </div>
             
             {/* 범례 설명 */}
@@ -1375,98 +1293,24 @@ export default function PatientChartPage() {
                 {renderTreatmentOverlay('axial')}
               </div>
               
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={prepareChartData('axial')}
+              <Suspense fallback={
+                <div className="w-full h-[400px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
+                  <div className="text-center">
+                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                    <p className="text-gray-600 text-sm">차트 로딩 중...</p>
+                  </div>
+                </div>
+              }>
+                <MyoCareChart
+                  chartData={prepareChartData('axial')}
+                  selectedEye={selectedEye}
+                  yAxisType="axial"
+                  yAxisLabel="안축장 (mm)"
+                  formatValue={(value: number) => `${value}mm`}
+                  yAxisDomain={[20, 30]}
                   margin={{ top: 20, right: 50, left: 50, bottom: 60 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
-                  <XAxis 
-                    dataKey="age" 
-                    label={{ value: '나이 (세)', position: 'insideBottom', offset: -5 }}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <YAxis 
-                    domain={[20, 30]}
-                    tickFormatter={(value) => `${value}mm`}
-                    label={{ 
-                      value: '안축장 (mm)', 
-                      angle: -90, 
-                      position: 'insideLeft' 
-                    }}
-                    tick={{ fontSize: 12 }}
-                  />
-                  <Tooltip 
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    formatter={(value: any) => {
-                      if (value === null || value === undefined) return '-';
-                      return `${value}mm`;
-                    }}
-                    labelFormatter={(label) => `${Number(label).toFixed(1)}세`}
-                    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                    content={(props: any) => {
-                      const { active, payload, label } = props;
-                      if (!active || !payload || !payload.length) return null;
-                      
-                      const data = payload[0]?.payload;
-                      const treatment = data?.treatment as TreatmentMethod | undefined;
-                      
-                      return (
-                        <div className="bg-white p-3 rounded-lg shadow-lg border border-gray-200">
-                          <p className="font-semibold">{`${Number(label).toFixed(1)}세`}</p>
-                          {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
-                          {payload.map((entry: any, index: number) => (
-                            <p key={index} style={{ color: entry.color }}>
-                              {entry.dataKey}: {entry.value}mm
-                            </p>
-                          ))}
-                          {treatment && (
-                            <p className="text-sm text-gray-600 mt-1">
-                              치료: {TREATMENT_METHOD_LABELS[treatment]}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    }}
-                  />
-                  <Legend 
-                    verticalAlign="top" 
-                    height={36}
-                    iconType="line"
-                    align="left"
-                    wrapperStyle={{ paddingLeft: '40px' }}
-                  />
-                  
-                  {/* 위험 구간 표시 */}
-                  <ReferenceLine y={26} stroke="#ff0000" strokeDasharray="5 5" />
-                  <ReferenceLine y={24.5} stroke="#ffa500" strokeDasharray="5 5" />
-                  
-                  {(selectedEye === 'both' || selectedEye === 'od') && (
-                    <Line
-                      name="우안 (OD)"
-                      type="monotone"
-                      dataKey="od"
-                      stroke="#3b82f6"
-                      strokeWidth={2}
-                      dot={<CustomDot />}
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                  )}
-                  {(selectedEye === 'both' || selectedEye === 'os') && (
-                    <Line
-                      name="좌안 (OS)"
-                      type="monotone"
-                      dataKey="os"
-                      stroke="#f97316"
-                      strokeWidth={2}
-                      dot={<CustomDot />}
-                      connectNulls
-                      isAnimationActive={false}
-                    />
-                  )}
-                </LineChart>
-              </ResponsiveContainer>
+                />
+              </Suspense>
             </div>
             
             {/* 범례 설명 */}

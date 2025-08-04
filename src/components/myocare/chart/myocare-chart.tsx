@@ -1,0 +1,141 @@
+'use client';
+
+import { useMemo } from 'react';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  Legend,
+  ResponsiveContainer,
+  ReferenceLine,
+} from 'recharts';
+import { getRiskColor } from '@/lib/calculations';
+
+// 커스텀 Dot 컴포넌트
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const CustomDot = (props: any) => {
+  const { cx, cy, payload, dataKey } = props;
+  const riskLevel = dataKey === 'od' ? payload.odRisk : payload.osRisk;
+  const color = getRiskColor(riskLevel);
+
+  return (
+    <circle
+      cx={cx}
+      cy={cy}
+      r={4}
+      fill={color}
+      stroke="#ffffff"
+      strokeWidth={2}
+    />
+  );
+};
+
+interface MyoCareChartProps {
+  chartData: any[];
+  selectedEye: string;
+  yAxisType: 'se' | 'axial';
+  yAxisLabel: string;
+  formatValue: (value: number) => string;
+  yAxisDomain?: [number, number];
+  margin?: { top: number; right: number; left: number; bottom: number };
+}
+
+export function MyoCareChart({ 
+  chartData, 
+  selectedEye, 
+  yAxisType, 
+  yAxisLabel, 
+  formatValue,
+  yAxisDomain,
+  margin = { top: 20, right: 30, left: 20, bottom: 5 }
+}: MyoCareChartProps) {
+  const memoizedChartData = useMemo(() => chartData, [chartData]);
+
+  return (
+    <div className="w-full h-[400px]">
+      <ResponsiveContainer width="100%" height="100%">
+        <LineChart
+          data={memoizedChartData}
+          margin={margin}
+        >
+          <CartesianGrid strokeDasharray="3 3" stroke="#e0e7ff" />
+          <XAxis 
+            dataKey="age" 
+            stroke="#6b7280"
+            fontSize={12}
+            tickFormatter={(value) => `${value}세`}
+          />
+          <YAxis 
+            stroke="#6b7280"
+            fontSize={12}
+            tickFormatter={formatValue}
+            domain={yAxisDomain}
+            label={{ 
+              value: yAxisLabel, 
+              angle: -90, 
+              position: 'insideLeft',
+              style: { textAnchor: 'middle' }
+            }}
+          />
+          <Tooltip
+            labelFormatter={(value) => `나이: ${value}세`}
+            formatter={(value: number, name: string) => [
+              formatValue(value),
+              name
+            ]}
+            contentStyle={{
+              backgroundColor: '#ffffff',
+              border: '1px solid #e5e7eb',
+              borderRadius: '6px',
+              boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)'
+            }}
+            labelStyle={{ color: '#374151', fontWeight: 'bold' }}
+          />
+          <Legend 
+            verticalAlign="top" 
+            height={36}
+            iconType="line"
+            align="left"
+            wrapperStyle={{ paddingLeft: '40px' }}
+          />
+          
+          {/* 위험 구간 표시 */}
+          {yAxisType === 'se' && (
+            <>
+              <ReferenceLine y={-6} stroke="#ff0000" strokeDasharray="5 5" />
+              <ReferenceLine y={-3} stroke="#ffa500" strokeDasharray="5 5" />
+            </>
+          )}
+          
+          {(selectedEye === 'both' || selectedEye === 'od') && (
+            <Line
+              name="우안 (OD)"
+              type="monotone"
+              dataKey="od"
+              stroke="#3b82f6"
+              strokeWidth={2}
+              dot={<CustomDot />}
+              connectNulls
+              isAnimationActive={false}
+            />
+          )}
+          {(selectedEye === 'both' || selectedEye === 'os') && (
+            <Line
+              name="좌안 (OS)"
+              type="monotone"
+              dataKey="os"
+              stroke="#f97316"
+              strokeWidth={2}
+              dot={<CustomDot />}
+              connectNulls
+              isAnimationActive={false}
+            />
+          )}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}

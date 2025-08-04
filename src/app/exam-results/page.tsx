@@ -24,8 +24,9 @@ import {
 } from '@/lib/exam-results-utils'
 import { saveExamResult } from '@/lib/exam-results-storage'
 import type { Tables } from '@/types/supabase'
-import { pdf } from '@react-pdf/renderer'
-import { DiabeticReportPDF, HypertensionReportPDF, ComprehensiveReportPDF } from '@/components/pdf/exam-pdf'
+// PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
+// 인쇄 스타일을 동적으로 로드하여 성능 최적화
+import { usePrintStyles } from '@/hooks/use-print-styles'
 
 type ExamWithPatient = Tables<'exam_common'> & {
   patients: {
@@ -118,6 +119,9 @@ interface ComprehensiveData extends PatientInfo {
 }
 
 export default function ExamResultsPage() {
+  // 인쇄 스타일을 동적으로 로드
+  usePrintStyles();
+  
   const [selectedType, setSelectedType] = useState<ExamType>(null)
   
   // 오늘 날짜 자동 설정
@@ -235,10 +239,16 @@ export default function ExamResultsPage() {
     }))
   }, [comprehensiveData.summary.riskLevel])
 
-  // PDF 다운로드 함수
+  // PDF 다운로드 함수 - 동적 import로 번들 크기 최적화
   const handlePDF = async (type: ExamType) => {
     try {
       console.log('[Exam Results] PDF 생성 시작:', type);
+      
+      // PDF 라이브러리와 컴포넌트를 동적으로 로드
+      const [{ pdf }, { DiabeticReportPDF, HypertensionReportPDF, ComprehensiveReportPDF }] = await Promise.all([
+        import('@react-pdf/renderer'),
+        import('@/components/pdf/exam-pdf')
+      ]);
       
       let doc;
       let fileName;
