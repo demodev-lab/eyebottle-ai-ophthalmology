@@ -4,9 +4,13 @@
 
 ### .env.local
 ```bash
-# Clerk
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
-CLERK_SECRET_KEY=sk_test_...
+# Clerk (Development)
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_your-stripe-publishable-key...
+CLERK_SECRET_KEY=sk_your-stripe-secret-key...
+
+# Clerk (Production - Vercel에 설정)
+# NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_your-stripe-publishable-key...
+# CLERK_SECRET_KEY=sk_your-stripe-secret-key...
 NEXT_PUBLIC_CLERK_SIGN_IN_URL=/sign-in
 NEXT_PUBLIC_CLERK_SIGN_UP_URL=/sign-up
 
@@ -126,8 +130,46 @@ export default async function ServerComponent() {
 - 모든 user_id 컬럼이 TEXT 타입인지 확인
 - 마이그레이션이 올바르게 적용되었는지 확인
 
+## Production 환경 설정 가이드
+
+### 1. Clerk Production 인스턴스 설정
+
+#### Development vs Production 차이점
+- **Development (pk_your-stripe-publishable-key)**: Clerk가 제공하는 공유 OAuth credentials 사용
+- **Production (pk_your-stripe-publishable-key)**: 커스텀 OAuth credentials 필수
+
+#### Production 키 발급
+1. [Clerk Dashboard](https://dashboard.clerk.com)에서 Production 인스턴스 선택
+2. **API Keys**에서 Production 키 복사
+3. Vercel 환경변수에 설정
+
+### 2. Google OAuth Production 설정
+
+#### Google Cloud Console
+1. OAuth 2.0 클라이언트 ID 생성
+2. 승인된 JavaScript 원본 추가:
+   - `https://yourdomain.kr`
+   - `https://clerk.yourdomain.kr`
+3. 승인된 리디렉션 URI:
+   - `https://clerk.yourdomain.kr/v1/oauth_callback`
+
+#### Clerk Dashboard
+1. Production 인스턴스 → **SSO Connections**
+2. **Google** → **Use custom credentials**
+3. Google Cloud Console에서 복사한 Client ID/Secret 입력
+
+### 3. DNS 설정 (커스텀 도메인 사용 시)
+
+도메인 제공업체에서 CNAME 레코드 추가:
+```
+clerk.yourdomain.kr → clerk.accounts.dev
+accounts.yourdomain.kr → accounts.clerk.accounts.dev
+```
+
 ## 보안 고려사항
 
 1. **RLS 정책**: 모든 테이블에 Row Level Security 활성화
 2. **JWT 검증**: Supabase가 자동으로 Clerk JWT 검증
 3. **승인 시스템**: is_approved 필드로 추가 보안 계층 구현
+4. **환경 분리**: Development와 Production 환경 완전 분리
+5. **OAuth 보안**: Production에서는 반드시 커스텀 credentials 사용

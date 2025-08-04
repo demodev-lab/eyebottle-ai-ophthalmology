@@ -44,6 +44,8 @@ npx playwright test --ui
 ### Core Technology Stack
 - **Frontend**: Next.js 15.3.3 (App Router) + React 19 + TypeScript 5
 - **Styling**: Tailwind CSS 4 + Shadcn/ui + Glassmorphism design
+- **Authentication**: Clerk (Production with Google OAuth) ✅
+- **Database**: Supabase (PostgreSQL with Third Party Auth)
 - **State Management**: LocalStorage (migrating to Supabase)
 - **Email**: Resend API
 - **Data Visualization**: Recharts

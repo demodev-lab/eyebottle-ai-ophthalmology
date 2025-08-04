@@ -11,13 +11,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
 ```
 
-### 2. Clerk 설정 (프로덕션 키로 변경 필요)
+### 2. Clerk 설정 ✅ (프로덕션 키 설정 완료)
 ```
-NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_your-stripe-publishable-key... (현재 pk_your-stripe-publishable-key 사용 중)
-CLERK_SECRET_KEY=sk_your-stripe-secret-key... (현재 sk_your-stripe-secret-key 사용 중)
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_your-stripe-publishable-key
+CLERK_SECRET_KEY=sk_your-stripe-secret-key
 ```
 
-⚠️ **중요**: 현재 개발 키(test)를 사용 중입니다. 프로덕션 배포 시 반드시 프로덕션 키(live)로 변경해야 합니다.
+✅ **업데이트 완료**: 프로덕션 키(pk_your-stripe-publishable-key, sk_your-stripe-secret-key)가 성공적으로 설정되었습니다.
 
 ### 3. Resend (이메일 서비스)
 ```
@@ -52,12 +52,42 @@ RESEND_API_KEY=re_5NrZ7dZ2_...
 2. Clerk 개발 키 경고가 사라졌는지 확인
 3. Supabase 연결이 정상적으로 작동하는지 확인
 
+## Google OAuth 설정 (프로덕션)
+
+### 1. Google Cloud Console 설정
+1. [Google Cloud Console](https://console.cloud.google.com) 접속
+2. 새 프로젝트 생성 또는 기존 프로젝트 선택
+3. **APIs & Services** → **OAuth consent screen** 설정
+4. **Credentials** → **Create Credentials** → **OAuth client ID**
+5. 승인된 JavaScript 원본 추가:
+   - `https://eyebottle.kr`
+   - `https://www.eyebottle.kr`
+   - `https://clerk.eyebottle.kr`
+6. 승인된 리디렉션 URI 추가:
+   - `https://clerk.eyebottle.kr/v1/oauth_callback`
+
+### 2. Clerk Dashboard 설정
+1. **Production** 인스턴스 선택
+2. **SSO Connections** → **Google** 추가
+3. **Use custom credentials** 활성화
+4. Google Cloud Console에서 복사한 Client ID/Secret 입력
+
+### 3. DNS 설정 (필수)
+도메인 제공업체(예: dothome)에서 다음 CNAME 레코드 추가:
+- `clerk.eyebottle.kr` → `clerk.accounts.dev`
+- `accounts.eyebottle.kr` → `accounts.clerk.accounts.dev`
+
 ## 문제 해결
 
-### "Clerk has been loaded with development keys" 경고
-- Clerk 대시보드에서 프로덕션 키 발급
-- Vercel 환경변수에서 CLERK 관련 키 업데이트
-- 재배포
+### ~~"Clerk has been loaded with development keys" 경고~~ ✅ 해결됨
+- ✅ Clerk 프로덕션 키 설정 완료
+- ✅ Vercel 환경변수 업데이트 완료
+- ✅ 재배포 완료
+
+### Google OAuth "Missing client_id" 오류 해결 방법
+1. Google Cloud Console에서 OAuth 2.0 클라이언트 생성
+2. Clerk Dashboard Production 인스턴스에 credentials 설정
+3. OAuth 동의 화면을 "프로덕션" 상태로 변경
 
 ### Supabase 연결 오류
 - NEXT_PUBLIC_SUPABASE_URL이 올바른지 확인

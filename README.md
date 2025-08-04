@@ -39,6 +39,10 @@
 - **Heroicons**: React 아이콘 라이브러리
 - **글래스모피즘**: 최신 디자인 트렌드 적용
 
+### **Authentication & Database**
+- **Clerk**: 프로덕션 인증 시스템 (Google OAuth 통합) ✅
+- **Supabase**: PostgreSQL 데이터베이스 (Third Party Auth 연동)
+
 ### **Development Tools**
 - **ESLint**: 코드 품질 관리
 - **Turbopack**: 빠른 개발 서버 (Next.js 15)
@@ -70,9 +74,13 @@
     cp .env.local.example .env.local
     ```
     `.env.local` 파일을 열어 필요한 API 키를 설정하세요:
+    - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`: Clerk 인증을 위한 Publishable Key
+    - `CLERK_SECRET_KEY`: Clerk 인증을 위한 Secret Key
+    - `NEXT_PUBLIC_SUPABASE_URL`: Supabase 프로젝트 URL
+    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`: Supabase Anonymous Key
     - `RESEND_API_KEY`: 이메일 기능을 위한 Resend API 키
     
-    자세한 설정 방법은 `docs/RESEND_EMAIL_SETUP_GUIDE.md`를 참조하세요.
+    자세한 설정 방법은 `VERCEL_ENV_SETUP.md`를 참조하세요.
 
 4.  **개발 서버 실행**
     ```bash
