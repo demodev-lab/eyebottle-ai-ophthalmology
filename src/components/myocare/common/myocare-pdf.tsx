@@ -1,9 +1,21 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
-import { MyopiaVisit } from '@/types/myopia';
+import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { calculateSE } from '@/lib/calculations';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
+
+// MyopiaVisit 타입 정의
+interface MyopiaVisit {
+  id: string;
+  exam_date: string;
+  exam_age?: number;
+  myopia_exams?: Array<{
+    eye_type: string;
+    sphere?: number;
+    cylinder?: number;
+    axial_length?: number;
+  }>;
+}
 
 // 한글 지원을 위한 폰트 설정을 제거하고 기본 폰트 사용
 // PDF 생성 시 폰트 오류를 방지하기 위해 시스템 기본 폰트를 사용합니다

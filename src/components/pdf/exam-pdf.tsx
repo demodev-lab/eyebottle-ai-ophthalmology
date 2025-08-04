@@ -1,6 +1,6 @@
 // 의료 검진 결과 PDF 생성 컴포넌트
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
 
 // 한글 지원을 위한 폰트 설정을 제거하고 기본 폰트 사용
 // PDF 생성 시 폰트 오류를 방지하기 위해 시스템 기본 폰트를 사용합니다

@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 // 최적화된 이미지 컴포넌트 사용
 import { OptimizedImage } from '@/components/common/optimized-image';
 import Link from "next/link";

@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useState, useEffect, useRef } from 'react';
-import { getOptimizedImageSrc, generateSrcSet, generateSizes } from '@/utils/image-optimizer';
+import { getOptimizedImageSrc } from '@/utils/image-optimizer';
 
 interface OptimizedImageProps {
   src: string;

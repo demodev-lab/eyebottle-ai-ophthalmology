@@ -39,7 +39,7 @@ async function ensureUserExists(userInfo: ClerkUserInfo): Promise<string> {
     console.log('[ensureUserExists] Found existing user:', existingUser);
     
     // 사용자 정보 업데이트 (이메일 업데이트 시 중복 체크)
-    let updateData: any = {
+    const updateData: any = {
       user_name: userName,
       updated_at: new Date().toISOString()
     };
@@ -122,7 +122,7 @@ async function ensureUserExists(userInfo: ClerkUserInfo): Promise<string> {
   }
   
   // 새 사용자 생성을 위한 데이터 준비
-  let insertData: any = {
+  const insertData: any = {
     clerk_user_id: clerkUserId,
     user_name: userName,
     is_approved: false,

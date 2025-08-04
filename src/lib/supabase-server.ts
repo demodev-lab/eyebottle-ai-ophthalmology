@@ -4,9 +4,6 @@
 
 import { currentUser } from '@clerk/nextjs/server';
 import { createClient } from '@/utils/supabase/server';
-import type { Database } from '@/types/supabase';
-
-type Tables = Database['public']['Tables'];
 
 // 서버에서 현재 사용자의 UUID를 가져오는 함수
 export async function getCurrentUserIdServer(): Promise<string | null> {

@@ -29,7 +29,7 @@ export function DashboardPieChart({ treatmentDistribution }: DashboardPieChartPr
     return Object.entries(treatmentDistribution).map(([method, count]) => ({
       name: TREATMENT_METHOD_LABELS[method as TreatmentMethod],
       value: count,
-      color: TREATMENT_COLORS[method as TreatmentMethod] || '#6b7280'
+      color: (TREATMENT_COLORS as any)[method] || '#6b7280'
     }));
   }, [treatmentDistribution]);
 

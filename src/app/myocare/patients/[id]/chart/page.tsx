@@ -34,7 +34,7 @@ import {
 } from '@/lib/calculations';
 import { ArrowLeft, Edit2, Trash2, Save, X, Printer, FileText, Plus } from 'lucide-react';
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
-import { PrintFooter, executePrint } from '@/components/print';
+import { PrintFooter } from '@/components/print';
 // 인쇄 스타일을 동적으로 로드하여 성능 최적화
 import { usePrintStyles } from '@/hooks/use-print-styles';
 import { TREATMENT_COLORS_SOLID, PRINT_CONSTANTS } from '@/constants';
@@ -125,7 +125,10 @@ export default function PatientChartPage() {
         gender: 'M',
         treatment_method: 'atropine' as TreatmentMethod,
         created_at: '2024-01-01T00:00:00',
-        updated_at: '2024-01-01T00:00:00'
+        updated_at: '2024-01-01T00:00:00',
+        guardian_name: null,
+        guardian_phone: null,
+        phone: null
       };
       setPatient(dummyPatient);
       
@@ -146,6 +149,7 @@ export default function PatientChartPage() {
       const dummyEmrSettings = {
         id: 'dummy-emr',
         user_id: 'dummy-user',
+        template_format: {},
         template_variables: ['[치료방법]', '[구면상당치]', '[안축장]', '[SE 진행속도]', '[AL 진행속도]'],
         custom_comment: '경과 관찰 중입니다.',
         created_at: '2024-01-01T00:00:00',
@@ -154,14 +158,14 @@ export default function PatientChartPage() {
       setEmrSettings(dummyEmrSettings);
       
       // 더미 방문 데이터 (여러 개의 검사 데이터)
-      const dummyVisits: MyopiaRecordWithData[] = [
+      const dummyVisits: any[] = [
         {
           id: 'visit-1',
           patient_id: patientId,
           exam_date: '2024-01-15',
           myopia_eye_data: [
-            { id: 'eye-1-od', myopia_record_id: 'visit-1', eye_type: 'OD', sphere: -2.5, cylinder: -0.5, axis: 180, axial_length: 24.2, created_at: '2024-01-15' },
-            { id: 'eye-1-os', myopia_record_id: 'visit-1', eye_type: 'OS', sphere: -2.25, cylinder: -0.75, axis: 175, axial_length: 24.1, created_at: '2024-01-15' }
+            { id: 'eye-1-od', exam_id: 'visit-1', eye_type: 'OD', sphere: -2.5, cylinder: -0.5, se: null, axial_length: 24.2, created_at: '2024-01-15T00:00:00', updated_at: '2024-01-15T00:00:00' },
+            { id: 'eye-1-os', exam_id: 'visit-1', eye_type: 'OS', sphere: -2.25, cylinder: -0.75, se: null, axial_length: 24.1, created_at: '2024-01-15T00:00:00', updated_at: '2024-01-15T00:00:00' }
           ],
           myopia_treatments: [{ id: 'treat-1', myopia_record_id: 'visit-1', treatment_method: 'atropine' as TreatmentMethod, new_prescription: true, created_at: '2024-01-15' }],
           created_at: '2024-01-15T00:00:00',
@@ -508,9 +512,9 @@ export default function PatientChartPage() {
       // PDF 문서 생성
       const doc = (
         <MyoCarePDF 
-          patient={patient}
+          patient={{...patient, patient_number: patient?.chart_number || ''} as any}
           visits={visits}
-          progression={progression}
+          progression={progression || undefined}
           treatmentMethod={currentTreatment}
         />
       );

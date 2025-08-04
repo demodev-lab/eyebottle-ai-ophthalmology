@@ -1,7 +1,6 @@
 // About 페이지 - 이동은 안과 전문의 소개 및 진료분야, 메일 문의 기능
 "use client";
 
-import Image from "next/image";
 // 최적화된 이미지 컴포넌트 사용
 import { OptimizedImage } from '@/components/common/optimized-image';
 import { useState, useEffect } from "react";

@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useState, useEffect } from 'react'
-import Image from 'next/image'
 import { Eye, Heart, Activity } from 'lucide-react'
 import { StickyAppHeader } from '@/components/common/app-header'
 import { ExamTabNavigation } from '@/components/exam-results/common/exam-tab-navigation'
@@ -15,12 +14,8 @@ import { HypertensionPreview } from '@/components/exam-results/hypertension/hype
 import { ComprehensivePreview } from '@/components/exam-results/comprehensive/comprehensive-preview'
 import { executePrint } from '@/components/print/common/print-utils'
 import { 
-  getDiabeticRetinopathyInfo, 
-  getDiabeticRetinopathyPlan,
-  getHypertensionRetinopathyInfo,
-  getHypertensionFundusFindings,
-  getHypertensionRetinopathyPlan,
-  getComprehensiveRiskInfo
+  getComprehensiveRiskInfo,
+  getHypertensionRetinopathyInfo
 } from '@/lib/exam-results-utils'
 import { saveExamResult } from '@/lib/exam-results-storage'
 import type { Tables } from '@/types/supabase'
