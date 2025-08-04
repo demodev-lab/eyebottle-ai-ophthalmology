@@ -6,6 +6,7 @@ import { FileText, Printer } from 'lucide-react'
 interface PrintPreviewWrapperProps {
   children: React.ReactNode
   onPrint: () => void
+  onPDF?: () => void
   previewId: string
   scale?: number
 }
@@ -13,6 +14,7 @@ interface PrintPreviewWrapperProps {
 export function PrintPreviewWrapper({ 
   children, 
   onPrint, 
+  onPDF,
   previewId,
   scale = 0.8 
 }: PrintPreviewWrapperProps) {
@@ -26,13 +28,24 @@ export function PrintPreviewWrapper({
         <div className="text-sm text-gray-600 mb-4">
           입력하는 내용이 실시간으로 반영됩니다
         </div>
-        <button
-          onClick={onPrint}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
-        >
-          <Printer className="w-4 h-4" />
-          인쇄/PDF
-        </button>
+        <div className="flex gap-2">
+          <button
+            onClick={onPrint}
+            className="flex-1 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+          >
+            <Printer className="w-4 h-4" />
+            인쇄
+          </button>
+          {onPDF && (
+            <button
+              onClick={onPDF}
+              className="flex-1 px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center gap-2"
+            >
+              <FileText className="w-4 h-4" />
+              PDF 저장
+            </button>
+          )}
+        </div>
       </div>
       
       {/* 미리보기 내용 - 인쇄 시에도 사용 */}

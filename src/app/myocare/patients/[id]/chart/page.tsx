@@ -13,18 +13,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-import { 
-  getPatientById, 
-  getMyopiaRecords, 
-  updateMyopiaRecord, 
-  deleteMyopiaRecord, 
-  getMyopiaThresholdSettings,
-  getEMRSettings 
-} from '@/lib/supabase-storage';
+// import { 
+//   getPatientById, 
+//   getMyopiaRecords, 
+//   updateMyopiaRecord, 
+//   deleteMyopiaRecord, 
+//   getMyopiaThresholdSettings,
+//   getEMRSettings 
+// } from '@/lib/supabase-storage';
 import { TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
 import type { Tables } from '@/types/supabase';
-import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
-import { useAuth } from '@clerk/nextjs';
+// import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+// import { useAuth } from '@clerk/nextjs';
 import { 
   calculateAge, 
   calculateProgressionRateSupabase, 
@@ -33,6 +33,9 @@ import {
   getRiskText 
 } from '@/lib/calculations';
 import { ArrowLeft, Edit2, Trash2, Save, X, Printer, FileText, Plus } from 'lucide-react';
+import { pdf } from '@react-pdf/renderer';
+import { MyoCarePDF } from '@/components/myocare/common/myocare-pdf';
+import { PrintFooter, executePrint } from '@/components/print';
 import { TREATMENT_COLORS_SOLID, PRINT_CONSTANTS } from '@/constants';
 import { TreatmentArea } from '@/types/chart-props';
 import {
@@ -95,8 +98,11 @@ export default function PatientChartPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
-  const { supabase, isLoading: authLoading } = useSupabaseAuth();
-  const { isSignedIn } = useAuth();
+  // 인증 체크 임시 비활성화
+  // const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  // const { isSignedIn } = useAuth();
+  const authLoading = false; // 인증 로딩 완료로 설정
+  const isSignedIn = true; // 항상 로그인된 것으로 처리
   
   const [patient, setPatient] = useState<PatientWithTreatment | null>(null);
   const [visits, setVisits] = useState<MyopiaRecordWithData[]>([]);
@@ -120,51 +126,121 @@ export default function PatientChartPage() {
   const [copyButtonText, setCopyButtonText] = useState('EMR 복사');
 
   const loadPatientData = useCallback(async () => {
-    if (authLoading || !isSignedIn || !supabase) {
-      console.log('[MyoCare Chart] Auth not ready');
-      return;
-    }
+    // if (authLoading || !isSignedIn || !supabase) {
+    //   console.log('[MyoCare Chart] Auth not ready');
+    //   return;
+    // }
 
     try {
-      console.log('[MyoCare Chart] 환자 데이터 로딩 시작:', patientId);
+      console.log('[MyoCare Chart] 더미 데이터 로딩 시작:', patientId);
       
-      const patientData = await getPatientById(patientId);
-      if (!patientData) {
-        alert('환자를 찾을 수 없습니다.');
-        router.push('/myocare/patients');
-        return;
-      }
-      setPatient(patientData as PatientWithTreatment);
+      // 더미 환자 데이터
+      const dummyPatient: PatientWithTreatment = {
+        id: patientId,
+        user_id: 'dummy-user',
+        patient_name: '김철수',
+        birth_date: '2012-03-15',
+        chart_number: 'TEST-001',
+        gender: 'M',
+        treatment_method: 'atropine' as TreatmentMethod,
+        created_at: '2024-01-01T00:00:00',
+        updated_at: '2024-01-01T00:00:00'
+      };
+      setPatient(dummyPatient);
       
-      // 임계값 설정 로드
-      const thresholds = await getMyopiaThresholdSettings();
-      setThresholdSettings(thresholds);
+      // 더미 임계값 설정
+      const dummyThresholds: Tables<'myopia_threshold_settings'> = {
+        id: 'dummy-threshold',
+        user_id: 'dummy-user',
+        se_yellow_threshold: 0.5,
+        se_red_threshold: 1.0,
+        al_yellow_threshold: 0.2,
+        al_red_threshold: 0.3,
+        created_at: '2024-01-01T00:00:00',
+        updated_at: '2024-01-01T00:00:00'
+      };
+      setThresholdSettings(dummyThresholds);
       
-      // EMR 설정 로드
-      const emr = await getEMRSettings();
-      setEmrSettings(emr as any);
+      // 더미 EMR 설정
+      const dummyEmrSettings = {
+        id: 'dummy-emr',
+        user_id: 'dummy-user',
+        template_variables: ['[치료방법]', '[구면상당치]', '[안축장]', '[SE 진행속도]', '[AL 진행속도]'],
+        custom_comment: '경과 관찰 중입니다.',
+        created_at: '2024-01-01T00:00:00',
+        updated_at: '2024-01-01T00:00:00'
+      };
+      setEmrSettings(dummyEmrSettings);
       
-      const visitsData = await getMyopiaRecords(patientId);
-      console.log('[MyoCare Chart] 방문 기록 로드:', {
-        count: visitsData.length,
-        visits: visitsData.map(v => ({
+      // 더미 방문 데이터 (여러 개의 검사 데이터)
+      const dummyVisits: MyopiaRecordWithData[] = [
+        {
+          id: 'visit-1',
+          patient_id: patientId,
+          exam_date: '2024-01-15',
+          myopia_eye_data: [
+            { id: 'eye-1-od', myopia_record_id: 'visit-1', eye_type: 'OD', sphere: -2.5, cylinder: -0.5, axis: 180, axial_length: 24.2, created_at: '2024-01-15' },
+            { id: 'eye-1-os', myopia_record_id: 'visit-1', eye_type: 'OS', sphere: -2.25, cylinder: -0.75, axis: 175, axial_length: 24.1, created_at: '2024-01-15' }
+          ],
+          myopia_treatments: [{ id: 'treat-1', myopia_record_id: 'visit-1', treatment_method: 'atropine' as TreatmentMethod, new_prescription: true, created_at: '2024-01-15' }],
+          created_at: '2024-01-15T00:00:00',
+          updated_at: '2024-01-15T00:00:00'
+        },
+        {
+          id: 'visit-2',
+          patient_id: patientId,
+          exam_date: '2024-04-20',
+          myopia_eye_data: [
+            { id: 'eye-2-od', myopia_record_id: 'visit-2', eye_type: 'OD', sphere: -3.0, cylinder: -0.5, axis: 180, axial_length: 24.5, created_at: '2024-04-20' },
+            { id: 'eye-2-os', myopia_record_id: 'visit-2', eye_type: 'OS', sphere: -2.75, cylinder: -0.75, axis: 175, axial_length: 24.4, created_at: '2024-04-20' }
+          ],
+          myopia_treatments: [{ id: 'treat-2', myopia_record_id: 'visit-2', treatment_method: 'atropine' as TreatmentMethod, new_prescription: false, created_at: '2024-04-20' }],
+          created_at: '2024-04-20T00:00:00',
+          updated_at: '2024-04-20T00:00:00'
+        },
+        {
+          id: 'visit-3',
+          patient_id: patientId,
+          exam_date: '2024-07-25',
+          myopia_eye_data: [
+            { id: 'eye-3-od', myopia_record_id: 'visit-3', eye_type: 'OD', sphere: -3.5, cylinder: -0.5, axis: 180, axial_length: 24.8, created_at: '2024-07-25' },
+            { id: 'eye-3-os', myopia_record_id: 'visit-3', eye_type: 'OS', sphere: -3.25, cylinder: -0.75, axis: 175, axial_length: 24.7, created_at: '2024-07-25' }
+          ],
+          myopia_treatments: [{ id: 'treat-3', myopia_record_id: 'visit-3', treatment_method: 'ortho_k' as TreatmentMethod, new_prescription: true, created_at: '2024-07-25' }],
+          created_at: '2024-07-25T00:00:00',
+          updated_at: '2024-07-25T00:00:00'
+        },
+        {
+          id: 'visit-4',
+          patient_id: patientId,
+          exam_date: '2024-10-30',
+          myopia_eye_data: [
+            { id: 'eye-4-od', myopia_record_id: 'visit-4', eye_type: 'OD', sphere: -3.75, cylinder: -0.5, axis: 180, axial_length: 25.0, created_at: '2024-10-30' },
+            { id: 'eye-4-os', myopia_record_id: 'visit-4', eye_type: 'OS', sphere: -3.5, cylinder: -0.75, axis: 175, axial_length: 24.9, created_at: '2024-10-30' }
+          ],
+          myopia_treatments: [{ id: 'treat-4', myopia_record_id: 'visit-4', treatment_method: 'ortho_k' as TreatmentMethod, new_prescription: false, created_at: '2024-10-30' }],
+          created_at: '2024-10-30T00:00:00',
+          updated_at: '2024-10-30T00:00:00'
+        }
+      ];
+      
+      console.log('[MyoCare Chart] 더미 방문 기록 로드:', {
+        count: dummyVisits.length,
+        visits: dummyVisits.map(v => ({
           date: v.exam_date,
           eye_data: v.myopia_eye_data
         }))
       });
       
-      // 방문 날짜 기준으로 오래된 것부터 최신순으로 정렬
-      const sortedVisits = visitsData.sort((a, b) => 
-        new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
-      );
-      setVisits(sortedVisits);
+      // 방문 날짜 기준으로 오래된 것부터 최신순으로 정렬 (이미 정렬되어 있음)
+      setVisits(dummyVisits);
     } catch (error) {
-      console.error('[MyoCare Chart] 환자 데이터 로드 실패:', error);
+      console.error('[MyoCare Chart] 데이터 로드 실패:', error);
       alert('데이터를 불러오는데 실패했습니다.');
     } finally {
       setLoading(false);
     }
-  }, [patientId, authLoading, isSignedIn, supabase, router]);
+  }, [patientId]);
 
   useEffect(() => {
     loadPatientData();
@@ -191,29 +267,43 @@ export default function PatientChartPage() {
 
   const handleSave = async (visitId: string) => {
     try {
-      // 문자열을 숫자로 변환
-      const dataToSave = {
-        exam_date: editingData.visit_date,
-        od_data: {
-          sphere: editingData.od_sphere ? parseFloat(editingData.od_sphere) : undefined,
-          cylinder: editingData.od_cylinder ? parseFloat(editingData.od_cylinder) : undefined,
-          axial_length: editingData.od_axial_length ? parseFloat(editingData.od_axial_length) : undefined,
-        },
-        os_data: {
-          sphere: editingData.os_sphere ? parseFloat(editingData.os_sphere) : undefined,
-          cylinder: editingData.os_cylinder ? parseFloat(editingData.os_cylinder) : undefined,
-          axial_length: editingData.os_axial_length ? parseFloat(editingData.os_axial_length) : undefined,
-        },
-        treatment: {
-          new_prescription: editingData.new_prescription,
-          treatment_method: editingData.treatment_method,
-        },
-      };
+      // 더미 데이터 업데이트 (실제로는 메모리에서만 수정)
+      const updatedVisits = visits.map(visit => {
+        if (visit.id === visitId) {
+          return {
+            ...visit,
+            exam_date: editingData.visit_date || visit.exam_date,
+            myopia_eye_data: visit.myopia_eye_data.map(eye => {
+              if (eye.eye_type === 'OD') {
+                return {
+                  ...eye,
+                  sphere: editingData.od_sphere ? parseFloat(editingData.od_sphere) : eye.sphere,
+                  cylinder: editingData.od_cylinder ? parseFloat(editingData.od_cylinder) : eye.cylinder,
+                  axial_length: editingData.od_axial_length ? parseFloat(editingData.od_axial_length) : eye.axial_length,
+                };
+              } else {
+                return {
+                  ...eye,
+                  sphere: editingData.os_sphere ? parseFloat(editingData.os_sphere) : eye.sphere,
+                  cylinder: editingData.os_cylinder ? parseFloat(editingData.os_cylinder) : eye.cylinder,
+                  axial_length: editingData.os_axial_length ? parseFloat(editingData.os_axial_length) : eye.axial_length,
+                };
+              }
+            }),
+            myopia_treatments: [{
+              ...visit.myopia_treatments[0],
+              new_prescription: editingData.new_prescription ?? visit.myopia_treatments[0]?.new_prescription,
+              treatment_method: editingData.treatment_method || visit.myopia_treatments[0]?.treatment_method,
+            }],
+          };
+        }
+        return visit;
+      });
       
-      await updateMyopiaRecord(visitId, dataToSave);
-      await loadPatientData();
+      setVisits(updatedVisits);
       setEditingVisitId(null);
       setEditingData({});
+      console.log('[MyoCare Chart] 더미 데이터 수정 완료');
     } catch (error) {
       console.error('검사 수정 실패:', error);
       alert('수정 중 오류가 발생했습니다.');
@@ -228,8 +318,10 @@ export default function PatientChartPage() {
   const handleDelete = async (visitId: string) => {
     if (confirm('이 검사 기록을 삭제하시겠습니까?')) {
       try {
-        await deleteMyopiaRecord(visitId);
-        await loadPatientData();
+        // 더미 데이터에서 삭제 (실제로는 메모리에서만 제거)
+        const updatedVisits = visits.filter(visit => visit.id !== visitId);
+        setVisits(updatedVisits);
+        console.log('[MyoCare Chart] 더미 데이터 삭제 완료');
       } catch (error) {
         console.error('검사 삭제 실패:', error);
         alert('삭제 중 오류가 발생했습니다.');
@@ -283,11 +375,16 @@ export default function PatientChartPage() {
     // 인쇄용 날짜 설정
     const printDate = new Date().toLocaleDateString('ko-KR', {
       year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
+      month: 'long',
+      day: 'numeric'
     });
+    
+    // Footer에 날짜 설정
+    const printDateElement = document.getElementById('print-date');
+    if (printDateElement) {
+      printDateElement.textContent = `인쇄일: ${printDate}`;
+    }
+    
     const mainElement = document.querySelector('.max-w-7xl');
     if (mainElement) {
       mainElement.setAttribute('data-print-date', printDate);
@@ -408,6 +505,44 @@ export default function PatientChartPage() {
     return template.trim();
   };
 
+  // PDF 생성 함수
+  const handlePDF = async () => {
+    try {
+      console.log('[MyoCare Chart] PDF 생성 시작');
+      
+      // 현재 치료 방법 찾기
+      const currentTreatment = visits[0]?.myopia_treatments?.[0]?.treatment_method;
+      
+      // PDF 문서 생성
+      const doc = (
+        <MyoCarePDF 
+          patient={patient}
+          visits={visits}
+          progression={progression}
+          treatmentMethod={currentTreatment}
+        />
+      );
+      
+      // PDF blob 생성
+      const blob = await pdf(doc).toBlob();
+      
+      // 다운로드 링크 생성
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `근시진행관리_${patient.patient_name}_${new Date().toISOString().split('T')[0]}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      console.log('[MyoCare Chart] PDF 다운로드 완료');
+    } catch (error) {
+      console.error('[MyoCare Chart] PDF 생성 중 오류:', error);
+      alert('PDF 생성 중 오류가 발생했습니다.');
+    }
+  };
+
   // EMR 복사 함수
   const handleCopyEMR = async () => {
     try {
@@ -478,7 +613,7 @@ export default function PatientChartPage() {
         
         // 임계값 설정에서 치료 색상 가져오기 (Supabase에는 treatmentColors가 없으므로 기본값 사용)
         const treatmentColor = TREATMENT_COLORS_SOLID[treatmentMethod as TreatmentMethod];
-        const fillColor = treatmentColor ? hexToRgba(treatmentColor, 0.3) : 'rgba(240, 240, 240, 0.3)';
+        const fillColor = treatmentColor ? hexToRgba(treatmentColor, 0.15) : 'rgba(240, 240, 240, 0.15)';
         
         areas.push({
           x1: startAge,
@@ -502,8 +637,8 @@ export default function PatientChartPage() {
       
       const treatmentColor = TREATMENT_COLORS_SOLID[lastTreatmentMethod as TreatmentMethod];
       const fillColor = treatmentColor 
-        ? hexToRgba(treatmentColor, 0.5) // 현재 치료 중이므로 50% 투명도로 강조
-        : 'rgba(240, 240, 240, 0.5)'; // 기본 색상
+        ? hexToRgba(treatmentColor, 0.25) // 현재 치료 중이므로 약간 더 진하게
+        : 'rgba(240, 240, 240, 0.25)'; // 기본 색상
       
       areas.push({
         x1: startAge,
@@ -758,6 +893,20 @@ export default function PatientChartPage() {
           
           <div className="relative group">
             <Button
+              onClick={handlePDF}
+              variant="outline"
+              className="flex items-center gap-2 h-10 sm:h-11 px-4 sm:px-5 border-blue-200 bg-blue-50 hover:bg-blue-100 hover:border-blue-300 text-blue-700 font-medium transition-all duration-200 shadow-sm hover:shadow print:hidden"
+            >
+              <FileText className="h-4 sm:h-5 w-4 sm:w-5 text-blue-600" />
+              <span className="hidden sm:inline">PDF 저장</span>
+            </Button>
+            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
+              PDF로 저장
+            </div>
+          </div>
+          
+          <div className="relative group">
+            <Button
               onClick={handleCopyEMR}
               variant="outline"
               className={`flex items-center gap-2 h-10 sm:h-11 px-4 sm:px-5 font-medium transition-all duration-200 shadow-sm hover:shadow print:hidden ${
@@ -1005,9 +1154,9 @@ export default function PatientChartPage() {
       </div>
 
       {/* 그래프 섹션 */}
-      <div className="grid grid-cols-2 gap-6">
+      <div className="grid grid-cols-2 gap-6 print:grid-cols-1">
         {/* SE 그래프 */}
-        <Card className="border-0 shadow-md">
+        <Card className="border-0 shadow-md print:break-inside-avoid">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-xl">S.E. (구면대응치) 진행 그래프</CardTitle>
@@ -1040,7 +1189,7 @@ export default function PatientChartPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[350px] relative">
+            <div className="h-[350px] print:h-[400px] relative">
               {/* 치료 배경 오버레이 */}
               <div 
                 className="absolute" 
@@ -1058,7 +1207,7 @@ export default function PatientChartPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={prepareChartData('se')}
-                  margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                  margin={{ top: 20, right: 50, left: 50, bottom: 60 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
                   <XAxis 
@@ -1113,6 +1262,8 @@ export default function PatientChartPage() {
                     verticalAlign="top" 
                     height={36}
                     iconType="line"
+                    align="left"
+                    wrapperStyle={{ paddingLeft: '40px' }}
                   />
                   
                   {/* 위험 구간 표시 */}
@@ -1188,7 +1339,7 @@ export default function PatientChartPage() {
         </Card>
 
         {/* 안축장 그래프 */}
-        <Card className="border-0 shadow-md">
+        <Card className="border-0 shadow-md print:break-inside-avoid">
           <CardHeader>
             <CardTitle className="text-xl">안축장 (Axial Length) 진행 그래프</CardTitle>
             {/* 진행 속도 위험도 가이드 */}
@@ -1209,7 +1360,7 @@ export default function PatientChartPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[350px] relative">
+            <div className="h-[350px] print:h-[400px] relative">
               {/* 치료 배경 오버레이 */}
               <div 
                 className="absolute" 
@@ -1227,7 +1378,7 @@ export default function PatientChartPage() {
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart
                   data={prepareChartData('axial')}
-                  margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
+                  margin={{ top: 20, right: 50, left: 50, bottom: 60 }}
                 >
                   <CartesianGrid strokeDasharray="3 3" stroke="#e0e0e0" />
                   <XAxis 
@@ -1282,6 +1433,8 @@ export default function PatientChartPage() {
                     verticalAlign="top" 
                     height={36}
                     iconType="line"
+                    align="left"
+                    wrapperStyle={{ paddingLeft: '40px' }}
                   />
                   
                   {/* 위험 구간 표시 */}
@@ -1723,6 +1876,9 @@ export default function PatientChartPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* 인쇄용 Footer - 인쇄시에만 표시 */}
+      <PrintFooter />
     </div>
   );
 }

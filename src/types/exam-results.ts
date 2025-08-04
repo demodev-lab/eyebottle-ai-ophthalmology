@@ -14,6 +14,7 @@ export interface DiabeticData extends PatientInfo {
   summary: {
     stage: string
     followUp: string
+    comment?: string
   }
   vision: {
     od: { naked: string; corrected: string }
@@ -34,6 +35,7 @@ export interface HypertensionData extends PatientInfo {
     stage: string
     bloodPressureTarget: string
     followUp: string
+    comment?: string
   }
   fundus: {
     od: { stage: string; additional: string }

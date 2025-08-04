@@ -99,11 +99,11 @@ export default function SettingsPage() {
         setSelectedVariables(templateVars);
         setCustomComment(emr.custom_comment || '');
         // Generate template based on saved variables
-        const template = generateTemplate(templateVars);
+        const template = generateTemplate(templateVars, emr.custom_comment || '');
         setEMRTemplate(template);
       } else {
         // Create default EMR settings if not exists
-        const template = generateTemplate(DEFAULT_EMR_VARIABLES);
+        const template = generateTemplate(DEFAULT_EMR_VARIABLES, '');
         const newEMR = await saveEMRSettings({
           template_variables: DEFAULT_EMR_VARIABLES,
           template: template,
@@ -147,7 +147,7 @@ export default function SettingsPage() {
       });
 
       // Save EMR settings
-      const template = generateTemplate(selectedVariables);
+      const template = generateTemplate(selectedVariables, customComment);
       await saveEMRSettings({
         template_variables: selectedVariables,
         template: template,
@@ -176,7 +176,7 @@ export default function SettingsPage() {
       // Reset EMR settings
       setSelectedVariables(DEFAULT_EMR_VARIABLES);
       setCustomComment('');
-      const newTemplate = generateTemplate(DEFAULT_EMR_VARIABLES);
+      const newTemplate = generateTemplate(DEFAULT_EMR_VARIABLES, '');
       setEMRTemplate(newTemplate);
       
       // Reset treatment colors
@@ -185,7 +185,7 @@ export default function SettingsPage() {
   };
 
   // 선택된 변수들을 기반으로 템플릿 생성
-  const generateTemplate = (variables: string[]) => {
+  const generateTemplate = (variables: string[], comment?: string) => {
     let template = '';
     
     // 치료방법
@@ -228,7 +228,7 @@ export default function SettingsPage() {
     
     // 사용자 경과 문구
     if (variables.includes('[사용자 경과 문구]')) {
-      template += '\n[사용자 경과 문구]';
+      template += comment ? `\n${comment}` : '\n[사용자 경과 문구]';
     }
     
     return template.trim();
@@ -499,7 +499,7 @@ export default function SettingsPage() {
                         setSelectedVariables(updatedVariables);
                         
                         // 템플릿 자동 업데이트
-                        const newTemplate = generateTemplate(updatedVariables);
+                        const newTemplate = generateTemplate(updatedVariables, customComment);
                         setEMRTemplate(newTemplate);
                       }}
                       className="h-5 w-5 text-blue-600 rounded border-amber-300 focus:ring-2 focus:ring-blue-500"
@@ -537,7 +537,13 @@ export default function SettingsPage() {
                 <Input
                   type="text"
                   value={customComment}
-                  onChange={(e) => setCustomComment(e.target.value)}
+                  onChange={(e) => {
+                    const newComment = e.target.value;
+                    setCustomComment(newComment);
+                    // 템플릿 실시간 업데이트
+                    const newTemplate = generateTemplate(selectedVariables, newComment);
+                    setEMRTemplate(newTemplate);
+                  }}
                   placeholder="예: 4개월 뒤 경과관찰, AL, 안경시력, 교정 후 진료"
                   className="w-full border-amber-200 focus:border-blue-500 focus:ring-blue-500"
                 />

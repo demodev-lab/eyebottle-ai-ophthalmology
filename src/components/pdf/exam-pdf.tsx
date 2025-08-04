@@ -2,20 +2,8 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet, Font, Image } from '@react-pdf/renderer';
 
-// 폰트 등록 (한글 지원)
-Font.register({
-  family: 'NotoSans',
-  fonts: [
-    {
-      src: 'https://fonts.gstatic.com/s/notosans/v36/o-0IIpQlx3QUlC5A4PNjXhFVadyB1Wk.ttf',
-      fontWeight: 'normal'
-    },
-    {
-      src: 'https://fonts.gstatic.com/s/notosans/v36/o-0NIpQlx3QUlC5A4PNjThZVatyB1Wk-18jmRFQNQg.ttf', 
-      fontWeight: 'bold'
-    }
-  ]
-});
+// 한글 지원을 위한 폰트 설정을 제거하고 기본 폰트 사용
+// PDF 생성 시 폰트 오류를 방지하기 위해 시스템 기본 폰트를 사용합니다
 
 // PDF 스타일 정의
 const styles = StyleSheet.create({
@@ -23,7 +11,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     backgroundColor: '#ffffff',
     padding: 20,
-    fontFamily: 'NotoSans',
+    fontFamily: 'Helvetica',
     fontSize: 10,
     lineHeight: 1.4,
   },
@@ -125,6 +113,7 @@ const styles = StyleSheet.create({
   clinicText: {
     fontSize: 9,
     lineHeight: 1.3,
+    fontFamily: 'Helvetica',
   },
   issueDate: {
     fontSize: 9,

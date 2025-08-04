@@ -8,72 +8,215 @@ import type { Database } from '@/types/supabase';
 
 type Tables = Database['public']['Tables'];
 
+// 사용자 정보 타입 정의
+interface ClerkUserInfo {
+  clerkUserId: string;
+  email: string | null;
+  userName: string;
+}
+
 // Helper function to ensure user exists in database and get UUID
-async function ensureUserExists(clerkUserId: string, clerkUser: any): Promise<string> {
+async function ensureUserExists(userInfo: ClerkUserInfo): Promise<string> {
   const supabase = createClient();
+  const { clerkUserId, email, userName } = userInfo;
   
   console.log('[ensureUserExists] Checking for existing user with clerk_user_id:', clerkUserId);
+  console.log('[ensureUserExists] User info:', { clerkUserId, email, userName });
   
   // clerk_user_id로 user 조회
   const { data: existingUser, error: selectError } = await supabase
     .from('users')
-    .select('id')
+    .select('id, email, clerk_user_id')
     .eq('clerk_user_id', clerkUserId)
-    .single();
+    .maybeSingle();
     
-  if (existingUser && !selectError) {
-    console.log('[ensureUserExists] Found existing user with UUID:', existingUser.id);
+  if (selectError && selectError.code !== 'PGRST116') {
+    console.error('[ensureUserExists] Error selecting user:', JSON.stringify(selectError, null, 2));
+    throw selectError;
+  }
+    
+  if (existingUser) {
+    console.log('[ensureUserExists] Found existing user:', existingUser);
+    
+    // 사용자 정보 업데이트 (이메일 업데이트 시 중복 체크)
+    let updateData: any = {
+      user_name: userName,
+      updated_at: new Date().toISOString()
+    };
+    
+    // 이메일이 변경되었고 null이 아닌 경우
+    if (email && email !== existingUser.email) {
+      // 다른 사용자가 이 이메일을 사용하고 있는지 확인
+      const { data: emailCheck, error: emailCheckError } = await supabase
+        .from('users')
+        .select('id, clerk_user_id')
+        .eq('email', email)
+        .neq('id', existingUser.id)  // 자기 자신 제외
+        .maybeSingle();
+        
+      if (emailCheckError && emailCheckError.code !== 'PGRST116') {
+        console.error('[ensureUserExists] Error checking email for update:', JSON.stringify(emailCheckError, null, 2));
+      }
+      
+      if (emailCheck) {
+        console.warn('[ensureUserExists] Email already used by another user, skipping email update');
+        // 다른 사용자가 사용 중이면 이메일 업데이트 건너뛰기
+      } else {
+        // 이메일 사용 가능하면 업데이트에 포함
+        updateData.email = email;
+      }
+    }
+    
+    // 업데이트 실행
+    const { error: updateError } = await supabase
+      .from('users')
+      .update(updateData)
+      .eq('id', existingUser.id);
+      
+    if (updateError) {
+      console.error('[ensureUserExists] Error updating user:', JSON.stringify(updateError, null, 2));
+      // 업데이트 실패해도 기존 UUID 반환
+    } else {
+      console.log('[ensureUserExists] User updated successfully');
+    }
+    
     return existingUser.id;
   }
   
-  // user가 없으면 생성
-  console.log('[ensureUserExists] Creating new user record');
+  // 새 사용자 생성 시도
+  console.log('[ensureUserExists] User not found, attempting to create new user');
+  
+  // 이메일로 기존 사용자 찾기 (이메일이 있는 경우)
+  if (email) {
+    const { data: emailUser, error: emailUserError } = await supabase
+      .from('users')
+      .select('id, clerk_user_id, email')
+      .eq('email', email)
+      .maybeSingle();
+      
+    if (emailUserError && emailUserError.code !== 'PGRST116') {
+      console.error('[ensureUserExists] Error checking email user:', JSON.stringify(emailUserError, null, 2));
+    }
+    
+    if (emailUser) {
+      console.log('[ensureUserExists] Found user with same email, updating clerk_user_id');
+      
+      // 기존 사용자의 clerk_user_id 업데이트
+      const { error: updateError } = await supabase
+        .from('users')
+        .update({
+          clerk_user_id: clerkUserId,
+          user_name: userName,
+          updated_at: new Date().toISOString()
+        })
+        .eq('id', emailUser.id);
+        
+      if (updateError) {
+        console.error('[ensureUserExists] Error updating user clerk_user_id:', JSON.stringify(updateError, null, 2));
+        throw updateError;
+      }
+      
+      console.log('[ensureUserExists] Successfully updated user with new clerk_user_id');
+      return emailUser.id;
+    }
+  }
+  
+  // 새 사용자 생성을 위한 데이터 준비
+  let insertData: any = {
+    clerk_user_id: clerkUserId,
+    user_name: userName,
+    is_approved: false,
+    email: email || null
+  };
+  
+  console.log('[ensureUserExists] Attempting to insert user with data:', insertData);
+  
+  // 새 사용자 삽입
   const { data: newUser, error: insertError } = await supabase
     .from('users')
-    .insert({
-      clerk_user_id: clerkUserId,
-      email: clerkUser.primaryEmailAddress?.emailAddress || '',
-      user_name: clerkUser.fullName || clerkUser.firstName || clerkUser.username || 'User',
-      is_approved: false
-    })
+    .insert(insertData)
     .select('id')
     .single();
     
   if (insertError) {
-    console.error('[ensureUserExists] Error creating user:', insertError);
+    console.error('[ensureUserExists] Insert error details:', {
+      code: insertError.code,
+      message: insertError.message,
+      details: insertError.details,
+      hint: insertError.hint
+    });
+    
+    // clerk_user_id 중복 오류일 경우 다시 조회 시도
+    if (insertError.code === '23505' && insertError.details?.includes('clerk_user_id')) {
+      console.log('[ensureUserExists] Clerk user ID already exists, attempting to fetch again');
+      const { data: retryUser, error: retryError } = await supabase
+        .from('users')
+        .select('id')
+        .eq('clerk_user_id', clerkUserId)
+        .single();
+        
+      if (retryUser && !retryError) {
+        console.log('[ensureUserExists] Found user on retry:', retryUser.id);
+        return retryUser.id;
+      }
+    }
+    
     throw insertError;
   }
   
-  console.log('[ensureUserExists] Created new user with UUID:', newUser.id);
+  if (!newUser) {
+    throw new Error('Failed to create user: No data returned');
+  }
+  
+  console.log('[ensureUserExists] Successfully created new user with UUID:', newUser.id);
   return newUser.id;
 }
 
-// Helper function to get current user ID
-// 임시: Clerk user를 users 테이블에 등록하고 UUID 반환
+// 클라이언트에서 사용자 정보를 가져오는 함수
+// useClerkUser hook과 함께 사용하거나 직접 Clerk 정보 전달
+export async function getCurrentUserIdWithClerkInfo(clerkUser: {
+  id: string;
+  primaryEmailAddress?: { emailAddress: string } | null;
+  fullName?: string | null;
+  firstName?: string | null;
+  username?: string | null;
+} | null): Promise<string | null> {
+  if (!clerkUser || !clerkUser.id) {
+    console.log('[getCurrentUserIdWithClerkInfo] No Clerk user provided');
+    return null;
+  }
+  
+  try {
+    const userInfo: ClerkUserInfo = {
+      clerkUserId: clerkUser.id,
+      email: clerkUser.primaryEmailAddress?.emailAddress || null,
+      userName: clerkUser.fullName || clerkUser.firstName || clerkUser.username || 'User',
+    };
+    
+    const uuid = await ensureUserExists(userInfo);
+    console.log('[getCurrentUserIdWithClerkInfo] Returning UUID:', uuid);
+    return uuid;
+  } catch (error) {
+    console.error('[getCurrentUserIdWithClerkInfo] Error ensuring user exists:', JSON.stringify(error, null, 2));
+    return null;
+  }
+}
+
+// 기존 함수는 deprecated로 표시하고 호환성을 위해 유지
+/** @deprecated Use getCurrentUserIdWithClerkInfo instead */
 async function getCurrentUserId(): Promise<string | null> {
-  // Next.js 서버 환경에서는 실행하지 않음
   if (typeof window === 'undefined') {
     console.log('[getCurrentUserId] Running in server environment, returning null');
     return null;
   }
   
+  // 경고 메시지
+  console.warn('[getCurrentUserId] This function is deprecated. Please use getCurrentUserIdWithClerkInfo with useClerkUser hook.');
+  
   // Clerk의 user 정보 가져오기 - window.Clerk는 Clerk SDK가 로드되면 사용 가능
   const clerkUser = (window as any).Clerk?.user;
   
-  if (!clerkUser || !clerkUser.id) {
-    console.log('[getCurrentUserId] No Clerk user found');
-    return null;
-  }
-  
-  try {
-    // Clerk user를 DB에 등록하고 UUID 가져오기
-    const uuid = await ensureUserExists(clerkUser.id, clerkUser);
-    console.log('[getCurrentUserId] Returning UUID:', uuid);
-    return uuid;
-  } catch (error) {
-    console.error('[getCurrentUserId] Error ensuring user exists:', error);
-    return null;
-  }
+  return getCurrentUserIdWithClerkInfo(clerkUser);
 }
 
 // ============= User & Profile Functions =============

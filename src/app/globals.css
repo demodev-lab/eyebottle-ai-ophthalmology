@@ -70,14 +70,14 @@ body {
     color: black;
     background: white;
     line-height: 1.4;
-    margin: 1.5cm;  /* 브라우저 헤더/푸터 제거 후 콘텐츠 여백 */
+    margin: 0;
     padding: 0;
   }
 
-  /* 페이지 설정 - 브라우저 헤더/푸터 제거 */
+  /* 페이지 설정 - A4 용지 맞춤 */
   @page {
     size: A4;
-    margin: 0;  /* 브라우저 자동 헤더/푸터 제거 */
+    margin: 15mm 10mm;  /* 상하 15mm, 좌우 10mm 여백 */
   }
 
   /* 화면 전용 요소들 숨김 */
@@ -90,6 +90,44 @@ body {
   nav,
   .navigation {
     display: none !important;
+  }
+
+  /* MyoCare 차트 인쇄 스타일 */
+  .recharts-wrapper {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .recharts-wrapper svg {
+    max-width: 100% !important;
+  }
+
+  /* 차트 컨테이너 중앙 정렬 */
+  .recharts-responsive-container {
+    margin: 0 auto !important;
+  }
+
+  /* MyoCare 차트 페이지 인쇄 레이아웃 - 가로 2개 배치 유지 */
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+    page-break-inside: avoid !important;
+  }
+  
+  /* A4 용지에 맞춘 전체 컨테이너 */
+  .max-w-7xl {
+    max-width: 190mm !important;  /* A4 너비(210mm) - 좌우 여백(20mm) */
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+
+  .md\:grid-cols-3 {
+    grid-template-columns: 1fr !important;
+  }
+
+  /* 그래프 카드 전체 너비 사용 */
+  .col-span-1 {
+    grid-column: span 1 / span 1 !important;
   }
   
 
@@ -121,19 +159,12 @@ body {
     border-top: 1px solid #e5e5e5;
   }
 
-  /* 진행 그래프 페이지 전용 스타일 */
-  .max-w-7xl {
-    max-width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  /* 전체 레이아웃 간격 축소 */
+  /* 전체 레이아웃 간격 축소 - A4에 맞춤 */
   .space-y-6 {
     --tw-space-y-reverse: 0 !important;
   }
   .space-y-6 > :not([hidden]) ~ :not([hidden]) {
-    margin-top: 0.3rem !important;
+    margin-top: 0.5rem !important;
   }
 
   /* 패딩 최소화 */
@@ -195,14 +226,34 @@ body {
     gap: 0.3rem !important;
   }
 
-  /* 차트 크기 대폭 축소 및 높이 고정 */
+  /* MyoCare 차트 크기 조정 - A4 용지에 맞춤 */
   .h-\[350px\] {
-    height: 180px !important;
+    height: 220px !important;  /* 높이 줄임 */
   }
 
   .recharts-wrapper {
-    height: 180px !important;
-    font-size: 7pt !important;
+    height: 220px !important;
+    font-size: 8pt !important;
+    padding-right: 10px !important;
+  }
+  
+  /* 차트 컨테이너 너비 제한 */
+  .recharts-responsive-container {
+    width: 100% !important;
+    max-width: 85mm !important;  /* 각 차트 최대 너비 */
+  }
+  
+  /* MyoCare 차트 카드 페이지 나눔 방지 */
+  .print\:break-inside-avoid {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  
+  /* 그래프 카드 여백 조정 */
+  .shadow-md {
+    box-shadow: none !important;
+    border: 1px solid #e5e7eb !important;
+    margin-bottom: 1rem !important;
   }
 
   /* 차트 마진 축소 */
@@ -288,6 +339,36 @@ body {
   .recharts-legend-wrapper {
     position: relative !important;
     margin: 0 !important;
+    padding-left: 20px !important;
+    margin-left: 10px !important;
+  }
+  
+  /* 차트 레전드 아이템 위치 조정 - 우안/좌안 텍스트가 그래프 밖으로 나가지 않도록 */
+  .recharts-legend-item {
+    margin-left: 15px !important;
+  }
+  
+  /* exam-results 인쇄 스타일 */
+  .exam-results-page #diabetic-preview,
+  .exam-results-page #hypertension-preview,
+  .exam-results-page #comprehensive-preview {
+    padding: 20px !important;
+    background: white !important;
+  }
+  
+  .exam-results-page .print-hide {
+    display: none !important;
+  }
+  
+  .exam-results-page table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  
+  .exam-results-page table th,
+  .exam-results-page table td {
+    border: 1px solid #d3d3d3 !important;
+    padding: 6px !important;
   }
 
   /* 툴팁 숨김 */

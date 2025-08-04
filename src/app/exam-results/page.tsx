@@ -10,6 +10,10 @@ import { DiabeticExamForm } from '@/components/exam-results/diabetic/diabetic-ex
 import { HypertensionExamForm } from '@/components/exam-results/hypertension/hypertension-exam-form'
 import { ComprehensiveExamForm } from '@/components/exam-results/comprehensive/comprehensive-exam-form'
 import { RecentExamsListSupabase } from '@/components/exam-results/recent-exams/recent-exams-list-supabase'
+import { DiabeticPreview } from '@/components/exam-results/diabetic/diabetic-preview'
+import { HypertensionPreview } from '@/components/exam-results/hypertension/hypertension-preview'
+import { ComprehensivePreview } from '@/components/exam-results/comprehensive/comprehensive-preview'
+import { executePrint } from '@/components/print/common/print-utils'
 import { 
   getDiabeticRetinopathyInfo, 
   getDiabeticRetinopathyPlan,
@@ -20,6 +24,8 @@ import {
 } from '@/lib/exam-results-utils'
 import { saveExamResult } from '@/lib/exam-results-storage'
 import type { Tables } from '@/types/supabase'
+import { pdf } from '@react-pdf/renderer'
+import { DiabeticReportPDF, HypertensionReportPDF, ComprehensiveReportPDF } from '@/components/pdf/exam-pdf'
 
 type ExamWithPatient = Tables<'exam_common'> & {
   patients: {
@@ -229,6 +235,52 @@ export default function ExamResultsPage() {
     }))
   }, [comprehensiveData.summary.riskLevel])
 
+  // PDF 다운로드 함수
+  const handlePDF = async (type: ExamType) => {
+    try {
+      console.log('[Exam Results] PDF 생성 시작:', type);
+      
+      let doc;
+      let fileName;
+      
+      switch (type) {
+        case 'diabetic':
+          doc = <DiabeticReportPDF data={diabeticData} />;
+          fileName = `당뇨망막병증_${diabeticData.name}_${diabeticData.examDate}.pdf`;
+          break;
+        case 'hypertension':
+          doc = <HypertensionReportPDF data={hypertensionData} />;
+          fileName = `고혈압망막병증_${hypertensionData.name}_${hypertensionData.examDate}.pdf`;
+          break;
+        case 'comprehensive':
+          doc = <ComprehensiveReportPDF data={comprehensiveData} />;
+          fileName = `눈종합검진_${comprehensiveData.name}_${comprehensiveData.examDate}.pdf`;
+          break;
+        default:
+          alert('검진 종류를 선택해주세요.');
+          return;
+      }
+      
+      // PDF blob 생성
+      const blob = await pdf(doc).toBlob();
+      
+      // 다운로드 링크 생성
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = fileName;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      
+      console.log('[Exam Results] PDF 다운로드 완료');
+    } catch (error) {
+      console.error('[Exam Results] PDF 생성 중 오류:', error);
+      alert('PDF 생성 중 오류가 발생했습니다.');
+    }
+  };
+
   // 새로운 인쇄 함수 - 별도 페이지에서 인쇄
   const handlePrint = async (type: ExamType) => {
     if (!type) return;
@@ -266,9 +318,33 @@ export default function ExamResultsPage() {
       // 저장 실패해도 인쇄는 진행
     }
     
-    // 데이터를 URL 파라미터로 전달
-    const encodedData = encodeURIComponent(JSON.stringify(data));
-    window.open(`/exam-results/print/${type}?data=${encodedData}`, '_blank');
+    // 미리보기 UI만 인쇄하도록 수정
+    let previewSelector;
+    switch (type) {
+      case 'diabetic':
+        previewSelector = '#diabetic-preview';
+        break;
+      case 'hypertension':
+        previewSelector = '#hypertension-preview';
+        break;
+      case 'comprehensive':
+        previewSelector = '#comprehensive-preview';
+        break;
+      default:
+        return;
+    }
+    
+    await executePrint({
+      containerSelector: previewSelector,
+      printDateElementId: 'print-date',
+      waitForCharts: false,
+      beforePrint: () => {
+        console.log('[Exam Results] 미리보기 인쇄 준비 중...');
+      },
+      afterPrint: () => {
+        console.log('[Exam Results] 미리보기 인쇄 완료');
+      }
+    });
   };
 
   // 최근 검진 선택 시 폼 채우기
@@ -449,9 +525,10 @@ export default function ExamResultsPage() {
         <div className="lg:col-span-3">
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('diabetic')} 
+            onPDF={() => handlePDF('diabetic')}
             previewId="diabetic-preview"
           >
-            {renderDiabeticPreview()}
+            <DiabeticPreview data={diabeticData} />
           </PrintPreviewWrapper>
         </div>
       </div>
@@ -475,9 +552,10 @@ export default function ExamResultsPage() {
         <div className="lg:col-span-3">
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('hypertension')} 
+            onPDF={() => handlePDF('hypertension')}
             previewId="hypertension-preview"
           >
-            {renderHypertensionPreview()}
+            <HypertensionPreview data={hypertensionData} />
           </PrintPreviewWrapper>
         </div>
       </div>
@@ -501,751 +579,18 @@ export default function ExamResultsPage() {
         <div className="lg:col-span-3">
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('comprehensive')} 
+            onPDF={() => handlePDF('comprehensive')}
             previewId="comprehensive-preview"
             scale={0.8}
           >
-            {renderComprehensivePreview()}
+            <ComprehensivePreview data={comprehensiveData} />
           </PrintPreviewWrapper>
         </div>
       </div>
     </div>
   )
 
-  const renderDiabeticPreview = () => (
-    <div id="diabetic-preview" className="bg-white p-8 space-y-6">
-      <div className="max-w-[18cm] mx-auto bg-white">
-        {/* Header with gradient background */}
-        <header className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2 border-blue-200 p-6 rounded-t-xl mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-5xl font-bold text-gray-800 mb-1">당뇨망막병증 검진 결과</h1>
-              <p className="text-xl text-gray-600">검사일: {diabeticData.examDate}</p>
-            </div>
-            <div className="text-right">
-              {/* 불필요한 텍스트 제거 */}
-            </div>
-          </div>
-        </header>
-
-        {/* Executive Summary with visual enhancement */}
-        <section className="mb-8">
-          <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 rounded-r-lg p-6 shadow-sm">
-            <div className="flex items-start">
-              <div className="flex-shrink-0 mr-4">
-                <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-              </div>
-              <div className="flex-1">
-                <h2 className="text-3xl font-bold text-gray-800 mb-3">검진 결과 요약</h2>
-                <ul className="space-y-2 text-xl">
-                  <li className="flex items-start">
-                    <span className="bullet-point text-green-600 mr-2 mt-0.5 pl-4"></span>
-                    <span><span className="font-semibold text-gray-700">{getDiabeticRetinopathyInfo(diabeticData.fundus.od.stage, diabeticData.fundus.os.stage).message}</span></span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="bullet-point text-blue-600 mr-2 mt-0.5 pl-4"></span>
-                    <span>혈당·혈압·지질을 꾸준히 관리하시면 진행을 늦출 수 있습니다</span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="bullet-point text-orange-600 mr-2 mt-0.5 pl-4"></span>
-                    <span><strong className="text-orange-700">{getDiabeticRetinopathyInfo(diabeticData.fundus.od.stage, diabeticData.fundus.os.stage).followUp} 후</strong> 안저 검사를 통해 변화 여부를 다시 확인하세요</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Patient Info Card */}
-        <section className="mb-1">
-          <div className="bg-gray-50 rounded-lg p-2 border border-gray-200">
-            <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">환자명</span>
-                <span className="text-xl font-bold text-gray-800">{diabeticData.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">생년월일</span>
-                <span className="text-xl font-bold text-gray-800">{diabeticData.birthDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">검사일</span>
-                <span className="text-xl font-bold text-gray-800">{diabeticData.examDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">담당의</span>
-                <span className="text-xl font-bold text-gray-800">{diabeticData.doctorName}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Vision & IOP with Icons */}
-        <section className="mb-1">
-          <div className="grid grid-cols-2 gap-2">
-            {/* Vision Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-2 shadow-sm">
-              <div className="flex items-center mb-1">
-                <svg className="w-6 h-6 text-blue-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">시력 검사</h3>
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="pb-2 text-left text-xl text-gray-600">구분</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">나안</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">교정</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b">
-                    <td className="py-2 text-xl font-medium text-gray-700">우안</td>
-                    <td className="py-2 text-xl text-center">{diabeticData.vision.od.naked}</td>
-                    <td className="py-2 text-xl text-center font-bold text-blue-600">{diabeticData.vision.od.corrected}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-xl font-medium text-gray-700">좌안</td>
-                    <td className="py-2 text-xl text-center">{diabeticData.vision.os.naked}</td>
-                    <td className="py-2 text-xl text-center font-bold text-blue-600">{diabeticData.vision.os.corrected}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            
-            {/* IOP Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-green-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">안압 검사</h3>
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="pb-2 text-left text-xl text-gray-600">구분</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">측정값</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">정상범위</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b">
-                    <td className="py-2 text-xl font-medium text-gray-700">우안</td>
-                    <td className="py-2 text-xl text-center font-bold text-green-600">{diabeticData.iop.od} mmHg</td>
-                    <td className="py-2 text-xl text-center text-gray-500" rowSpan={2}>10-21 mmHg</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-xl font-medium text-gray-700">좌안</td>
-                    <td className="py-2 text-xl text-center font-bold text-green-600">{diabeticData.iop.os} mmHg</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* Fundus Exam with Stage Visualization */}
-        <section className="mb-2">
-          <div className="bg-white border border-gray-200 rounded-lg p-2 shadow-sm">
-            <div className="flex items-center mb-1">
-              <svg className="w-6 h-6 text-purple-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-              <h3 className="text-2xl font-bold text-gray-800">안저 검사 결과</h3>
-            </div>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-xl font-medium text-gray-700 mr-3">우안</span>
-                  <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xl font-semibold">
-                    {diabeticData.fundus.od.stage}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-xl font-medium text-gray-700 mr-3">좌안</span>
-                  <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xl font-semibold">
-                    {diabeticData.fundus.os.stage}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Recommendations & Plan Combined */}
-        <section className="mb-8">
-          <div className="bg-gradient-to-r from-orange-50 to-yellow-50 rounded-lg p-6 border border-orange-200">
-            <h3 className="text-3xl font-bold text-gray-800 mb-4 flex items-center">
-              <svg className="w-6 h-6 text-orange-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-              </svg>
-              권고사항 및 향후 계획
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div>
-                <h4 className="text-xl font-semibold text-gray-700 mb-2">필수 관리사항</h4>
-                <ol className="space-y-2 text-xl">
-                  <li className="flex items-start">
-                    <span className="font-bold text-orange-600 mr-2">1.</span>
-                    <span>혈당·혈압·지질을 목표 범위로 관리</span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="font-bold text-orange-600 mr-2">2.</span>
-                    <span>{getDiabeticRetinopathyInfo(diabeticData.fundus.od.stage, diabeticData.fundus.os.stage).followUp} 후 안저 검사 예약</span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="font-bold text-orange-600 mr-2">3.</span>
-                    <span>시력 저하·비문증·광시증 시 즉시 내원</span>
-                  </li>
-                </ol>
-              </div>
-              <div>
-                <h4 className="text-xl font-semibold text-gray-700 mb-2">종합 소견</h4>
-                <p className="text-xl text-gray-700 leading-relaxed" dangerouslySetInnerHTML={{__html: getDiabeticRetinopathyPlan(diabeticData.fundus.od.stage, diabeticData.fundus.os.stage).replace(/\*\*(.*?)\*\*/g, '<strong class="text-orange-700">$1</strong>')}}></p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Footer with unified logo */}
-        <footer className="mt-auto pt-6 border-t-2 border-gray-200">
-          <div className="flex justify-between items-end">
-            <div className="flex items-center space-x-3">
-              <Image src="/assets/logos/lee_eye_symbol.png" alt="이안과의원" width={48} height={48} className="object-contain" />
-              <div>
-                <div className="font-bold text-xl text-gray-800">이안과의원</div>
-                <div className="text-lg text-gray-600">부산광역시 연제구 반송로 30, 석산빌딩 5~8층</div>
-                <div className="text-lg text-gray-600">Tel. 051-866-7592~4</div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-lg text-gray-500 mb-1">발행일: {diabeticData.examDate}</div>
-              <div className="text-xl font-semibold text-gray-700">{diabeticData.doctorName}</div>
-              <div className="mt-2 pt-1 border-t border-gray-400 w-24 ml-auto"></div>
-            </div>
-          </div>
-        </footer>
-      </div>
-    </div>
-  )
-
-  const renderHypertensionPreview = () => (
-    <div id="hypertension-preview" className="bg-white p-8 space-y-6">
-      <div className="max-w-[18cm] mx-auto bg-white">
-        {/* Header with gradient background */}
-        <header className="bg-gradient-to-r from-purple-50 to-pink-50 border-b-2 border-purple-200 p-6 rounded-t-xl mb-8 pt-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-5xl font-bold text-gray-800 mb-1">고혈압망막병증 검진 결과</h1>
-              <p className="text-xl text-gray-600">검사일: {hypertensionData.examDate}</p>
-            </div>
-            <div className="text-right">
-              {/* 불필요한 텍스트 제거 */}
-            </div>
-          </div>
-        </header>
-
-        {/* Executive Summary with visual enhancement */}
-        <section className="mb-8">
-          <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 rounded-r-lg p-6 shadow-sm">
-            <div className="flex items-start">
-              <div className="flex-shrink-0 mr-4">
-                <div className="w-12 h-12 bg-green-500 rounded-full flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-              </div>
-              <div className="flex-1">
-                <h2 className="text-3xl font-bold text-gray-800 mb-3">검진 결과 요약</h2>
-                <ul className="space-y-2 text-xl">
-                  <li className="flex items-start">
-                    <span className="bullet-point text-green-600 mr-2 mt-0.5 pl-4"></span>
-                    <span><span className="font-semibold text-gray-700">{getHypertensionRetinopathyInfo(hypertensionData.fundus.od.stage, hypertensionData.fundus.os.stage).message}</span></span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="bullet-point text-blue-600 mr-2 mt-0.5 pl-4"></span>
-                    <span>혈압을 <strong className="text-blue-700">{hypertensionData.summary.bloodPressureTarget} mmHg</strong> 미만으로 유지하시면 진행을 늦출 수 있습니다</span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="bullet-point text-orange-600 mr-2 mt-0.5 pl-4"></span>
-                    <span><strong className="text-orange-700">{hypertensionData.summary.followUp} 후</strong> 안저 검사로 변화 여부를 다시 확인하세요</span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Patient Info Card */}
-        <section className="mb-8">
-          <div className="bg-gray-50 rounded-lg p-5 border border-gray-200">
-            <div className="grid grid-cols-2 gap-x-8 gap-y-3">
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">환자명</span>
-                <span className="text-xl font-bold text-gray-800">{hypertensionData.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">생년월일</span>
-                <span className="text-xl font-bold text-gray-800">{hypertensionData.birthDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">검사일</span>
-                <span className="text-xl font-bold text-gray-800">{hypertensionData.examDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">담당의</span>
-                <span className="text-xl font-bold text-gray-800">{hypertensionData.doctorName}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Fundus Result with Stage Visualization */}
-        <section className="mb-8">
-          <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-            <div className="flex items-center mb-4">
-              <svg className="w-6 h-6 text-purple-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-              </svg>
-              <h3 className="text-2xl font-bold text-gray-800">안저 검사 결과</h3>
-            </div>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-lg font-medium text-gray-700 mr-3">우안</span>
-                  <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xl font-semibold">
-                    {hypertensionData.fundus.od.stage}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-lg font-medium text-gray-700 mr-3">좌안</span>
-                  <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xl font-semibold">
-                    {hypertensionData.fundus.os.stage}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <div className="mt-4 p-3 bg-purple-50 rounded-lg">
-              <p className="text-xl text-gray-700">
-                <span className="font-medium">소견:</span> {getHypertensionFundusFindings(hypertensionData.fundus.od.stage, hypertensionData.fundus.os.stage)}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        {/* Vision & IOP with Icons */}
-        <section className="mb-8">
-          <div className="grid grid-cols-2 gap-6">
-            {/* Vision Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-blue-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">시력 검사</h3>
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="pb-2 text-left text-xl text-gray-600">구분</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">나안</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">교정</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b">
-                    <td className="py-2 text-xl font-medium text-gray-700">우안</td>
-                    <td className="py-2 text-xl text-center">{hypertensionData.vision.od.naked}</td>
-                    <td className="py-2 text-xl text-center font-bold text-blue-600">{hypertensionData.vision.od.corrected}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-xl font-medium text-gray-700">좌안</td>
-                    <td className="py-2 text-xl text-center">{hypertensionData.vision.os.naked}</td>
-                    <td className="py-2 text-xl text-center font-bold text-blue-600">{hypertensionData.vision.os.corrected}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            
-            {/* IOP Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-green-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">안압 검사</h3>
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="pb-2 text-left text-xl text-gray-600">구분</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">측정값</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">정상범위</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b">
-                    <td className="py-2 text-xl font-medium text-gray-700">우안</td>
-                    <td className="py-2 text-xl text-center font-bold text-green-600">{hypertensionData.iop.od} mmHg</td>
-                    <td className="py-2 text-xl text-center text-gray-500" rowSpan={2}>10-21 mmHg</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-xl font-medium text-gray-700">좌안</td>
-                    <td className="py-2 text-xl text-center font-bold text-green-600">{hypertensionData.iop.os} mmHg</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* Recommendations */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-2">3. 권고 사항</h2>
-          <ol className="list-decimal pl-6 space-y-1 text-xl">
-            <li>혈압을 꾸준히 관리해 <strong>{hypertensionData.summary.bloodPressureTarget}&nbsp;mmHg</strong> 미만을 유지하세요.</li>
-            <li>{hypertensionData.summary.followUp} 후 안저 검사를 예약해 변화 여부를 확인하세요.</li>
-            <li>시력 변화·점이나 번쩍임이 느껴지면 바로 내원하세요.</li>
-          </ol>
-        </section>
-
-        {/* Integrated Plan */}
-        <section className="mb-8">
-          <h2 className="text-2xl font-semibold mb-2">4. 통합 해석 &amp; 향후 계획</h2>
-          <p className="pl-4 text-xl" dangerouslySetInnerHTML={{__html: getHypertensionRetinopathyPlan(hypertensionData.fundus.od.stage, hypertensionData.fundus.os.stage)}}></p>
-        </section>
-
-        {/* Footer */}
-        <footer className="mt-auto pt-6 border-t-2 border-gray-200">
-          <div className="flex justify-between items-end">
-            <div className="flex items-center space-x-3">
-              <Image src="/assets/logos/lee_eye_symbol.png" alt="이안과의원" width={48} height={48} className="object-contain" />
-              <div>
-                <div className="font-bold text-xl text-gray-800">이안과의원</div>
-                <div className="text-lg text-gray-600">부산광역시 연제구 반송로 30, 석산빌딩 5~8층</div>
-                <div className="text-lg text-gray-600">Tel. 051-866-7592~4</div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-base text-gray-500 mb-1">발행일: {hypertensionData.examDate}</div>
-              <div className="text-lg font-semibold text-gray-700">{hypertensionData.doctorName}</div>
-              <div className="mt-2 pt-1 border-t border-gray-400 w-24 ml-auto"></div>
-            </div>
-          </div>
-        </footer>
-      </div>
-    </div>
-  )
-
-  const renderComprehensivePreview = () => (
-    <div id="comprehensive-preview" className="bg-white p-8 space-y-6">
-      <div className="max-w-[18cm] mx-auto bg-white">
-        <header className="bg-gradient-to-r from-teal-50 to-cyan-50 border-b-2 border-teal-200 p-6 rounded-t-xl mb-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-5xl font-bold text-gray-800 mb-1">눈 종합검사 결과</h1>
-              <p className="text-xl text-gray-600">검사일: {comprehensiveData.examDate}</p>
-            </div>
-            <div className="text-right">
-              {/* 불필요한 텍스트 제거 */}
-            </div>
-          </div>
-        </header>
-
-        {/* Executive Summary with visual enhancement */}
-        <section className="mb-8">
-          <div className="bg-gradient-to-r from-teal-50 to-cyan-50 border-l-4 border-teal-500 rounded-r-lg p-6 shadow-sm">
-            <div className="flex items-start">
-              <div className="flex-shrink-0 mr-4">
-                <div className="w-12 h-12 bg-teal-500 rounded-full flex items-center justify-center">
-                  <svg className="w-6 h-6 text-white exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                  </svg>
-                </div>
-              </div>
-              <div className="flex-1">
-                <h2 className="text-3xl font-bold text-gray-800 mb-3">검진 결과 요약</h2>
-                <ul className="space-y-2 text-xl">
-                  <li className="flex items-start">
-                    <span className="bullet-point text-teal-600 mr-2 mt-0.5 pl-4"></span>
-                    <span><span className="font-semibold text-gray-700">{comprehensiveData.summary.riskLevel} - {getComprehensiveRiskInfo(comprehensiveData.summary.riskLevel).summary.split(' — ')[1]}</span></span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="bullet-point text-blue-600 mr-2 mt-0.5 pl-4"></span>
-                    <span>주요 이상: {comprehensiveData.summary.mainFindings}</span>
-                  </li>
-                  <li className="flex items-start">
-                    <span className="bullet-point text-orange-600 mr-2 mt-0.5 pl-4"></span>
-                    <span>종합 소견: <strong className="text-orange-700">{comprehensiveData.summary.comprehensiveFinding}</strong></span>
-                  </li>
-                </ul>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Patient Info Card */}
-        <section className="mb-8">
-          <div className="bg-gray-50 rounded-lg p-5 border border-gray-200">
-            <div className="grid grid-cols-2 gap-x-8 gap-y-3">
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">환자명</span>
-                <span className="text-xl font-bold text-gray-800">{comprehensiveData.name}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">생년월일</span>
-                <span className="text-xl font-bold text-gray-800">{comprehensiveData.birthDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">검사일</span>
-                <span className="text-xl font-bold text-gray-800">{comprehensiveData.examDate}</span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-xl text-gray-600 font-medium">담당의</span>
-                <span className="text-xl font-bold text-gray-800">{comprehensiveData.doctorName}</span>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Vision & IOP with Icons */}
-        <section className="mb-8">
-          <div className="grid grid-cols-2 gap-6">
-            {/* Vision Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-blue-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">시력 검사</h3>
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="pb-2 text-left text-xl text-gray-600">구분</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">나안</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">교정</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b">
-                    <td className="py-2 text-xl font-medium text-gray-700">우안</td>
-                    <td className="py-2 text-xl text-center">{comprehensiveData.vision.od.naked}</td>
-                    <td className="py-2 text-xl text-center font-bold text-blue-600">{comprehensiveData.vision.od.corrected}</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-xl font-medium text-gray-700">좌안</td>
-                    <td className="py-2 text-xl text-center">{comprehensiveData.vision.os.naked}</td>
-                    <td className="py-2 text-xl text-center font-bold text-blue-600">{comprehensiveData.vision.os.corrected}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-            
-            {/* IOP Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-green-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">안압 검사</h3>
-              </div>
-              <table className="w-full">
-                <thead>
-                  <tr className="border-b">
-                    <th className="pb-2 text-left text-xl text-gray-600">구분</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">측정값</th>
-                    <th className="pb-2 text-center text-xl text-gray-600">정상범위</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr className="border-b">
-                    <td className="py-2 text-xl font-medium text-gray-700">우안</td>
-                    <td className="py-2 text-xl text-center font-bold text-green-600">{comprehensiveData.iop.od} mmHg</td>
-                    <td className="py-2 text-xl text-center text-gray-500" rowSpan={2}>10-21 mmHg</td>
-                  </tr>
-                  <tr>
-                    <td className="py-2 text-xl font-medium text-gray-700">좌안</td>
-                    <td className="py-2 text-xl text-center font-bold text-green-600">{comprehensiveData.iop.os} mmHg</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
-        {/* Basic & Detailed Exams with Cards */}
-        <section className="mb-8">
-          <div className="grid grid-cols-2 gap-6">
-            {/* Basic Exam Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-indigo-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">기본 검사</h3>
-              </div>
-              <div className="space-y-3">
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-xl font-medium text-gray-700">굴절검사</span>
-                  <span className="text-xl text-gray-600">{comprehensiveData.basicExam.refraction}</span>
-                </div>
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-xl font-medium text-gray-700">외안부</span>
-                  <span className="text-xl text-gray-600">{comprehensiveData.basicExam.externalEye}</span>
-                </div>
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-xl font-medium text-gray-700">수정체</span>
-                  <span className="text-xl text-gray-600">{comprehensiveData.basicExam.lens}</span>
-                </div>
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-xl font-medium text-gray-700">안저</span>
-                  <span className="text-xl text-gray-600">{comprehensiveData.basicExam.fundus}</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Detailed Exam Card */}
-            <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
-              <div className="flex items-center mb-4">
-                <svg className="w-6 h-6 text-purple-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                </svg>
-                <h3 className="text-2xl font-bold text-gray-800">정밀 검사</h3>
-              </div>
-              <div className="space-y-3">
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-xl font-medium text-gray-700">각막지형도</span>
-                  <span className="text-xl text-gray-600">{comprehensiveData.detailedExam.topography}</span>
-                </div>
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-xl font-medium text-gray-700">망막단층촬영</span>
-                  <span className="text-xl text-gray-600">{comprehensiveData.detailedExam.oct}</span>
-                </div>
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-xl font-medium text-gray-700">시야검사</span>
-                  <span className="text-xl text-gray-600">{comprehensiveData.detailedExam.visualField}</span>
-                </div>
-                <div className="flex justify-between p-2 bg-gray-50 rounded">
-                  <span className="text-xl font-medium text-gray-700">초음파</span>
-                  <span className="text-xl text-gray-600">{comprehensiveData.detailedExam.sono}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Recommendations & Plan Combined */}
-        <section className="mb-8">
-          <div className="bg-gradient-to-r from-cyan-50 to-teal-50 rounded-lg p-6 border border-cyan-200">
-            <h3 className="text-3xl font-bold text-gray-800 mb-4 flex items-center">
-              <svg className="w-6 h-6 text-cyan-600 mr-2 exam-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
-              </svg>
-              권고사항 및 향후 계획
-            </h3>
-            <div className="bg-white/50 rounded-lg p-5">
-              <h4 className="text-lg font-semibold text-gray-700 mb-3">위험도 평가: <span className="text-cyan-700">{comprehensiveData.summary.riskLevel}</span></h4>
-              <ol className="space-y-2 text-lg">
-                {comprehensiveData.summary.riskLevel === '정상' && (
-                  <>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">1.</span>
-                      <span>정기적인 눈 건강 검진을 유지하세요</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">2.</span>
-                      <span>{comprehensiveData.summary.followUp} 후 간단한 시력·안압·안저 검사 권장</span>
-                    </li>
-                  </>
-                )}
-                {comprehensiveData.summary.riskLevel === '경미한' && (
-                  <>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">1.</span>
-                      <span>경미한 이상에 대한 주기적인 모니터링이 필요합니다</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">2.</span>
-                      <span>{comprehensiveData.summary.followUp} 후 정밀 검사 권장</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">3.</span>
-                      <span>증상 변화 시 즉시 내원하세요</span>
-                    </li>
-                  </>
-                )}
-                {comprehensiveData.summary.riskLevel === '중등도' && (
-                  <>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">1.</span>
-                      <span>적극적인 치료 계획 수립이 필요합니다</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">2.</span>
-                      <span>{comprehensiveData.summary.followUp} 후 반드시 재검하세요</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">3.</span>
-                      <span>전문의와 상의하여 치료 방향을 결정하세요</span>
-                    </li>
-                  </>
-                )}
-                {comprehensiveData.summary.riskLevel === '심각한' && (
-                  <>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">1.</span>
-                      <span>즉각적인 치료가 필요한 상태입니다</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">2.</span>
-                      <span>{comprehensiveData.summary.followUp}</span>
-                    </li>
-                    <li className="flex items-start">
-                      <span className="font-bold text-cyan-600 mr-2">3.</span>
-                      <span>가능한 빠른 시일 내에 정밀 검사 및 치료를 시작하세요</span>
-                    </li>
-                  </>
-                )}
-              </ol>
-            </div>
-          </div>
-        </section>
-
-        {/* Footer with unified logo */}
-        <footer className="mt-auto pt-6 border-t-2 border-gray-200">
-          <div className="flex justify-between items-end">
-            <div className="flex items-center space-x-3">
-              <Image src="/assets/logos/lee_eye_symbol.png" alt="이안과의원" width={48} height={48} className="object-contain" />
-              <div>
-                <div className="font-bold text-xl text-gray-800">이안과의원</div>
-                <div className="text-lg text-gray-600">부산광역시 연제구 반송로 30, 석산빌딩 5~8층</div>
-                <div className="text-lg text-gray-600">Tel. 051-866-7592~4</div>
-              </div>
-            </div>
-            <div className="text-right">
-              <div className="text-xl text-gray-500 mb-1">발행일: {comprehensiveData.examDate}</div>
-              <div className="text-2xl font-semibold text-gray-700">{comprehensiveData.doctorName}</div>
-              <div className="mt-2 pt-1 border-t border-gray-400 w-24 ml-auto"></div>
-            </div>
-          </div>
-        </footer>
-      </div>
-    </div>
-  )
+  // Preview 컴포넌트들은 별도 파일로 분리됨
 
 
   return (

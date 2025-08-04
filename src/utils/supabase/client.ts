@@ -1,6 +1,11 @@
 import { createBrowserClient } from '@supabase/ssr';
 import type { Database } from '@/types/supabase';
 
+// Clerk session 타입 정의
+interface ClerkSession {
+  getToken: (options?: { template?: string }) => Promise<string | null>;
+}
+
 export function createClient() {
   console.log('[Supabase Client] Creating browser client with Third Party Auth');
   
@@ -10,34 +15,44 @@ export function createClient() {
     {
       global: {
         fetch: async (url, options = {}) => {
-          // Clerk에서 JWT 토큰 가져오기 (브라우저 환경)
-          if (typeof window !== 'undefined' && window.Clerk) {
-            try {
-              // Clerk의 getToken을 직접 호출
-              const token = await window.Clerk.session?.getToken();
-              if (token) {
-                console.log('[Supabase Client] Using Clerk JWT token for authentication');
-                
-                // Headers 객체를 더 안전하게 생성
-                let headers: Headers;
-                if (options.headers instanceof Headers) {
-                  // 이미 Headers 객체인 경우 복사
-                  headers = new Headers(options.headers);
-                } else if (options.headers && typeof options.headers === 'object') {
-                  // 일반 객체인 경우
-                  headers = new Headers(options.headers as HeadersInit);
-                } else {
-                  // headers가 없는 경우
-                  headers = new Headers();
-                }
-                
-                headers.set('Authorization', `Bearer ${token}`);
-                return fetch(url, { ...options, headers });
+          try {
+            // Clerk session 확인
+            let token: string | null = null;
+            
+            if (typeof window !== 'undefined' && window.Clerk) {
+              // window.Clerk가 있는 경우
+              const session = window.Clerk.session as ClerkSession | null;
+              if (session && typeof session.getToken === 'function') {
+                token = await session.getToken();
               }
-            } catch (error) {
-              console.error('[Supabase Client] Error getting Clerk token:', error);
+            } else if (typeof window !== 'undefined') {
+              // @clerk/clerk-react의 전역 객체 확인
+              const clerk = (window as any).__clerk;
+              if (clerk?.session && typeof clerk.session.getToken === 'function') {
+                token = await clerk.session.getToken();
+              }
             }
+            
+            if (token) {
+              console.log('[Supabase Client] Using Clerk JWT token for authentication');
+              
+              // Headers 객체를 더 안전하게 생성
+              let headers: Headers;
+              if (options.headers instanceof Headers) {
+                headers = new Headers(options.headers);
+              } else if (options.headers && typeof options.headers === 'object') {
+                headers = new Headers(options.headers as HeadersInit);
+              } else {
+                headers = new Headers();
+              }
+              
+              headers.set('Authorization', `Bearer ${token}`);
+              return fetch(url, { ...options, headers });
+            }
+          } catch (error) {
+            console.error('[Supabase Client] Error getting Clerk token:', error);
           }
+          
           // 토큰이 없으면 일반 fetch 사용
           return fetch(url, options);
         },
