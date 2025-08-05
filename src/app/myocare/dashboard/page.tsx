@@ -6,7 +6,6 @@ import {
   getPatients, 
   getVisits, 
   getCurrentUser, 
-  createDemoUser,
   getUserSettings 
 } from '@/lib/storage';
 import { 
@@ -66,6 +65,7 @@ export default function DashboardPage() {
     treatmentDistribution: {} as Record<TreatmentMethod, number>,
   });
   const [loading, setLoading] = useState(true);
+  const [noUser, setNoUser] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
@@ -73,14 +73,17 @@ export default function DashboardPage() {
 
   const loadDashboardData = async () => {
     try {
-      // 현재 사용자 확인, 없으면 데모 사용자 생성
-      let currentUser = getCurrentUser();
+      // 현재 사용자 확인
+      let currentUser = await getCurrentUser();
       if (!currentUser) {
-        currentUser = createDemoUser();
+        console.log('사용자 정보가 없습니다. Clerk를 통해 로그인해주세요.');
+        setNoUser(true);
+        setLoading(false);
+        return;
       }
 
-      const patients = getPatients();
-      const settings = getUserSettings();
+      const patients = await getPatients();
+      const settings = await getUserSettings();
       
       // 통계 계산
       let highRisk = 0;
@@ -89,9 +92,9 @@ export default function DashboardPage() {
       let recent = 0;
       const treatmentCount: Partial<Record<TreatmentMethod, number>> = {};
 
-      patients.forEach((patient) => {
+      for (const patient of patients) {
         // 최근 방문 기록으로 위험도 계산
-        const visits = getVisits(patient.id);
+        const visits = await getVisits(patient.id);
         if (visits.length >= 2) {
           // 최근 2개 방문만 사용하여 진행률 계산 (오래된 순으로)
           const recentVisits = visits.slice(0, 2).reverse();
@@ -123,7 +126,7 @@ export default function DashboardPage() {
         if (isRecentPatient(patient.created_at)) {
           recent++;
         }
-      });
+      }
 
       setStats({
         totalPatients: patients.length,
@@ -143,7 +146,28 @@ export default function DashboardPage() {
   if (loading) {
     return (
       <div className="flex items-center justify-center h-96">
-        <div className="text-gray-500">로딩 중...</div>
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <div className="text-gray-500">데이터를 불러오고 있습니다...</div>
+        </div>
+      </div>
+    );
+  }
+
+  if (noUser) {
+    return (
+      <div className="flex items-center justify-center h-96">
+        <Card className="max-w-md">
+          <CardContent className="pt-6">
+            <div className="text-center space-y-4">
+              <AlertTriangle className="h-12 w-12 text-amber-500 mx-auto" />
+              <h3 className="text-lg font-semibold">로그인이 필요합니다</h3>
+              <p className="text-gray-600">
+                MyoCare Dashboard를 사용하려면 먼저 로그인해주세요.
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     );
   }

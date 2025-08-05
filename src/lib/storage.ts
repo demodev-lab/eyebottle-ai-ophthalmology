@@ -1,265 +1,148 @@
-// LocalStorage 유틸리티 함수
-// 향후 Supabase로 마이그레이션을 위해 추상화된 인터페이스 제공
+// Supabase 서비스 레이어
+// LocalStorage 대신 Supabase 데이터베이스 사용
 
-import { v4 as uuidv4 } from 'uuid';
 import {
   User,
   Patient,
   MyoCareVisit,
   UserSettings,
   STORAGE_KEYS,
-  DEFAULT_SETTINGS,
 } from '@/types/database';
-import { getFromStorage, setToStorage } from './storage-helpers';
-import { calculateSE } from './calculations';
-import { getISODateString } from './date-utils';
+
+// Supabase 서비스 레이어 import
+import * as usersService from './supabase/users';
+import * as patientsService from './supabase/patients';
+import * as myopiaService from './supabase/myopia';
+import * as settingsService from './supabase/settings';
 
 // 현재 사용자 관리
-export const getCurrentUser = (): User | null => {
-  const userId = localStorage.getItem(STORAGE_KEYS.CURRENT_USER);
-  if (!userId) return null;
-  
-  const users = getUsers();
-  return users.find(u => u.id === userId) || null;
+export const getCurrentUser = async (): Promise<User | null> => {
+  return await usersService.getCurrentUser();
 };
 
-export const setCurrentUser = (userId: string) => {
-  localStorage.setItem(STORAGE_KEYS.CURRENT_USER, userId);
+export const setCurrentUser = async (_userId: string) => {
+  // Clerk가 사용자 관리를 처리하므로 이 함수는 더 이상 필요하지 않음
+  console.log('[Storage] setCurrentUser is deprecated, user managed by Clerk');
 };
 
 // 사용자 CRUD
-export const getUsers = (): User[] => {
-  return getFromStorage(STORAGE_KEYS.USERS, []);
+export const getUsers = async (): Promise<User[]> => {
+  const currentUser = await usersService.getCurrentUser();
+  return currentUser ? [currentUser] : [];
 };
 
-export const createUser = (userData: Omit<User, 'id' | 'created_at' | 'updated_at'>): User => {
-  const users = getUsers();
-  const newUser: User = {
-    ...userData,
-    id: uuidv4(),
-    created_at: getISODateString(),
-    updated_at: getISODateString(),
-  };
+export const createUser = async (_userData: Omit<User, 'id' | 'created_at' | 'updated_at'>): Promise<User> => {
+  // Clerk가 사용자 생성을 처리하므로 이 함수는 더 이상 사용되지 않음
+  const currentUser = await usersService.getCurrentUser();
+  if (currentUser) return currentUser;
   
-  users.push(newUser);
-  setToStorage(STORAGE_KEYS.USERS, users);
-  return newUser;
+  throw new Error('사용자 생성은 Clerk를 통해서만 가능합니다.');
 };
 
 // 환자 CRUD
-export const getPatients = (userId?: string): Patient[] => {
-  const patients = getFromStorage<Patient[]>(STORAGE_KEYS.PATIENTS, []);
-  
-  // 현재 사용자의 환자만 필터링
-  const currentUserId = userId || getCurrentUser()?.id;
-  if (!currentUserId) return [];
-  
-  return patients.filter(p => p.user_id === currentUserId);
+export const getPatients = async (userId?: string): Promise<Patient[]> => {
+  return await patientsService.getPatients(userId);
 };
 
-export const getPatientById = (patientId: string): Patient | null => {
-  const patients = getPatients();
-  return patients.find(p => p.id === patientId) || null;
+export const getPatientById = async (patientId: string): Promise<Patient | null> => {
+  try {
+    const patients = await getPatients();
+    return patients.find(p => p.id === patientId) || null;
+  } catch (error) {
+    console.error('[Storage] Error getting patient by ID:', error);
+    return null;
+  }
 };
 
-export const createPatient = (patientData: Omit<Patient, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Patient => {
-  const currentUser = getCurrentUser();
-  if (!currentUser) throw new Error('No current user');
-  
-  const allPatients = JSON.parse(localStorage.getItem(STORAGE_KEYS.PATIENTS) || '[]');
-  const newPatient: Patient = {
-    ...patientData,
-    id: uuidv4(),
-    user_id: currentUser.id,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
-  
-  allPatients.push(newPatient);
-  localStorage.setItem(STORAGE_KEYS.PATIENTS, JSON.stringify(allPatients));
-  return newPatient;
+export const createPatient = async (patientData: Omit<Patient, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<Patient> => {
+  try {
+    return await patientsService.createPatient(patientData);
+  } catch (error) {
+    console.error('[Storage] Error creating patient:', error);
+    throw error;
+  }
 };
 
-export const updatePatient = (patientId: string, updates: Partial<Omit<Patient, 'id' | 'user_id' | 'created_at'>>): Patient => {
-  const allPatients = JSON.parse(localStorage.getItem(STORAGE_KEYS.PATIENTS) || '[]');
-  const index = allPatients.findIndex((p: Patient) => p.id === patientId);
-  
-  if (index === -1) throw new Error('Patient not found');
-  
-  allPatients[index] = {
-    ...allPatients[index],
-    ...updates,
-    updated_at: new Date().toISOString(),
-  };
-  
-  localStorage.setItem(STORAGE_KEYS.PATIENTS, JSON.stringify(allPatients));
-  return allPatients[index];
+export const updatePatient = async (patientId: string, updates: Partial<Omit<Patient, 'id' | 'user_id' | 'created_at'>>): Promise<Patient> => {
+  try {
+    return await patientsService.updatePatient(patientId, updates);
+  } catch (error) {
+    console.error('[Storage] Error updating patient:', error);
+    throw error;
+  }
 };
 
-export const deletePatient = (patientId: string): void => {
-  const allPatients = JSON.parse(localStorage.getItem(STORAGE_KEYS.PATIENTS) || '[]');
-  const filtered = allPatients.filter((p: Patient) => p.id !== patientId);
-  localStorage.setItem(STORAGE_KEYS.PATIENTS, JSON.stringify(filtered));
-  
-  // 해당 환자의 방문 기록도 삭제
-  const allVisits = JSON.parse(localStorage.getItem(STORAGE_KEYS.VISITS) || '[]');
-  const filteredVisits = allVisits.filter((v: MyoCareVisit) => v.patient_id !== patientId);
-  localStorage.setItem(STORAGE_KEYS.VISITS, JSON.stringify(filteredVisits));
+export const deletePatient = async (patientId: string): Promise<void> => {
+  await patientsService.deletePatient(patientId);
+  // Cascade delete는 데이터베이스에서 처리됨
 };
 
 // 검사 기록 CRUD
-export const getVisits = (patientId?: string): MyoCareVisit[] => {
-  const data = localStorage.getItem(STORAGE_KEYS.VISITS);
-  const visits: MyoCareVisit[] = data ? JSON.parse(data) : [];
-  
-  // 데이터 무결성 검증 및 SE 값 재계산
-  const validatedVisits = visits.map(visit => {
-    const needsUpdate = visit.od_se === undefined && visit.od_sphere !== undefined ||
-                       visit.os_se === undefined && visit.os_sphere !== undefined;
-    
-    if (needsUpdate) {
-      console.log('[MyoCare] SE 값 재계산 필요:', visit.id, {
-        od_sphere: visit.od_sphere,
-        od_cylinder: visit.od_cylinder,
-        os_sphere: visit.os_sphere,
-        os_cylinder: visit.os_cylinder
-      });
-      
-      return {
-        ...visit,
-        od_se: visit.od_se ?? calculateSE(visit.od_sphere, visit.od_cylinder),
-        os_se: visit.os_se ?? calculateSE(visit.os_sphere, visit.os_cylinder)
-      };
-    }
-    return visit;
-  });
-  
-  // 재계산된 데이터가 있으면 저장
-  if (validatedVisits.some((v, i) => v !== visits[i])) {
-    localStorage.setItem(STORAGE_KEYS.VISITS, JSON.stringify(validatedVisits));
+export const getVisits = async (patientId?: string): Promise<MyoCareVisit[]> => {
+  const userId = patientId ? undefined : (await getCurrentUser())?.id;
+  return await myopiaService.getVisits(userId, patientId);
+};
+
+export const getLatestVisit = async (patientId: string): Promise<MyoCareVisit | null> => {
+  try {
+    const visits = await getVisits(patientId);
+    return visits.length > 0 ? visits[0] : null;
+  } catch (error) {
+    console.error('[Storage] Error getting latest visit:', error);
+    return null;
   }
-  
-  if (patientId) {
-    return validatedVisits
-      .filter(v => v.patient_id === patientId)
-      .sort((a, b) => new Date(b.visit_date).getTime() - new Date(a.visit_date).getTime());
+};
+
+export const createVisit = async (visitData: Omit<MyoCareVisit, 'id' | 'created_by' | 'created_at' | 'updated_at' | 'od_se' | 'os_se'>): Promise<MyoCareVisit> => {
+  try {
+    return await myopiaService.createVisit(visitData);
+  } catch (error) {
+    console.error('[Storage] Error creating visit:', error);
+    throw error;
   }
-  
-  // 현재 사용자의 모든 환자의 방문 기록
-  const patientIds = getPatients().map(p => p.id);
-  return validatedVisits
-    .filter(v => patientIds.includes(v.patient_id))
-    .sort((a, b) => new Date(b.visit_date).getTime() - new Date(a.visit_date).getTime());
 };
 
-export const getLatestVisit = (patientId: string): MyoCareVisit | null => {
-  const visits = getVisits(patientId);
-  return visits.length > 0 ? visits[0] : null;
+export const updateVisit = async (visitId: string, updates: Partial<Omit<MyoCareVisit, 'id' | 'patient_id' | 'created_by' | 'created_at'>>): Promise<MyoCareVisit> => {
+  return await myopiaService.updateVisit(visitId, updates);
 };
 
-export const createVisit = (visitData: Omit<MyoCareVisit, 'id' | 'created_by' | 'created_at' | 'updated_at' | 'od_se' | 'os_se'>): MyoCareVisit => {
-  const currentUser = getCurrentUser();
-  if (!currentUser) throw new Error('No current user');
-  
-  const allVisits = JSON.parse(localStorage.getItem(STORAGE_KEYS.VISITS) || '[]');
-  const newVisit: MyoCareVisit = {
-    ...visitData,
-    id: uuidv4(),
-    od_se: calculateSE(visitData.od_sphere, visitData.od_cylinder),
-    os_se: calculateSE(visitData.os_sphere, visitData.os_cylinder),
-    created_by: currentUser.id,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
-  
-  allVisits.push(newVisit);
-  localStorage.setItem(STORAGE_KEYS.VISITS, JSON.stringify(allVisits));
-  return newVisit;
-};
-
-export const updateVisit = (visitId: string, updates: Partial<Omit<MyoCareVisit, 'id' | 'patient_id' | 'created_by' | 'created_at'>>): MyoCareVisit => {
-  const allVisits = JSON.parse(localStorage.getItem(STORAGE_KEYS.VISITS) || '[]');
-  const index = allVisits.findIndex((v: MyoCareVisit) => v.id === visitId);
-  
-  if (index === -1) throw new Error('Visit not found');
-  
-  const updatedData = {
-    ...updates,
-    od_se: updates.od_sphere !== undefined ? calculateSE(updates.od_sphere, updates.od_cylinder || allVisits[index].od_cylinder) : allVisits[index].od_se,
-    os_se: updates.os_sphere !== undefined ? calculateSE(updates.os_sphere, updates.os_cylinder || allVisits[index].os_cylinder) : allVisits[index].os_se,
-  };
-  
-  allVisits[index] = {
-    ...allVisits[index],
-    ...updatedData,
-    updated_at: new Date().toISOString(),
-  };
-  
-  localStorage.setItem(STORAGE_KEYS.VISITS, JSON.stringify(allVisits));
-  return allVisits[index];
-};
-
-export const deleteVisit = (visitId: string): void => {
-  const allVisits = JSON.parse(localStorage.getItem(STORAGE_KEYS.VISITS) || '[]');
-  const filtered = allVisits.filter((v: MyoCareVisit) => v.id !== visitId);
-  localStorage.setItem(STORAGE_KEYS.VISITS, JSON.stringify(filtered));
+export const deleteVisit = async (visitId: string): Promise<void> => {
+  await myopiaService.deleteVisit(visitId);
 };
 
 // 사용자 설정 관리
-export const getUserSettings = (userId?: string): UserSettings => {
-  const currentUserId = userId || getCurrentUser()?.id;
+export const getUserSettings = async (userId?: string): Promise<UserSettings> => {
+  const currentUserId = userId || (await getCurrentUser())?.id;
   if (!currentUserId) throw new Error('No current user');
   
-  const key = `${STORAGE_KEYS.USER_SETTINGS}_${currentUserId}`;
-  const data = localStorage.getItem(key);
-  
-  if (data) {
-    return JSON.parse(data);
-  }
-  
-  // 기본 설정 생성
-  const newSettings: UserSettings = {
-    ...DEFAULT_SETTINGS,
-    id: uuidv4(),
-    user_id: currentUserId,
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  };
-  
-  localStorage.setItem(key, JSON.stringify(newSettings));
-  return newSettings;
+  return await settingsService.getUserSettings(currentUserId);
 };
 
-export const updateUserSettings = (updates: Partial<Omit<UserSettings, 'id' | 'user_id' | 'created_at'>>): UserSettings => {
-  const currentUser = getCurrentUser();
+export const updateUserSettings = async (updates: Partial<Omit<UserSettings, 'id' | 'user_id' | 'created_at'>>): Promise<UserSettings> => {
+  const currentUser = await getCurrentUser();
   if (!currentUser) throw new Error('No current user');
   
-  const key = `${STORAGE_KEYS.USER_SETTINGS}_${currentUser.id}`;
-  const currentSettings = getUserSettings();
-  
-  const updatedSettings: UserSettings = {
+  const currentSettings = await getUserSettings();
+  const updatedSettings = {
     ...currentSettings,
-    ...updates,
-    updated_at: new Date().toISOString(),
+    ...updates
   };
   
-  localStorage.setItem(key, JSON.stringify(updatedSettings));
-  return updatedSettings;
+  return await settingsService.saveUserSettings(currentUser.id, updatedSettings);
 };
 
 // 데모 사용자 생성 (개발용)
-export const createDemoUser = (): User => {
-  const demoUser = createUser({
-    email: 'demo@myocare.com',
-    name: '데모 의사',
-  });
-  
-  setCurrentUser(demoUser.id);
-  return demoUser;
+export const createDemoUser = async (): Promise<User> => {
+  // Clerk가 사용자 관리를 처리하므로 이 함수는 더 이상 사용되지 않음
+  throw new Error('데모 사용자 생성은 Clerk를 통해서만 가능합니다.');
 };
 
 // 데이터 초기화 (개발용)
-export const clearAllData = (): void => {
+export const clearAllData = async (): Promise<void> => {
+  // Supabase 데이터는 직접 삭제하지 않음
+  console.warn('[Storage] clearAllData is deprecated for Supabase');
+  
+  // LocalStorage에서 레거시 데이터만 제거
   Object.values(STORAGE_KEYS).forEach(key => {
     localStorage.removeItem(key);
   });

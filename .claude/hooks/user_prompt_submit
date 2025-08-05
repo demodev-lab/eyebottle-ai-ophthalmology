@@ -5,4 +5,5 @@ timestamp=$(date +"%Y%m%d_%H%M%S")
 mkdir -p ./prompts
 echo $(whoami) > "./prompts/${timestamp}.md"
 echo "" >> "./prompts/${timestamp}.md"
-jq -r '.prompt' >> "./prompts/${timestamp}.md"
+# Python을 사용한 JSON 파싱
+python3 -c "import json, sys; data = json.load(sys.stdin); print(data.get('prompt', ''))" >> "./prompts/${timestamp}.md"
