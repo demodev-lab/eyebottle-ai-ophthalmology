@@ -56,7 +56,11 @@ export const getPatientById = async (patientId: string): Promise<Patient | null>
 
 export const createPatient = async (patientData: Omit<Patient, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<Patient> => {
   try {
-    return await patientsService.createPatient(patientData);
+    const patient = await patientsService.createPatient(patientData);
+    if (!patient) {
+      throw new Error('Failed to create patient');
+    }
+    return patient;
   } catch (error) {
     console.error('[Storage] Error creating patient:', error);
     throw error;

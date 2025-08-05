@@ -70,7 +70,7 @@ export default function PatientsPage() {
         currentUser = createDemoUser();
       }
 
-      const patientList = getPatients();
+      const patientList = await getPatients();
       setPatients(patientList);
       setFilteredPatients(patientList);
     } catch (error) {
@@ -88,13 +88,13 @@ export default function PatientsPage() {
     filterPatients();
   }, [searchTerm, patients, filterPatients]);
 
-  const getPatientRiskInfo = (patient: Patient) => {
-    const visits = getVisits(patient.id);
+  const getPatientRiskInfo = async (patient: Patient) => {
+    const visits = await getVisits(patient.id);
     if (visits.length < 2) {
       return { riskLevel: RiskLevel.NORMAL, lastVisit: visits[0] };
     }
 
-    const settings = getUserSettings();
+    const settings = await getUserSettings();
     // 최근 2개 방문만 사용하여 진행률 계산 (오래된 순으로)
     const recentVisits = visits.slice(0, 2).reverse();
     const progression = calculateProgressionRate(recentVisits, settings);

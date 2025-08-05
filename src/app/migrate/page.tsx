@@ -68,7 +68,7 @@ export default function MigratePage() {
     setCurrentStep('환자 정보 마이그레이션 중...');
     
     try {
-      const localPatients = getPatients();
+      const localPatients = await getPatients();
       console.log(`Found ${localPatients.length} patients in LocalStorage`);
       
       let successCount = 0;
@@ -162,7 +162,7 @@ export default function MigratePage() {
     setCurrentStep('설정 정보 마이그레이션 중...');
     
     try {
-      const localSettings = getUserSettings();
+      const localSettings = await getUserSettings();
       console.log('Found settings in LocalStorage:', localSettings);
       
       // 임계값 설정 마이그레이션

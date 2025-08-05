@@ -113,7 +113,13 @@ export default function PatientGuidesAdminPage() {
         });
       } else {
         // 파일 업로드 처리
-        const uploadedFileData = [];
+        const uploadedFileData: Array<{
+          id: string;
+          type: FileType;
+          name: string;
+          url: string;
+          size: number;
+        }> = [];
         
         for (const file of uploadedFiles) {
           const formData = new FormData();
