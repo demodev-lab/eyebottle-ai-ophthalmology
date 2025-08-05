@@ -69,7 +69,11 @@ export const createPatient = async (patientData: Omit<Patient, 'id' | 'user_id' 
 
 export const updatePatient = async (patientId: string, updates: Partial<Omit<Patient, 'id' | 'user_id' | 'created_at'>>): Promise<Patient> => {
   try {
-    return await patientsService.updatePatient(patientId, updates);
+    const patient = await patientsService.updatePatient(patientId, updates);
+    if (!patient) {
+      throw new Error('Failed to update patient');
+    }
+    return patient;
   } catch (error) {
     console.error('[Storage] Error updating patient:', error);
     throw error;
@@ -83,8 +87,7 @@ export const deletePatient = async (patientId: string): Promise<void> => {
 
 // 검사 기록 CRUD
 export const getVisits = async (patientId?: string): Promise<MyoCareVisit[]> => {
-  const userId = patientId ? undefined : (await getCurrentUser())?.id;
-  return await myopiaService.getVisits(userId, patientId);
+  return await myopiaService.getVisits(patientId);
 };
 
 export const getLatestVisit = async (patientId: string): Promise<MyoCareVisit | null> => {

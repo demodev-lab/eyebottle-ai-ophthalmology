@@ -110,7 +110,7 @@ export const calculateProgressionRate = (
   // AL 데이터가 있는 경우만 평가
   if (al_od !== undefined || al_os !== undefined) {
     // undefined가 아닌 값들 중에서 최대값 선택
-    const alProgressions = [];
+    const alProgressions: number[] = [];
     if (al_od !== undefined) alProgressions.push(al_od);
     if (al_os !== undefined) alProgressions.push(al_os);
     
@@ -253,7 +253,7 @@ export const calculateProgressionRateSupabase = (
   // AL 데이터가 있는 경우만 평가
   if (al_od !== undefined || al_os !== undefined) {
     // undefined가 아닌 값들 중에서 최대값 선택
-    const alProgressions = [];
+    const alProgressions: number[] = [];
     if (al_od !== undefined) alProgressions.push(al_od);
     if (al_os !== undefined) alProgressions.push(al_os);
     
@@ -454,7 +454,7 @@ export const calculateProgressionRateForSupabase = (
 
   // 위험도 계산
   let riskLevel = RiskLevel.NORMAL;
-  const alProgressions = [];
+  const alProgressions: number[] = [];
   
   if (progression.od?.progression?.al !== undefined) {
     alProgressions.push(progression.od.progression.al);
