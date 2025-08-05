@@ -2,7 +2,7 @@
 import { createClient } from '@/utils/supabase/client';
 import { MyoCareVisit } from '@/types/database';
 import { 
-  DBMyopiaRecord, 
+  // DBMyopiaRecord, 
   DBMyopiaEyeData, 
   DBMyopiaTreatment,
   dbRecordsToMyoCareVisit,

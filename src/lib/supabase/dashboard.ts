@@ -1,5 +1,5 @@
 // 대시보드 통계 관련 Supabase 함수들
-import { createClient } from '@/utils/supabase/client';
+// import { createClient } from '@/utils/supabase/client';
 import { 
   DashboardStats, 
   TreatmentMethod, 

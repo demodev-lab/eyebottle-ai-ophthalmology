@@ -192,3 +192,33 @@ export function dbSettingsToUserSettings(
     updated_at: thresholds.updated_at,
   };
 }
+
+export function settingsToDBInserts(settings: Omit<UserSettings, 'id' | 'created_at' | 'updated_at'>) {
+  // 임계값 설정
+  const thresholdInsert: TablesInsert<'myopia_threshold_settings'> = {
+    user_id: settings.user_id,
+    se_yellow_threshold: settings.thresholds.se.yellow,
+    se_red_threshold: settings.thresholds.se.red,
+    al_yellow_threshold: settings.thresholds.al.yellow,
+    al_red_threshold: settings.thresholds.al.red,
+  };
+
+  // 디스플레이 설정
+  const displayInsert: TablesInsert<'myopia_display_settings'> = {
+    user_id: settings.user_id,
+    treatment_colors: settings.treatmentColors as any,
+  };
+
+  // EMR 템플릿 설정
+  const emrInsert: TablesInsert<'emr_template_settings'> = {
+    user_id: settings.user_id,
+    template_variables: settings.emrTemplateVariables,
+    custom_comment: settings.customComment || null,
+  };
+
+  return {
+    threshold: thresholdInsert,
+    display: displayInsert,
+    emr: emrInsert,
+  };
+}

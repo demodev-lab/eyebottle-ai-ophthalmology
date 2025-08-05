@@ -79,7 +79,7 @@ export async function POST(req: Request) {
         console.log(`[Clerk Webhook] Creating user: ${userName} (${userEmail})`);
 
         // Insert user into Supabase
-        const { data, error } = await supabase
+        const { data: _data, error } = await supabase
           .from('users')
           .insert({
             clerk_user_id: userData.id,
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
           // 이미 존재하는 사용자인 경우 업데이트 시도
           if (error.code === '23505') { // unique violation
             console.log('[Clerk Webhook] User already exists, attempting update');
-            const { data: updateData, error: updateError } = await supabase
+            const { data: _updateData, error: updateError } = await supabase
               .from('users')
               .update({
                 email: userEmail,
@@ -115,7 +115,7 @@ export async function POST(req: Request) {
             }
           }
         } else {
-          console.log('[Clerk Webhook] Successfully created user in Supabase:', data.id);
+          console.log('[Clerk Webhook] Successfully created user in Supabase:', _data.id);
         }
         break;
       }
@@ -134,7 +134,7 @@ export async function POST(req: Request) {
         console.log(`[Clerk Webhook] Updating user: ${userName} (${userEmail})`);
 
         // Update user in Supabase
-        const { data, error } = await supabase
+        const { data: _data2, error } = await supabase
           .from('users')
           .update({
             email: userEmail,
@@ -150,7 +150,7 @@ export async function POST(req: Request) {
           // 사용자가 없는 경우 생성 시도
           if (error.code === 'PGRST116') { // not found
             console.log('[Clerk Webhook] User not found, attempting to create');
-            const { data: createData, error: createError } = await supabase
+            const { data: _createData, error: createError } = await supabase
               .from('users')
               .insert({
                 clerk_user_id: userData.id,

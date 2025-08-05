@@ -4,10 +4,10 @@
 import { STORAGE_KEYS } from '@/types/database';
 import { createClient } from '@/utils/supabase/client';
 import { 
-  dbUserToUser, 
-  dbPatientToPatient, 
-  dbRecordsToMyoCareVisit,
-  userToDBInsert,
+  // dbUserToUser, 
+  // dbPatientToPatient, 
+  // dbRecordsToMyoCareVisit,
+  // userToDBInsert,
   patientToDBInsert,
   myoCareVisitToDBInserts,
   settingsToDBInserts

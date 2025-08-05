@@ -1,10 +1,10 @@
 // 사용자 설정 관련 Supabase 함수들
 import { createClient } from '@/utils/supabase/client';
-import { UserSettings, DEFAULT_SETTINGS, TreatmentMethod } from '@/types/database';
+import { UserSettings, DEFAULT_SETTINGS } from '@/types/database';
 import { 
-  DBMyopiaThresholdSettings,
-  DBMyopiaDisplaySettings,
-  DBEmrTemplateSettings,
+  // DBMyopiaThresholdSettings,
+  // DBMyopiaDisplaySettings,
+  // DBEmrTemplateSettings,
   dbSettingsToUserSettings
 } from '@/types/supabase-helpers';
 import { getCurrentUser } from './users';

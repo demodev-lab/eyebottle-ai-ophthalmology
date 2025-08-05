@@ -74,7 +74,7 @@ export default function DashboardPage() {
   const loadDashboardData = async () => {
     try {
       // 현재 사용자 확인
-      let currentUser = await getCurrentUser();
+      const currentUser = await getCurrentUser();
       if (!currentUser) {
         console.log('사용자 정보가 없습니다. Clerk를 통해 로그인해주세요.');
         setNoUser(true);
