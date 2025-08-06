@@ -259,8 +259,8 @@ export const calculateProgressionRateSupabase = (
     
     const maxALProgression = Math.max(...alProgressions);
     
-    const redThreshold = settings.al_red_threshold ?? 0.3;
-    const yellowThreshold = settings.al_yellow_threshold ?? 0.2;
+    const redThreshold = settings.al_red_threshold ?? 0.60;
+    const yellowThreshold = settings.al_yellow_threshold ?? 0.30;
     
     if (maxALProgression >= redThreshold) {
       riskLevel = RiskLevel.RED;
@@ -355,140 +355,7 @@ export const getRiskText = (riskLevel: RiskLevel): string => {
   }
 };
 
-// Supabase 타입 정의
-interface MyopiaThresholdSettings {
-  se_yellow_threshold?: number | null;
-  se_red_threshold?: number | null;
-  al_yellow_threshold?: number | null;
-  al_red_threshold?: number | null;
-}
 
-interface ProgressionResult {
-  od?: {
-    progression?: {
-      se?: number;
-      al?: number;
-    };
-  };
-  os?: {
-    progression?: {
-      se?: number;
-      al?: number;
-    };
-  };
-  riskLevel: RiskLevel;
-  reliability: {
-    yearsDiff: number;
-  };
-}
-
-// Supabase 데이터를 위한 진행률 계산 함수
-export const calculateProgressionRateForSupabase = (
-  firstRecord: MyopiaRecordWithData,
-  lastRecord: MyopiaRecordWithData,
-  settings: MyopiaThresholdSettings
-): ProgressionResult => {
-  console.group('[MyoCare] Supabase 진행률 계산 시작');
-  console.log('첫 번째 기록:', firstRecord);
-  console.log('마지막 기록:', lastRecord);
-  console.log('설정값:', settings);
-
-  if (!firstRecord || !lastRecord || !settings) {
-    console.log('필수 데이터 누락');
-    console.groupEnd();
-    return { 
-      riskLevel: RiskLevel.NORMAL,
-      reliability: {
-        yearsDiff: 0
-      }
-    };
-  }
-
-  // 시간 차이 계산 (년 단위)
-  const daysDiff = differenceInDays(parseISO(lastRecord.exam_date), parseISO(firstRecord.exam_date));
-  
-  // 최소 검사 간격 이상이 있어야 의미있는 계산
-  if (daysDiff < DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS) {
-    console.log('[MyoCare] 검사 간격이 너무 짧음:', daysDiff, '일');
-    console.groupEnd();
-    return { 
-      riskLevel: RiskLevel.NORMAL,
-      reliability: {
-        yearsDiff: 0
-      }
-    };
-  }
-
-  const yearsDiffExact = daysDiff / DATE_CONSTANTS.DAYS_IN_YEAR;
-
-  // OD, OS 데이터 추출
-  const firstOD = firstRecord.myopia_eye_data?.find((eye: any) => eye.eye_type === 'OD');
-  const firstOS = firstRecord.myopia_eye_data?.find((eye: any) => eye.eye_type === 'OS');
-  const lastOD = lastRecord.myopia_eye_data?.find((eye: any) => eye.eye_type === 'OD');
-  const lastOS = lastRecord.myopia_eye_data?.find((eye: any) => eye.eye_type === 'OS');
-
-  // SE 진행 속도 계산 (D/yr)
-  const progression: any = {};
-  
-  if (firstOD && lastOD && firstOD.se !== null && lastOD.se !== null) {
-    const seDiff = lastOD.se - firstOD.se;
-    const alDiff = (lastOD.axial_length || 0) - (firstOD.axial_length || 0);
-    progression.od = {
-      progression: {
-        se: seDiff / yearsDiffExact,
-        al: alDiff / yearsDiffExact
-      }
-    };
-  }
-  
-  if (firstOS && lastOS && firstOS.se !== null && lastOS.se !== null) {
-    const seDiff = lastOS.se - firstOS.se;
-    const alDiff = (lastOS.axial_length || 0) - (firstOS.axial_length || 0);
-    progression.os = {
-      progression: {
-        se: seDiff / yearsDiffExact,
-        al: alDiff / yearsDiffExact
-      }
-    };
-  }
-
-  // 위험도 계산
-  let riskLevel = RiskLevel.NORMAL;
-  const alProgressions: number[] = [];
-  
-  if (progression.od?.progression?.al !== undefined) {
-    alProgressions.push(progression.od.progression.al);
-  }
-  if (progression.os?.progression?.al !== undefined) {
-    alProgressions.push(progression.os.progression.al);
-  }
-  
-  if (alProgressions.length > 0) {
-    const maxALProgression = Math.max(...alProgressions);
-    
-    const redThreshold = settings.al_red_threshold ?? 0.3;
-    const yellowThreshold = settings.al_yellow_threshold ?? 0.2;
-    
-    if (maxALProgression >= redThreshold) {
-      riskLevel = RiskLevel.RED;
-    } else if (maxALProgression >= yellowThreshold) {
-      riskLevel = RiskLevel.YELLOW;
-    }
-  }
-
-  const result = {
-    ...progression,
-    riskLevel,
-    reliability: {
-      yearsDiff: yearsDiffExact
-    },
-  };
-
-  console.log('[MyoCare] Supabase 진행률 계산 결과:', result);
-  console.groupEnd();
-
-  return result;
-};
 
 // EMR 템플릿 변수 치환
 export const replaceEMRVariables = (

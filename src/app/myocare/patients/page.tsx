@@ -22,7 +22,7 @@ import {
   getMyopiaThresholdSettings
 } from '@/lib/supabase-storage';
 import { 
-  calculateProgressionRateForSupabase,
+  calculateProgressionRateSupabase,
   calculateAge,
   daysSinceLastVisit,
   getRiskText
@@ -119,16 +119,17 @@ export default function PatientsPage() {
 
             // Calculate progression rate if we have enough visits
             if (sortedVisits.length >= 2 && settings) {
-              const firstVisit = sortedVisits[sortedVisits.length - 1];
-              const progressionData = calculateProgressionRateForSupabase(
-                firstVisit,
-                lastVisit,
+              // Use the most recent 2 visits for progression calculation
+              const recentVisits = sortedVisits.slice(0, 2).reverse(); // Get last 2 visits in chronological order
+              const progressionData = calculateProgressionRateSupabase(
+                recentVisits,
                 settings
               );
               
               if (progressionData) {
-                stats.progressionRate = progressionData.od?.progression?.se || 
-                                      progressionData.os?.progression?.se || 0;
+                // Use AL progression instead of SE for risk assessment
+                stats.progressionRate = progressionData.al_od || 
+                                      progressionData.al_os || 0;
                 stats.riskLevel = progressionData.riskLevel;
               }
             }

@@ -5,11 +5,10 @@ import {
   TreatmentMethod, 
   RiskLevel 
 } from '@/types/database';
-import { getPatients } from './patients';
-import { getVisits } from './myopia';
-import { getUserSettings } from './settings';
+import { getPatients } from '../supabase-storage';
+import { getMyopiaRecords, getMyopiaThresholdSettings } from '../supabase-storage';
 import { 
-  calculateProgressionRate, 
+  calculateProgressionRateSupabase,
   isActivePatient, 
   isRecentPatient 
 } from '@/lib/calculations';
@@ -22,8 +21,19 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     // 환자 목록 조회
     const patients = await getPatients();
     
-    // 설정 조회
-    const settings = await getUserSettings();
+    // 임계값 설정 조회
+    const settings = await getMyopiaThresholdSettings();
+    if (!settings) {
+      console.warn('[Supabase Dashboard] No threshold settings found');
+      return {
+        totalPatients: patients.length,
+        highRiskPatients: 0,
+        mediumRiskPatients: 0,
+        activePatients: 0,
+        recentPatients: 0,
+        treatmentDistribution: {} as Record<TreatmentMethod, number>,
+      };
+    }
     
     // 통계 계산을 위한 변수
     let highRisk = 0;
@@ -32,28 +42,18 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
     let recent = 0;
     const treatmentCount: Partial<Record<TreatmentMethod, number>> = {};
     
-    // 모든 환자의 검사 기록을 한번에 조회
-    const allVisits = await getVisits();
-    
-    // 환자별로 검사 기록 그룹화
-    const visitsByPatient = new Map<string, typeof allVisits>();
-    allVisits.forEach(visit => {
-      const patientVisits = visitsByPatient.get(visit.patient_id) || [];
-      patientVisits.push(visit);
-      visitsByPatient.set(visit.patient_id, patientVisits);
-    });
-    
     // 각 환자에 대한 통계 계산
-    patients.forEach((patient) => {
-      const visits = visitsByPatient.get(patient.id) || [];
+    for (const patient of patients) {
+      // 환자별 검사 기록 조회
+      const visits = await getMyopiaRecords(patient.id);
       
       if (visits.length >= 2) {
-        // 최근 2개 방문만 사용하여 진행률 계산 (오래된 순으로)
+        // 최근 2개 방문만 사용하여 진행률 계산
         const sortedVisits = visits.sort((a, b) => 
-          new Date(a.visit_date).getTime() - new Date(b.visit_date).getTime()
+          new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
         );
         const recentVisits = sortedVisits.slice(-2);
-        const progression = calculateProgressionRate(recentVisits, settings);
+        const progression = calculateProgressionRateSupabase(recentVisits, settings);
         
         if (progression.riskLevel === RiskLevel.RED) {
           highRisk++;
@@ -65,17 +65,18 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
       // 활성 환자 확인 (방문 기록이 있는 경우)
       if (visits.length > 0) {
         const latestVisit = visits.sort((a, b) => 
-          new Date(b.visit_date).getTime() - new Date(a.visit_date).getTime()
+          new Date(b.exam_date).getTime() - new Date(a.exam_date).getTime()
         )[0];
         
-        if (isActivePatient(latestVisit.visit_date)) {
+        if (isActivePatient(latestVisit.exam_date)) {
           active++;
         }
         
         // 치료방법 분포
-        if (latestVisit.treatment_method) {
-          treatmentCount[latestVisit.treatment_method] = 
-            (treatmentCount[latestVisit.treatment_method] || 0) + 1;
+        const latestTreatment = latestVisit.myopia_treatments?.[0];
+        if (latestTreatment?.treatment_method) {
+          const method = latestTreatment.treatment_method as TreatmentMethod;
+          treatmentCount[method] = (treatmentCount[method] || 0) + 1;
         }
       }
       
@@ -83,7 +84,7 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
       if (isRecentPatient(patient.created_at)) {
         recent++;
       }
-    });
+    }
     
     console.log('[Supabase Dashboard] Stats calculated:', {
       totalPatients: patients.length,

@@ -4,7 +4,6 @@ import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Select,
   SelectContent,
@@ -12,7 +11,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { Input } from '@/components/ui/input';
 import { 
   getPatientById, 
   getMyopiaRecords, 
@@ -28,22 +26,22 @@ import { useAuth } from '@clerk/nextjs';
 import { 
   calculateAge, 
   calculateProgressionRateSupabase, 
-  calculateSE,
-  getRiskColor,
-  getRiskText 
+  calculateSE
 } from '@/lib/calculations';
-import { ArrowLeft, Edit2, Trash2, Save, X, Printer, FileText, Plus } from 'lucide-react';
+import { ArrowLeft, Printer, FileText, Plus } from 'lucide-react';
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
 import { PrintFooter } from '@/components/print';
 // 인쇄 스타일을 동적으로 로드하여 성능 최적화
 import { usePrintStyles } from '@/hooks/use-print-styles';
 import { TREATMENT_COLORS_SOLID, PRINT_CONSTANTS } from '@/constants';
 import { TreatmentArea } from '@/types/chart-props';
+import { ProgressionStatusCard } from '@/components/myocare/chart/progression-status-card';
+import { ExamHistoryTable } from '@/components/myocare/chart/exam-history-table';
 // Recharts는 동적 import로 로드하여 번들 크기 최적화
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
 
-// MyoCareChart 컴포넌트를 동적으로 로드
+// 컴포넌트들을 동적으로 로드
 const MyoCareChart = dynamic(() => 
   import('@/components/myocare/chart/myocare-chart').then(mod => ({ default: mod.MyoCareChart })), 
   { 
@@ -85,19 +83,6 @@ export default function PatientChartPage() {
   const [emrSettings, setEmrSettings] = useState<Tables<'emr_template_settings'> | null>(null);
   const [loading, setLoading] = useState(true);
   const [selectedEye, setSelectedEye] = useState<'both' | 'od' | 'os'>('both');
-  const [editingVisitId, setEditingVisitId] = useState<string | null>(null);
-  // 편집 중에는 문자열로 관리하기 위한 타입
-  const [editingData, setEditingData] = useState<{
-    visit_date?: string;
-    od_sphere?: string;
-    od_cylinder?: string;
-    od_axial_length?: string;
-    os_sphere?: string;
-    os_cylinder?: string;
-    os_axial_length?: string;
-    new_prescription?: boolean;
-    treatment_method?: TreatmentMethod;
-  }>({});
   const [copyButtonText, setCopyButtonText] = useState('EMR 복사');
 
   // 인쇄 스타일을 동적으로 로드
@@ -165,26 +150,8 @@ export default function PatientChartPage() {
     loadPatientData();
   }, [patientId, loadPatientData]);
 
-  const handleEdit = (visit: MyopiaRecordWithData) => {
-    const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
-    const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
-    const treatment = visit.myopia_treatments[0];
-    
-    setEditingVisitId(visit.id);
-    setEditingData({
-      visit_date: visit.exam_date,
-      od_sphere: odData?.sphere?.toString() || '',
-      od_cylinder: odData?.cylinder?.toString() || '',
-      od_axial_length: odData?.axial_length?.toString() || '',
-      os_sphere: osData?.sphere?.toString() || '',
-      os_cylinder: osData?.cylinder?.toString() || '',
-      os_axial_length: osData?.axial_length?.toString() || '',
-      new_prescription: treatment?.new_prescription || false,
-      treatment_method: treatment?.treatment_method as TreatmentMethod || undefined,
-    });
-  };
 
-  const handleSave = async (visitId: string) => {
+  const handleSave = async (visitId: string, editingData: any) => {
     try {
       console.log('[MyoCare Chart] 검사 데이터 수정 시작:', visitId);
       
@@ -213,8 +180,6 @@ export default function PatientChartPage() {
       // 데이터 새로고침
       await loadPatientData();
       
-      setEditingVisitId(null);
-      setEditingData({});
       console.log('[MyoCare Chart] 검사 데이터 수정 완료');
     } catch (error) {
       console.error('검사 수정 실패:', error);
@@ -222,27 +187,20 @@ export default function PatientChartPage() {
     }
   };
 
-  const handleCancel = () => {
-    setEditingVisitId(null);
-    setEditingData({});
-  };
-
   const handleDelete = async (visitId: string) => {
-    if (confirm('이 검사 기록을 삭제하시겠습니까?')) {
-      try {
-        console.log('[MyoCare Chart] 검사 기록 삭제 시작:', visitId);
-        
-        // Supabase에서 삭제
-        await deleteMyopiaRecord(visitId);
-        
-        // 데이터 새로고침
-        await loadPatientData();
-        
-        console.log('[MyoCare Chart] 검사 기록 삭제 완료');
-      } catch (error) {
-        console.error('검사 삭제 실패:', error);
-        alert('삭제 중 오류가 발생했습니다.');
-      }
+    try {
+      console.log('[MyoCare Chart] 검사 기록 삭제 시작:', visitId);
+      
+      // Supabase에서 삭제
+      await deleteMyopiaRecord(visitId);
+      
+      // 데이터 새로고침
+      await loadPatientData();
+      
+      console.log('[MyoCare Chart] 검사 기록 삭제 완료');
+    } catch (error) {
+      console.error('검사 삭제 실패:', error);
+      alert('삭제 중 오류가 발생했습니다.');
     }
   };
 
@@ -593,7 +551,8 @@ export default function PatientChartPage() {
     return areas;
   };
 
-  // 두 검사 간의 진행 속도 계산
+
+  // 두 검사 간의 진행 속도 계산 (차트용 간단 버전)
   const calculateProgressionBetweenVisits = (prevVisit: MyopiaRecordWithData, currentVisit: MyopiaRecordWithData) => {
     const prevDate = new Date(prevVisit.exam_date);
     const currentDate = new Date(currentVisit.exam_date);
@@ -947,138 +906,11 @@ export default function PatientChartPage() {
           </CardContent>
         </Card>
 
-        <Card className={`shadow-md ${
-          progression?.riskLevel === RiskLevel.RED ? 'border-red-500 bg-red-50/30' :
-          progression?.riskLevel === RiskLevel.YELLOW ? 'border-yellow-500 bg-yellow-50/30' :
-          'border-0'
-        }`}>
-          <CardHeader className="pb-3">
-            <div className={`h-1.5 -mt-4 -mx-4 mb-3 ${
-              progression?.riskLevel === RiskLevel.RED ? 'bg-red-500' :
-              progression?.riskLevel === RiskLevel.YELLOW ? 'bg-yellow-500' :
-              'bg-green-500'
-            }`} />
-            <CardTitle className="text-lg">진행 상태</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {progression ? (
-              <div className="space-y-4">
-                <div>
-                  <p className="text-sm text-slate-600 mb-2">위험도 평가</p>
-                  <div className="flex items-center gap-2">
-                    <Badge
-                      className="font-bold px-6 py-2 text-lg"
-                      style={{
-                        backgroundColor: getRiskColor(progression.riskLevel) + '20',
-                        color: getRiskColor(progression.riskLevel),
-                        borderColor: getRiskColor(progression.riskLevel),
-                      }}
-                      variant="outline"
-                    >
-                      {progression.riskLevel === RiskLevel.RED ? '⚠️ ' : 
-                       progression.riskLevel === RiskLevel.YELLOW ? '🟡 ' : '🟢 '}
-                      {getRiskText(progression.riskLevel)}
-                    </Badge>
-                    {progression.reliability && progression.reliability !== 'high' && (
-                      <Badge
-                        className="text-xs px-3 py-1"
-                        variant="outline"
-                        style={{
-                          backgroundColor: progression.reliability === 'medium' ? '#fef3c7' : '#fee2e2',
-                          color: progression.reliability === 'medium' ? '#d97706' : '#dc2626',
-                          borderColor: progression.reliability === 'medium' ? '#fbbf24' : '#f87171',
-                        }}
-                      >
-                        {progression.reliability === 'medium' ? '참고값' : '단기 추적'}
-                      </Badge>
-                    )}
-                  </div>
-                  {progression.reliability && progression.reliability !== 'high' && (
-                    <p className="text-xs text-slate-500 mt-2">
-                      * 정확한 진행률 분석을 위해서는 3개월 이상의 간격을 권장합니다
-                    </p>
-                  )}
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600 mb-3">연간 진행속도</p>
-                  <div className="grid grid-cols-2 gap-4">
-                    {/* SE 진행률 */}
-                    <div className="space-y-3">
-                      <h4 className="text-sm font-medium text-slate-700">S.E. 진행속도</h4>
-                      <div className="space-y-2">
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-sm text-slate-600">우안:</span>
-                          <span className={`${
-                            Math.abs(progression.se_od || 0) >= (thresholdSettings?.se_red_threshold || 1) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                            Math.abs(progression.se_od || 0) >= (thresholdSettings?.se_yellow_threshold || 0.5) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
-                            'text-green-600'
-                          }`}>
-                            <span className="font-bold text-xl">{progression.se_od !== undefined ? progression.se_od.toFixed(2) : '-'}</span>
-                            <span className="text-sm ml-1">D/yr</span>
-                          </span>
-                        </div>
-                        <div className="flex items-baseline justify-between">
-                          <span className="text-sm text-slate-600">좌안:</span>
-                          <span className={`${
-                            Math.abs(progression.se_os || 0) >= (thresholdSettings?.se_red_threshold || 1) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                            Math.abs(progression.se_os || 0) >= (thresholdSettings?.se_yellow_threshold || 0.5) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
-                            'text-green-600'
-                          }`}>
-                            <span className="font-bold text-xl">{progression.se_os !== undefined ? progression.se_os.toFixed(2) : '-'}</span>
-                            <span className="text-sm ml-1">D/yr</span>
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                    
-                    <div className="border-l pl-4">
-                      {/* AL 진행률 */}
-                      <div className="space-y-3">
-                        <h4 className="text-sm font-medium text-slate-700">A.L. 진행속도</h4>
-                        <div className="space-y-2">
-                          <div className="flex items-baseline justify-between">
-                            <span className="text-sm text-slate-600">우안:</span>
-                            <span className={`${
-                              (progression.al_od || 0) >= (thresholdSettings?.al_red_threshold || 0.3) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                              (progression.al_od || 0) >= (thresholdSettings?.al_yellow_threshold || 0.2) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
-                              'text-green-600'
-                            }`}>
-                              <span className="font-bold text-xl">{progression.al_od !== undefined ? progression.al_od.toFixed(2) : '-'}</span>
-                              <span className="text-sm ml-1">mm/yr</span>
-                            </span>
-                          </div>
-                          <div className="flex items-baseline justify-between">
-                            <span className="text-sm text-slate-600">좌안:</span>
-                            <span className={`${
-                              (progression.al_os || 0) >= (thresholdSettings?.al_red_threshold || 0.3) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                              (progression.al_os || 0) >= (thresholdSettings?.al_yellow_threshold || 0.2) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
-                              'text-green-600'
-                            }`}>
-                              <span className="font-bold text-xl">{progression.al_os !== undefined ? progression.al_os.toFixed(2) : '-'}</span>
-                              <span className="text-sm ml-1">mm/yr</span>
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <p className="text-sm text-slate-600">총 검사 횟수</p>
-                  <p className="font-semibold">{visits.length}회</p>
-                </div>
-              </div>
-            ) : (
-              <div className="text-center py-8">
-                <p className="text-slate-500">진행 분석을 위해서는</p>
-                <p className="text-slate-500">1개월 이상 간격의 2회 이상 검사가 필요합니다</p>
-                <p className="text-xs text-slate-400 mt-2">
-                  (3개월 이상 간격을 권장합니다)
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        <ProgressionStatusCard 
+          progression={progression}
+          thresholdSettings={thresholdSettings}
+          visitsCount={visits.length}
+        />
       </div>
 
       {/* 그래프 섹션 */}
@@ -1287,375 +1119,14 @@ export default function PatientChartPage() {
       </div>
 
       {/* 검사 이력 */}
-      <Card className="border-0 shadow-md">
-        <CardHeader>
-          <CardTitle className="text-xl">검사 이력</CardTitle>
-        </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="text-left p-4 font-semibold text-sm text-slate-700">#</th>
-                  <th className="text-left p-4 font-semibold text-sm text-slate-700">검사일</th>
-                  <th className="text-left p-4 font-semibold text-sm text-slate-700">나이</th>
-                  <th className="text-center p-4 font-semibold text-sm text-slate-700" colSpan={2}>우안 (OD)</th>
-                  <th className="text-center p-4 font-semibold text-sm text-slate-700" colSpan={2}>좌안 (OS)</th>
-                  <th className="text-center p-4 font-semibold text-sm text-slate-700">우안<br/>안축장</th>
-                  <th className="text-center p-4 font-semibold text-sm text-slate-700">좌안<br/>안축장</th>
-                  <th className="text-center p-4 font-semibold text-sm text-slate-700">SE<br/>진행속도</th>
-                  <th className="text-center p-4 font-semibold text-sm text-slate-700">AL<br/>진행속도</th>
-                  <th className="text-center p-4 font-semibold text-sm text-slate-700">안경처방</th>
-                  <th className="text-left p-4 font-semibold text-sm text-slate-700">치료방법</th>
-                  <th className="text-center p-4 font-semibold text-sm text-slate-700">관리</th>
-                </tr>
-                <tr className="border-b border-slate-200 bg-slate-50">
-                  <th className="p-2"></th>
-                  <th className="p-2"></th>
-                  <th className="p-2"></th>
-                  <th className="text-center p-2 text-xs text-slate-600 font-medium">SPH/CYL</th>
-                  <th className="text-center p-2 text-xs text-slate-600 font-medium">S.E.</th>
-                  <th className="text-center p-2 text-xs text-slate-600 font-medium">SPH/CYL</th>
-                  <th className="text-center p-2 text-xs text-slate-600 font-medium">S.E.</th>
-                  <th className="text-center p-2 text-xs text-slate-600 font-medium">AL</th>
-                  <th className="text-center p-2 text-xs text-slate-600 font-medium">AL</th>
-                  <th className="text-center p-2 text-xs text-slate-600 font-medium">(D/yr)</th>
-                  <th className="text-center p-2 text-xs text-slate-600 font-medium">(mm/yr)</th>
-                  <th className="p-2"></th>
-                  <th className="p-2"></th>
-                  <th className="p-2"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...visits].reverse().map((visit, index) => {
-                  const actualIndex = visits.length - 1 - index;
-                  const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
-                  const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
-                  const treatment = visit.myopia_treatments[0];
-                  const odSE = calculateSE(odData?.sphere ?? 0, odData?.cylinder ?? 0);
-                  const osSE = calculateSE(osData?.sphere ?? 0, osData?.cylinder ?? 0);
-                  const age = calculateAge(patient.birth_date, visit.exam_date);
-                  const isEditing = editingVisitId === visit.id;
-                  
-                  // 진행 속도 계산 (이전 검사와 비교)
-                  let progression: { se_od: number | undefined; se_os: number | undefined; al_od: number | undefined; al_os: number | undefined } = { se_od: undefined, se_os: undefined, al_od: undefined, al_os: undefined };
-                  if (actualIndex > 0) {
-                    progression = calculateProgressionBetweenVisits(visits[actualIndex - 1], visits[actualIndex]);
-                  }
-                  
-                  return (
-                    <tr key={visit.id} className="border-b border-slate-100 hover:bg-slate-50">
-                      <td className="p-4 text-sm text-slate-600">{visits.length - index}</td>
-                      <td className="p-4 font-medium">
-                        {isEditing ? (
-                          <Input
-                            type="date"
-                            value={editingData.visit_date || visit.exam_date}
-                            onChange={(e) => setEditingData({ ...editingData, visit_date: e.target.value })}
-                            className="w-32"
-                          />
-                        ) : (
-                          visit.exam_date
-                        )}
-                      </td>
-                      <td className="p-4 text-sm">{age !== undefined && age !== null ? `${age.toFixed(1)}세` : '-'}</td>
-                      <td className="p-4 text-center text-sm">
-                        {isEditing ? (
-                          <div className="flex gap-1">
-                            <Input
-                              type="text"
-                              value={editingData.od_sphere || ''}
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                // 숫자, 마이너스, 소수점만 허용
-                                if (value === '' || value === '-' || /^-?\d*\.?\d*$/.test(value)) {
-                                  setEditingData({ 
-                                    ...editingData, 
-                                    od_sphere: value
-                                  });
-                                }
-                              }}
-                              className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              placeholder="0.00"
-                            />
-                            <span>/</span>
-                            <Input
-                              type="text"
-                              value={editingData.od_cylinder || ''}
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value === '' || value === '-' || /^-?\d*\.?\d*$/.test(value)) {
-                                  setEditingData({ 
-                                    ...editingData, 
-                                    od_cylinder: value
-                                  });
-                                }
-                              }}
-                              className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              placeholder="0.00"
-                            />
-                          </div>
-                        ) : (
-                          odData?.sphere !== undefined && odData.sphere !== null ? (
-                            <span>
-                              {odData.sphere.toFixed(2)}/
-                              {odData.cylinder !== undefined && odData.cylinder !== null ? odData.cylinder.toFixed(2) : '0.00'}
-                            </span>
-                          ) : '-'
-                        )}
-                      </td>
-                      <td className="p-4 text-center font-bold text-blue-600">
-                        {odSE !== undefined ? `${odSE.toFixed(2)}` : '-'}
-                      </td>
-                      <td className="p-4 text-center text-sm">
-                        {isEditing ? (
-                          <div className="flex gap-1">
-                            <Input
-                              type="text"
-                              value={editingData.os_sphere || ''}
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value === '' || value === '-' || /^-?\d*\.?\d*$/.test(value)) {
-                                  setEditingData({ 
-                                    ...editingData, 
-                                    os_sphere: value
-                                  });
-                                }
-                              }}
-                              className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              placeholder="0.00"
-                            />
-                            <span>/</span>
-                            <Input
-                              type="text"
-                              value={editingData.os_cylinder || ''}
-                              onChange={(e) => {
-                                const value = e.target.value;
-                                if (value === '' || value === '-' || /^-?\d*\.?\d*$/.test(value)) {
-                                  setEditingData({ 
-                                    ...editingData, 
-                                    os_cylinder: value
-                                  });
-                                }
-                              }}
-                              className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                              placeholder="0.00"
-                            />
-                          </div>
-                        ) : (
-                          osData?.sphere !== undefined && osData.sphere !== null ? (
-                            <span>
-                              {osData.sphere.toFixed(2)}/
-                              {osData.cylinder !== undefined && osData.cylinder !== null ? osData.cylinder.toFixed(2) : '0.00'}
-                            </span>
-                          ) : '-'
-                        )}
-                      </td>
-                      <td className="p-4 text-center font-bold text-blue-600">
-                        {osSE !== undefined ? `${osSE.toFixed(2)}` : '-'}
-                      </td>
-                      <td className="p-4 text-center text-sm">
-                        {isEditing ? (
-                          <Input
-                            type="text"
-                            value={editingData.od_axial_length || ''}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              if (value === '' || /^\d*\.?\d*$/.test(value)) {
-                                setEditingData({ 
-                                  ...editingData, 
-                                  od_axial_length: value
-                                });
-                              }
-                            }}
-                            className="w-20 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                            placeholder="0.00"
-                          />
-                        ) : (
-                          <span className="font-bold text-blue-600">
-                            {odData?.axial_length !== undefined && odData.axial_length !== null ? odData.axial_length.toFixed(2) : '-'}
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-4 text-center text-sm">
-                        {isEditing ? (
-                          <Input
-                            type="text"
-                            value={editingData.os_axial_length || ''}
-                            onChange={(e) => {
-                              const value = e.target.value;
-                              if (value === '' || /^\d*\.?\d*$/.test(value)) {
-                                setEditingData({ 
-                                  ...editingData, 
-                                  os_axial_length: value
-                                });
-                              }
-                            }}
-                            className="w-20 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-                            placeholder="0.00"
-                          />
-                        ) : (
-                          <span className="font-bold text-blue-600">
-                            {osData?.axial_length !== undefined && osData.axial_length !== null ? osData.axial_length.toFixed(2) : '-'}
-                          </span>
-                        )}
-                      </td>
-                      <td className="p-2 text-center text-sm">
-                        <div className="space-y-1">
-                          {actualIndex === 0 ? (
-                            <span className="text-slate-400">-</span>
-                          ) : (
-                            <>
-                              {progression.se_od !== undefined && (
-                                <div className="text-xs">
-                                  OD: <span className={`font-bold ${
-                                    Math.abs(progression.se_od) >= (thresholdSettings?.se_red_threshold || 1) ? 'text-red-600' :
-                                    Math.abs(progression.se_od) >= (thresholdSettings?.se_yellow_threshold || 0.5) ? 'text-yellow-600' : 
-                                    'text-green-600'
-                                  }`}>
-                                    {progression.se_od.toFixed(2)}
-                                  </span>
-                                </div>
-                              )}
-                              {progression.se_os !== undefined && (
-                                <div className="text-xs">
-                                  OS: <span className={`font-bold ${
-                                    Math.abs(progression.se_os) >= (thresholdSettings?.se_red_threshold || 1) ? 'text-red-600' :
-                                    Math.abs(progression.se_os) >= (thresholdSettings?.se_yellow_threshold || 0.5) ? 'text-yellow-600' : 
-                                    'text-green-600'
-                                  }`}>
-                                    {progression.se_os.toFixed(2)}
-                                  </span>
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-2 text-center text-sm">
-                        <div className="space-y-1">
-                          {actualIndex === 0 ? (
-                            <span className="text-slate-400">-</span>
-                          ) : (
-                            <>
-                              {progression.al_od !== undefined && (
-                                <div className="text-xs">
-                                  OD: <span className={`font-bold ${
-                                    progression.al_od >= (thresholdSettings?.al_red_threshold || 0.3) ? 'text-red-600' :
-                                    progression.al_od >= (thresholdSettings?.al_yellow_threshold || 0.2) ? 'text-yellow-600' : 
-                                    'text-green-600'
-                                  }`}>
-                                    {progression.al_od.toFixed(2)}
-                                  </span>
-                                </div>
-                              )}
-                              {progression.al_os !== undefined && (
-                                <div className="text-xs">
-                                  OS: <span className={`font-bold ${
-                                    progression.al_os >= (thresholdSettings?.al_red_threshold || 0.3) ? 'text-red-600' :
-                                    progression.al_os >= (thresholdSettings?.al_yellow_threshold || 0.2) ? 'text-yellow-600' : 
-                                    'text-green-600'
-                                  }`}>
-                                    {progression.al_os.toFixed(2)}
-                                  </span>
-                                </div>
-                              )}
-                            </>
-                          )}
-                        </div>
-                      </td>
-                      <td className="p-4 text-center">
-                        {isEditing ? (
-                          <input
-                            type="checkbox"
-                            checked={editingData.new_prescription ?? treatment?.new_prescription ?? false}
-                            onChange={(e) => setEditingData({ ...editingData, new_prescription: e.target.checked })}
-                            className="h-5 w-5"
-                          />
-                        ) : (
-                          treatment?.new_prescription ? (
-                            <span className="inline-flex items-center justify-center w-6 h-6 bg-green-100 text-green-600 rounded-full">
-                              ✓
-                            </span>
-                          ) : (
-                            <span className="text-slate-300">-</span>
-                          )
-                        )}
-                      </td>
-                      <td className="p-4">
-                        {isEditing ? (
-                          <Select
-                            value={editingData.treatment_method || treatment?.treatment_method || ''}
-                            onValueChange={(value) => setEditingData({ ...editingData, treatment_method: value as TreatmentMethod })}
-                          >
-                            <SelectTrigger className="w-36">
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {Object.entries(TREATMENT_METHOD_LABELS).map(([value, label]) => (
-                                <SelectItem key={value} value={value}>
-                                  {label}
-                                </SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        ) : (
-                          treatment?.treatment_method && (
-                            <span className="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 font-medium text-xs">
-                              {TREATMENT_METHOD_LABELS[treatment.treatment_method as TreatmentMethod]}
-                            </span>
-                          )
-                        )}
-                      </td>
-                      <td className="p-4 text-center">
-                        {isEditing ? (
-                          <div className="flex justify-center gap-1 print:hidden">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 text-green-600 hover:bg-green-50"
-                              onClick={() => handleSave(visit.id)}
-                            >
-                              <Save className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 text-slate-600 hover:bg-slate-100"
-                              onClick={handleCancel}
-                            >
-                              <X className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        ) : (
-                          <div className="flex justify-center gap-1 print:hidden">
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 text-blue-600 hover:bg-blue-50"
-                              onClick={() => handleEdit(visit)}
-                            >
-                              <Edit2 className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-8 w-8 text-red-600 hover:bg-red-50"
-                              onClick={() => handleDelete(visit.id)}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
-      </Card>
+      <ExamHistoryTable
+        visits={visits}
+        patient={patient as Tables<'patients'>}
+        thresholdSettings={thresholdSettings}
+        onSave={handleSave}
+        onDelete={handleDelete}
+        onVisitsUpdate={loadPatientData}
+      />
 
       {/* 인쇄용 Footer - 인쇄시에만 표시 */}
       <PrintFooter />

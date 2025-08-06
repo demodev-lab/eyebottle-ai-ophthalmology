@@ -2,20 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { 
-  getPatients, 
-  getVisits, 
-  getCurrentUser, 
-  getUserSettings 
-} from '@/lib/storage';
-import { 
-  calculateProgressionRate, 
-  isActivePatient, 
-  isRecentPatient
-} from '@/lib/calculations';
+import { loadDashboardStats } from '@/lib/supabase/dashboard';
+import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+import { useAuth } from '@clerk/nextjs';
 import { 
   DashboardStats, 
-  RiskLevel,
   TREATMENT_METHOD_LABELS,
   TreatmentMethod
 } from '@/types/database';
@@ -57,6 +48,8 @@ const RiskDistributionChart = dynamic(() =>
 );
 
 export default function DashboardPage() {
+  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isSignedIn } = useAuth();
   const [stats, setStats] = useState<DashboardStats>({
     totalPatients: 0,
     highRiskPatients: 0,
@@ -69,74 +62,25 @@ export default function DashboardPage() {
   const [noUser, setNoUser] = useState(false);
 
   useEffect(() => {
-    loadDashboardData();
-  }, []);
+    if (!authLoading && isSignedIn) {
+      loadDashboardData();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authLoading, isSignedIn]);
 
   const loadDashboardData = async () => {
     try {
       // 현재 사용자 확인
-      const currentUser = await getCurrentUser();
-      if (!currentUser) {
+      if (!isSignedIn || !supabase) {
         console.log('사용자 정보가 없습니다. Clerk를 통해 로그인해주세요.');
         setNoUser(true);
         setLoading(false);
         return;
       }
 
-      const patients = await getPatients();
-      const settings = await getUserSettings();
-      
-      // 통계 계산
-      let highRisk = 0;
-      let mediumRisk = 0;
-      let active = 0;
-      let recent = 0;
-      const treatmentCount: Partial<Record<TreatmentMethod, number>> = {};
-
-      for (const patient of patients) {
-        // 최근 방문 기록으로 위험도 계산
-        const visits = await getVisits(patient.id);
-        if (visits.length >= 2) {
-          // 최근 2개 방문만 사용하여 진행률 계산 (오래된 순으로)
-          const recentVisits = visits.slice(0, 2).reverse();
-          const progression = calculateProgressionRate(recentVisits, settings);
-          
-          if (progression.riskLevel === RiskLevel.RED) {
-            highRisk++;
-          } else if (progression.riskLevel === RiskLevel.YELLOW) {
-            mediumRisk++;
-          }
-
-        }
-        
-        // 활성 환자 확인 (방문 기록이 있는 경우)
-        if (visits.length > 0) {
-          if (isActivePatient(visits[0].visit_date)) {
-            active++;
-          }
-
-          // 치료방법 분포
-          const latestVisit = visits[0];
-          if (latestVisit.treatment_method) {
-            treatmentCount[latestVisit.treatment_method] = 
-              (treatmentCount[latestVisit.treatment_method] || 0) + 1;
-          }
-        }
-
-        // 최근 등록 환자
-        if (isRecentPatient(patient.created_at)) {
-          recent++;
-        }
-      }
-
-      setStats({
-        totalPatients: patients.length,
-        highRiskPatients: highRisk,
-        mediumRiskPatients: mediumRisk,
-        activePatients: active,
-        recentPatients: recent,
-        treatmentDistribution: treatmentCount as Record<TreatmentMethod, number>,
-      });
+      // Supabase 대시보드 통계 로드
+      const dashboardStats = await loadDashboardStats();
+      setStats(dashboardStats);
     } catch (error) {
       console.error('대시보드 데이터 로드 실패:', error);
     } finally {

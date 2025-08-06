@@ -4,6 +4,55 @@
 
 ---
 
+### **2025년 8월 6일 (오후)**
+
+- **MyoCare 차트 대규모 리팩토링 완료** 🎯
+  - **Phase 3: 컴포넌트 분리 및 최종 정리** ✅
+    - `components/myocare/chart/progression-status-card.tsx`: 진행 상태 카드 컴포넌트 분리 (139줄)
+    - `components/myocare/chart/exam-history-table.tsx`: 검사 이력 테이블 컴포넌트 분리 (498줄)
+    - chart/page.tsx: 1664줄 → 1136줄로 감소 (31.7% 감소)
+  
+  - **데드 코드 정리** ✅
+    - `calculations.ts`: 중복 함수 calculateProgressionRateForSupabase 제거 (106줄)
+    - 폴백 값 통일: 0.2/0.3 → 0.30/0.60 (설정 기본값과 일치)
+    - 미사용 타입 정의 및 imports 제거
+  
+  - **리팩토링 성과**:
+    - 총 코드 라인 수 감소: 약 600줄 이상
+    - 모듈화: 단일 파일 → 6개 독립 모듈
+    - 버그 수정: 위험도 평가 불일치 완전 해결
+    - 유지보수성: 각 모듈 독립적 수정 가능
+    - 재사용성: 컴포넌트 다른 페이지에서도 사용 가능
+  
+  - **기술적 개선**:
+    - TypeScript 타입 안전성 강화
+    - Dynamic imports로 번들 크기 최적화
+    - React Suspense로 로딩 상태 개선
+    - 단일 책임 원칙(SRP) 적용
+
+### **2025년 8월 6일 (오전)**
+
+- **MyoCare 위험도 평가 통합 및 리팩토링 시작** 🔧
+  - **문제 상황**:
+    - 동일 환자가 페이지마다 다른 위험도로 표시됨
+    - /chart: AL 기준 최근 2개 방문 ✅ (올바름)
+    - /patients: SE 기준 전체 기간 ❌ (잘못됨)
+    - /dashboard: LocalStorage용 구 함수 사용 ❌
+    - chart/page.tsx가 1664줄로 너무 길어 유지보수 어려움
+  
+  - **Phase 1: 위험도 계산 버그 수정** ✅
+    - `/patients/page.tsx`: calculateProgressionRateSupabase로 변경, 최근 2개 방문 사용
+    - `/dashboard/page.tsx`: Supabase 데이터 직접 사용으로 전환
+    - `/lib/supabase/dashboard.ts`: 올바른 함수 사용하도록 수정
+    - 모든 페이지가 AL 진행속도 기준 위험도 평가로 통일
+  
+  - **Phase 2: 공통 로직 추출** ✅
+    - `hooks/use-myopia-progression.ts`: 환자별 진행률 계산 커스텀 훅 생성
+    - `lib/myocare/progression-utils.ts`: 진행률 계산, 치료구간, EMR 생성 유틸리티
+    - 3개 페이지에서 공통으로 사용 가능한 로직 분리
+
+---
+
 ### **2025년 8월 6일**
 
 - **근시케어 차트 치료방법 통합 및 버그 수정** 🏥
