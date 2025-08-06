@@ -10,26 +10,18 @@ import {
   Legend,
 } from 'recharts';
 import { TREATMENT_METHOD_LABELS, TreatmentMethod } from '@/types/database';
+import { TREATMENT_COLORS_SOLID } from '@/constants';
 
 interface DashboardPieChartProps {
   treatmentDistribution: Record<TreatmentMethod, number>;
 }
-
-const TREATMENT_COLORS = {
-  orthokeratology: '#3b82f6',
-  atropine: '#f97316', 
-  multifocal_contact: '#10b981',
-  multifocal_glasses: '#8b5cf6',
-  glasses: '#f59e0b',
-  none: '#6b7280'
-};
 
 export function DashboardPieChart({ treatmentDistribution }: DashboardPieChartProps) {
   const chartData = useMemo(() => {
     return Object.entries(treatmentDistribution).map(([method, count]) => ({
       name: TREATMENT_METHOD_LABELS[method as TreatmentMethod],
       value: count,
-      color: (TREATMENT_COLORS as any)[method] || '#6b7280'
+      color: TREATMENT_COLORS_SOLID[method] || '#6b7280'
     }));
   }, [treatmentDistribution]);
 

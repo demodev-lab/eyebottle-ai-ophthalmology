@@ -646,12 +646,23 @@ export async function updateMyopiaRecord(recordId: string, updates: {
       if (treatmentError) throw treatmentError;
 
       if (treatments && treatments.length > 0) {
+        // 기존 치료 데이터가 있으면 업데이트
         const { error: updateError } = await supabase
           .from('myopia_treatments')
           .update(updates.treatment)
           .eq('id', treatments[0].id);
         
         if (updateError) throw updateError;
+      } else {
+        // 치료 데이터가 없으면 새로 생성
+        const { error: insertError } = await supabase
+          .from('myopia_treatments')
+          .insert({
+            exam_id: recordId,
+            ...updates.treatment
+          });
+        
+        if (insertError) throw insertError;
       }
     }
 

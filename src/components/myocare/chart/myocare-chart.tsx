@@ -105,8 +105,16 @@ export function MyoCareChart({
           {/* 위험 구간 표시 */}
           {yAxisType === 'se' && (
             <>
-              <ReferenceLine y={-6} stroke="#ff0000" strokeDasharray="5 5" />
-              <ReferenceLine y={-3} stroke="#ffa500" strokeDasharray="5 5" />
+              <ReferenceLine y={-6} stroke="#ef4444" strokeDasharray="5 5" />
+              <ReferenceLine y={-3} stroke="#eab308" strokeDasharray="5 5" />
+            </>
+          )}
+          
+          {/* 안축장 기준선 표시 */}
+          {yAxisType === 'axial' && (
+            <>
+              <ReferenceLine y={26} stroke="#ef4444" strokeDasharray="5 5" />
+              <ReferenceLine y={24.5} stroke="#eab308" strokeDasharray="5 5" />
             </>
           )}
           
