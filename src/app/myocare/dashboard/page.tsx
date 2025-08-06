@@ -20,6 +20,7 @@ import {
   TreatmentMethod
 } from '@/types/database';
 import { Users, AlertTriangle, Activity, CheckCircle, TrendingUp, Calendar, BarChart3 } from 'lucide-react';
+import { TREATMENT_COLORS_PASTEL, TREATMENT_COLORS_SOLID } from '@/constants';
 // Recharts는 동적 import로 로드하여 번들 크기 최적화
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -361,32 +362,32 @@ export default function DashboardPage() {
                   .sort(([, a], [, b]) => b - a)
                   .slice(0, 2)
                   .map(([key, count]) => {
-                    const colors = {
-                      'atropine_0.042': { bg: 'from-blue-50 to-blue-100', border: 'blue-100', text: 'blue-700', icon: 'blue-200', iconText: 'blue-700' },
-                      'atropine_0.05': { bg: 'from-indigo-50 to-indigo-100', border: 'indigo-100', text: 'indigo-700', icon: 'indigo-200', iconText: 'indigo-700' },
-                      'atropine_0.063': { bg: 'from-violet-50 to-violet-100', border: 'violet-100', text: 'violet-700', icon: 'violet-200', iconText: 'violet-700' },
-                      'atropine_0.125': { bg: 'from-purple-50 to-purple-100', border: 'purple-100', text: 'purple-700', icon: 'purple-200', iconText: 'purple-700' },
-                      'dream_lens': { bg: 'from-fuchsia-50 to-fuchsia-100', border: 'fuchsia-100', text: 'fuchsia-700', icon: 'fuchsia-200', iconText: 'fuchsia-700' },
-                      'myosight': { bg: 'from-orange-50 to-orange-100', border: 'orange-100', text: 'orange-700', icon: 'orange-200', iconText: 'orange-700' },
-                      'dims_glasses': { bg: 'from-emerald-50 to-emerald-100', border: 'emerald-100', text: 'emerald-700', icon: 'emerald-200', iconText: 'emerald-700' },
-                      'combined': { bg: 'from-teal-50 to-teal-100', border: 'teal-100', text: 'teal-700', icon: 'teal-200', iconText: 'teal-700' },
-                    };
-                    const colorSet = colors[key as keyof typeof colors] || { bg: 'from-gray-50 to-gray-100', border: 'gray-100', text: 'gray-700', icon: 'gray-200', iconText: 'gray-700' };
+                    // constants에서 가져온 파스텔 색상 사용
+                    const bgColor = TREATMENT_COLORS_PASTEL[key] || '#F5F5F5';
+                    const solidColor = TREATMENT_COLORS_SOLID[key] || '#9E9E9E';
                     
                     return (
-                      <div key={key} className={`bg-gradient-to-br ${colorSet.bg} p-4 rounded-xl border border-${colorSet.border}`}>
+                      <div key={key} 
+                        className="p-4 rounded-xl border"
+                        style={{ 
+                          backgroundColor: bgColor,
+                          borderColor: solidColor + '40' // 40% opacity for border
+                        }}
+                      >
                         <div className="flex items-center justify-between">
                           <div>
-                            <p className={`text-xs font-medium text-${colorSet.text} mb-1`}>
+                            <p className="text-xs font-medium mb-1" style={{ color: solidColor }}>
                               {TREATMENT_METHOD_LABELS[key as TreatmentMethod]}
                             </p>
-                            <p className={`text-xl font-bold text-${colorSet.text}`}>
+                            <p className="text-xl font-bold" style={{ color: solidColor }}>
                               {stats.totalPatients > 0 ? 
                                 `${Math.round((count / stats.totalPatients) * 100)}%` : '0%'}
                             </p>
                           </div>
-                          <div className={`w-8 h-8 bg-${colorSet.icon} rounded-lg flex items-center justify-center`}>
-                            <span className={`text-xs font-bold text-${colorSet.iconText}`}>{count}</span>
+                          <div className="w-8 h-8 rounded-lg flex items-center justify-center"
+                            style={{ backgroundColor: solidColor + '30' }} // 30% opacity
+                          >
+                            <span className="text-xs font-bold" style={{ color: solidColor }}>{count}</span>
                           </div>
                         </div>
                       </div>

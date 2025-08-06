@@ -4,6 +4,50 @@
 
 ---
 
+### **2025년 8월 6일**
+
+- **근시케어 차트 치료방법 통합 및 버그 수정** 🏥
+  - **문제 상황**:
+    - 치료방법이 저장되지만 표시되지 않는 문제
+    - 치료방법 정의가 여러 파일에서 불일치 (8가지 vs 9가지)
+    - 검사 데이터 삭제 기능 오류
+    - 설정 페이지의 치료방법 색상이 모두 검정색으로 표시
+  
+  - **근본 원인 분석**:
+    - `myopia_treatments` 테이블의 FK 컬럼명이 `exam_id`인데 코드에서 `myopia_record_id`로 잘못 수정
+    - 치료방법 정의가 이중으로 존재 (database.ts의 올바른 버전 vs 개별 페이지의 잘못된 버전)
+    - `deleteMyopiaRecord`에서 잘못된 컬럼명 사용 (`user_id` → `created_by`)
+  
+  - **수정 내용**:
+    1. **데이터베이스 연동 수정**:
+       - `saveMyopiaRecord`: `myopia_record_id` → `exam_id` (line 535)
+       - `deleteMyopiaRecord`: `user_id` → `created_by` (line 684)
+    
+    2. **치료방법 통일 (8가지)**:
+       - 아트로핀 0.042%, 0.05%, 0.063%, 0.125%
+       - 드림렌즈, 마이사이트, DIMS안경, 병행치료
+       - 모든 페이지가 `/types/database.ts`의 정의 사용하도록 통일
+    
+    3. **색상 설정 개선**:
+       - 파스텔톤 색상으로 전체 변경 (민트그린, 스카이블루, 라벤더, 핑크 등)
+       - 설정 페이지 색상 표시 버그 수정
+       - EMR 템플릿 초기화 시 모든 체크박스 선택되도록 수정
+  
+  - **수정된 파일들**:
+    - `/src/lib/supabase-storage.ts`: FK 컬럼명 수정
+    - `/src/app/myocare/patients/[id]/visits/new/page.tsx`: database.ts import 사용
+    - `/src/app/myocare/settings/page.tsx`: 치료방법 통일 및 색상 로직 수정
+    - `/src/types/database.ts`: 파스텔톤 색상 정의
+    - `/src/constants/index.ts`: 차트용 색상 업데이트
+  
+  - **결과**: ✅
+    - 치료방법이 정상적으로 저장 및 표시됨
+    - 모든 페이지에서 동일한 8가지 치료방법 사용
+    - 은은한 파스텔톤 색상으로 시각적 개선
+    - 삭제 기능 정상 작동
+
+---
+
 ### **2025년 7월 30일**
 
 - **Vercel 배포를 위한 TypeScript 빌드 오류 해결** 🚀

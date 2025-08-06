@@ -32,28 +32,41 @@ export const RISK_TEXT = {
   GREEN: '정상',
 } as const;
 
-// 치료방법별 색상 (차트 배경용 - 30% 투명도)
-export const TREATMENT_COLORS: Record<string, string> = {
-  'atropine_0.042': 'rgba(200, 230, 201, 0.5)',    // 연한 민트그린 50% opacity
-  'atropine_0.05': 'rgba(187, 222, 251, 0.5)',     // 연한 스카이블루 50% opacity
-  'atropine_0.063': 'rgba(225, 190, 231, 0.5)',    // 연한 라벤더 50% opacity
-  'atropine_0.125': 'rgba(248, 187, 208, 0.5)',    // 연한 핑크 50% opacity
-  'dream_lens': 'rgba(255, 224, 178, 0.5)',        // 연한 피치 50% opacity
-  'myosight': 'rgba(178, 235, 242, 0.5)',          // 연한 시안 50% opacity
-  'dims_glasses': 'rgba(255, 245, 157, 0.5)',      // 연한 레몬 50% opacity
-  'combined': 'rgba(220, 237, 200, 0.5)',          // 연한 라임 50% opacity
+// 치료방법별 색상 (database.ts의 DEFAULT_SETTINGS.treatmentColors와 동일하게 유지)
+// 파스텔톤 색상 (설정 및 UI용)
+export const TREATMENT_COLORS_PASTEL: Record<string, string> = {
+  'atropine_0.042': '#E8F5E9',  // 연한 민트그린
+  'atropine_0.05': '#E3F2FD',   // 연한 스카이블루
+  'atropine_0.063': '#F3E5F5',  // 연한 라벤더
+  'atropine_0.125': '#FCE4EC',  // 연한 핑크
+  'dream_lens': '#FFF3E0',      // 연한 피치
+  'myosight': '#E0F2F1',        // 연한 시안
+  'dims_glasses': '#FFF9C4',    // 연한 레몬
+  'combined': '#F1F8E9',        // 연한 라임
 };
 
-// 치료방법별 진한 색상 (범례용)
+// 치료방법별 색상 (차트 배경용 - 30% 투명도)
+export const TREATMENT_COLORS: Record<string, string> = {
+  'atropine_0.042': 'rgba(232, 245, 233, 0.5)',    // 연한 민트그린 50% opacity
+  'atropine_0.05': 'rgba(227, 242, 253, 0.5)',     // 연한 스카이블루 50% opacity
+  'atropine_0.063': 'rgba(243, 229, 245, 0.5)',    // 연한 라벤더 50% opacity
+  'atropine_0.125': 'rgba(252, 228, 236, 0.5)',    // 연한 핑크 50% opacity
+  'dream_lens': 'rgba(255, 243, 224, 0.5)',        // 연한 피치 50% opacity
+  'myosight': 'rgba(224, 242, 241, 0.5)',          // 연한 시안 50% opacity
+  'dims_glasses': 'rgba(255, 249, 196, 0.5)',      // 연한 레몬 50% opacity
+  'combined': 'rgba(241, 248, 233, 0.5)',          // 연한 라임 50% opacity
+};
+
+// 치료방법별 진한 색상 (범례용) - 파스텔톤보다 약간 진한 색상
 export const TREATMENT_COLORS_SOLID: Record<string, string> = {
-  'atropine_0.042': '#66BB6A',  // 민트그린
-  'atropine_0.05': '#42A5F5',   // 스카이블루
-  'atropine_0.063': '#AB47BC',  // 라벤더
-  'atropine_0.125': '#EC407A',  // 핑크
+  'atropine_0.042': '#81C784',  // 민트그린
+  'atropine_0.05': '#64B5F6',   // 스카이블루
+  'atropine_0.063': '#BA68C8',  // 라벤더
+  'atropine_0.125': '#F06292',  // 핑크
   'dream_lens': '#FFB74D',      // 피치
-  'myosight': '#26C6DA',        // 시안
-  'dims_glasses': '#FFEE58',    // 레몬
-  'combined': '#9CCC65',        // 라임
+  'myosight': '#4DB6AC',        // 시안
+  'dims_glasses': '#FFF176',    // 레몬
+  'combined': '#AED581',        // 라임
 };
 
 // 진행률 계산 관련 상수
