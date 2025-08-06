@@ -16,7 +16,7 @@ import type { Tables } from '@/types/supabase';
 import { Save, RotateCcw } from 'lucide-react';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
-import { TreatmentMethod, TREATMENT_METHOD_LABELS, DEFAULT_SETTINGS } from '@/types/database';
+import { TREATMENT_METHOD_LABELS, DEFAULT_SETTINGS } from '@/types/database';
 
 // Default settings
 const DEFAULT_THRESHOLD_SETTINGS = {

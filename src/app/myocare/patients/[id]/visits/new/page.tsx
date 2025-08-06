@@ -24,7 +24,7 @@ import { ArrowLeft, Save } from 'lucide-react';
 import { calculateSE } from '@/lib/calculations';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
-import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
+import { TREATMENT_METHOD_LABELS } from '@/types/database';
 
 // Treatment method options (from database enum)
 const TREATMENT_METHODS = Object.entries(TREATMENT_METHOD_LABELS).map(([value, label]) => ({
