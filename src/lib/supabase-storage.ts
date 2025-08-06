@@ -681,7 +681,7 @@ export async function deleteMyopiaRecord(recordId: string) {
       .from('myopia_records')
       .delete()
       .eq('id', recordId)
-      .eq('user_id', userId);
+      .eq('created_by', userId);
 
     if (error) throw error;
 

@@ -24,19 +24,13 @@ import { ArrowLeft, Save } from 'lucide-react';
 import { calculateSE } from '@/lib/calculations';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
+import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
 
 // Treatment method options (from database enum)
-const TREATMENT_METHODS = [
-  { value: 'glasses', label: '안경' },
-  { value: 'ortho_k', label: '드림렌즈' },
-  { value: 'atropine_001', label: '아트로핀 0.01%' },
-  { value: 'atropine_005', label: '아트로핀 0.05%' },
-  { value: 'atropine_01', label: '아트로핀 0.1%' },
-  { value: 'misight', label: 'MiSight' },
-  { value: 'stellest', label: '스텔레스트' },
-  { value: 'combination', label: '복합치료' },
-  { value: 'none', label: '치료안함' }
-];
+const TREATMENT_METHODS = Object.entries(TREATMENT_METHOD_LABELS).map(([value, label]) => ({
+  value,
+  label
+}));
 
 export default function NewVisitPage() {
   const router = useRouter();

@@ -32,28 +32,28 @@ export const RISK_TEXT = {
   GREEN: '정상',
 } as const;
 
-// 치료방법별 색상 (차트 배경용)
+// 치료방법별 색상 (차트 배경용 - 30% 투명도)
 export const TREATMENT_COLORS: Record<string, string> = {
-  'atropine_0.042': 'rgba(33, 150, 243, 0.3)',    // #2196f3 with 30% opacity
-  'atropine_0.05': 'rgba(25, 118, 210, 0.3)',     // #1976d2 with 30% opacity
-  'atropine_0.063': 'rgba(21, 101, 192, 0.3)',    // #1565c0 with 30% opacity
-  'atropine_0.125': 'rgba(13, 71, 161, 0.3)',     // #0d47a1 with 30% opacity
-  'dream_lens': 'rgba(233, 30, 99, 0.3)',         // #e91e63 with 30% opacity
-  'myosight': 'rgba(194, 24, 91, 0.3)',           // #c2185b with 30% opacity
-  'dims_glasses': 'rgba(76, 175, 80, 0.3)',       // #4caf50 with 30% opacity
-  'combined': 'rgba(255, 152, 0, 0.3)',           // #ff9800 with 30% opacity
+  'atropine_0.042': 'rgba(200, 230, 201, 0.5)',    // 연한 민트그린 50% opacity
+  'atropine_0.05': 'rgba(187, 222, 251, 0.5)',     // 연한 스카이블루 50% opacity
+  'atropine_0.063': 'rgba(225, 190, 231, 0.5)',    // 연한 라벤더 50% opacity
+  'atropine_0.125': 'rgba(248, 187, 208, 0.5)',    // 연한 핑크 50% opacity
+  'dream_lens': 'rgba(255, 224, 178, 0.5)',        // 연한 피치 50% opacity
+  'myosight': 'rgba(178, 235, 242, 0.5)',          // 연한 시안 50% opacity
+  'dims_glasses': 'rgba(255, 245, 157, 0.5)',      // 연한 레몬 50% opacity
+  'combined': 'rgba(220, 237, 200, 0.5)',          // 연한 라임 50% opacity
 };
 
 // 치료방법별 진한 색상 (범례용)
 export const TREATMENT_COLORS_SOLID: Record<string, string> = {
-  'atropine_0.042': '#2196f3',
-  'atropine_0.05': '#1976d2',
-  'atropine_0.063': '#1565c0',
-  'atropine_0.125': '#0d47a1',
-  'dream_lens': '#e91e63',
-  'myosight': '#c2185b',
-  'dims_glasses': '#4caf50',
-  'combined': '#ff9800',
+  'atropine_0.042': '#66BB6A',  // 민트그린
+  'atropine_0.05': '#42A5F5',   // 스카이블루
+  'atropine_0.063': '#AB47BC',  // 라벤더
+  'atropine_0.125': '#EC407A',  // 핑크
+  'dream_lens': '#FFB74D',      // 피치
+  'myosight': '#26C6DA',        // 시안
+  'dims_glasses': '#FFEE58',    // 레몬
+  'combined': '#9CCC65',        // 라임
 };
 
 // 진행률 계산 관련 상수

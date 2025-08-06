@@ -437,7 +437,7 @@ export default function AboutPage() {
       <section className="max-w-7xl mx-auto px-8 lg:px-16 py-16 lg:py-24">
         <h2 className="text-3xl lg:text-4xl font-bold text-slate-700 text-center mb-12">언론 활동</h2>
         
-        <div className="max-w-3xl mx-auto">
+        <div className="max-w-4xl mx-auto">
           <div className="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-lg hover:shadow-xl transition-all duration-300">
             <div className="flex items-start gap-4">
               <div className="w-12 h-12 bg-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -482,7 +482,7 @@ export default function AboutPage() {
             <div className="bg-white/70 rounded-xl p-4 mb-4">
               <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
                 <Eye className="w-4 h-4 text-blue-500" />
-                최신 초음파 수술 기법
+                Zeiss Artevo, Centurion Gold 활용
               </p>
             </div>
             
@@ -492,9 +492,6 @@ export default function AboutPage() {
               </li>
               <li className="flex items-center gap-2">
                 <span className="text-blue-500">●</span> 난치성 백내장 수술 가능
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-blue-500">●</span> 당일 수술 가능
               </li>
             </ul>
             
@@ -506,12 +503,12 @@ export default function AboutPage() {
           {/* 녹내장 */}
           <div className="relative bg-gradient-to-br from-emerald-50 to-teal-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
             <h3 className="text-xl font-bold text-slate-800 mb-3">녹내장</h3>
-            <p className="text-emerald-600 font-semibold mb-4">조기 진단과 꾸준한 관리</p>
+            <p className="text-emerald-600 font-semibold mb-4">검진을 통한 조기진단</p>
             
             <div className="bg-white/70 rounded-xl p-4 mb-4">
               <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
                 <Droplets className="w-4 h-4 text-emerald-500" />
-                조기 중심 안압 검지검진 필수
+                조기검진으로 초기 부터 치료
               </p>
             </div>
             
@@ -522,9 +519,6 @@ export default function AboutPage() {
               <li className="flex items-center gap-2">
                 <span className="text-emerald-500">●</span> 최신 기계에 의한 정밀 시야 검사
               </li>
-              <li className="flex items-center gap-2">
-                <span className="text-emerald-500">●</span> 망막정 정밀 치료
-              </li>
             </ul>
             
             <div className="absolute top-4 right-4 w-12 h-12 bg-emerald-100 rounded-full flex items-center justify-center opacity-50 group-hover:opacity-100 transition-opacity">
@@ -534,17 +528,20 @@ export default function AboutPage() {
 
           {/* 근시치료 */}
           <div className="relative bg-gradient-to-br from-purple-50 to-violet-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
-            <h3 className="text-xl font-bold text-slate-800 mb-3">아트로핀 점안액 치료</h3>
+            <h3 className="text-xl font-bold text-slate-800 mb-3">근시 치료</h3>
             <p className="text-purple-600 font-semibold mb-4">근시 진행 억제 최대 77%</p>
             
             <div className="bg-white/70 rounded-xl p-4 mb-4">
               <p className="text-sm text-slate-600 flex items-center gap-2 mb-2">
                 <Moon className="w-4 h-4 text-purple-500" />
-                부산정보 인터뷰 전담의
+                근시 진행 억제 최대 77%
               </p>
             </div>
             
             <ul className="space-y-2 text-sm text-slate-600">
+              <li className="flex items-center gap-2">
+                <span className="text-purple-500">●</span> 아트로핀 점안액
+              </li>
               <li className="flex items-center gap-2">
                 <span className="text-purple-500">●</span> 드림렌즈, 마이오사이트
               </li>
@@ -619,9 +616,9 @@ export default function AboutPage() {
             </div>
           </div>
 
-          {/* 기타 전안부질환 */}
+          {/* 전안부 질환 */}
           <div className="relative bg-gradient-to-br from-amber-50 to-yellow-50 rounded-2xl p-8 shadow-sm hover:shadow-lg transition-all duration-300 group">
-            <h3 className="text-xl font-bold text-slate-800 mb-3">기타 전안부질환</h3>
+            <h3 className="text-xl font-bold text-slate-800 mb-3">전안부 질환</h3>
             <p className="text-amber-600 font-semibold mb-4">다양한 안질환 전문 치료</p>
             
             <div className="bg-white/70 rounded-xl p-4 mb-4">

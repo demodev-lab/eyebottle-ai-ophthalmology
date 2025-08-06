@@ -16,6 +16,7 @@ import type { Tables } from '@/types/supabase';
 import { Save, RotateCcw } from 'lucide-react';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
+import { TreatmentMethod, TREATMENT_METHOD_LABELS, DEFAULT_SETTINGS } from '@/types/database';
 
 // Default settings
 const DEFAULT_THRESHOLD_SETTINGS = {
@@ -30,34 +31,14 @@ const DEFAULT_EMR_VARIABLES = [
   '[구면상당치]',
   '[안축장]',
   '[SE 진행속도]',
-  '[AL 진행속도]'
+  '[AL 진행속도]',
+  '[안경처방]',
+  '[사용자 경과 문구]'
 ];
 
-// Treatment method colors
-const TREATMENT_METHOD_COLORS: Record<string, string> = {
-  glasses: '#3b82f6',
-  ortho_k: '#8b5cf6',
-  atropine_001: '#10b981',
-  atropine_005: '#f59e0b',
-  atropine_01: '#ef4444',
-  misight: '#ec4899',
-  stellest: '#6366f1',
-  combination: '#6b7280',
-  none: '#94a3b8'
-};
-
-// Treatment method labels
-const TREATMENT_METHOD_LABELS: Record<string, string> = {
-  glasses: '안경',
-  ortho_k: '드림렌즈',
-  atropine_001: '아트로핀 0.01%',
-  atropine_005: '아트로핀 0.05%',
-  atropine_01: '아트로핀 0.1%',
-  misight: 'MiSight',
-  stellest: '스텔레스트',
-  combination: '복합치료',
-  none: '치료안함'
-};
+// Get treatment method colors from DEFAULT_SETTINGS
+// The keys in DEFAULT_SETTINGS.treatmentColors are already the enum values
+const TREATMENT_METHOD_COLORS = DEFAULT_SETTINGS.treatmentColors;
 
 export default function SettingsPage() {
   const { supabase, isLoading: authLoading } = useSupabaseAuth();

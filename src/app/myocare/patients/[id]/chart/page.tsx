@@ -13,18 +13,18 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
-// import { 
-//   getPatientById, 
-//   getMyopiaRecords, 
-//   updateMyopiaRecord, 
-//   deleteMyopiaRecord, 
-//   getMyopiaThresholdSettings,
-//   getEMRSettings 
-// } from '@/lib/supabase-storage';
+import { 
+  getPatientById, 
+  getMyopiaRecords, 
+  updateMyopiaRecord, 
+  deleteMyopiaRecord, 
+  getMyopiaThresholdSettings,
+  getEMRSettings 
+} from '@/lib/supabase-storage';
 import { TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
 import type { Tables } from '@/types/supabase';
-// import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
-// import { useAuth } from '@clerk/nextjs';
+import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
+import { useAuth } from '@clerk/nextjs';
 import { 
   calculateAge, 
   calculateProgressionRateSupabase, 
@@ -76,11 +76,8 @@ export default function PatientChartPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
-  // 인증 체크 임시 비활성화
-  // const { supabase, isLoading: authLoading } = useSupabaseAuth();
-  // const { isSignedIn } = useAuth();
-  const authLoading = false; // 인증 로딩 완료로 설정
-  const isSignedIn = true; // 항상 로그인된 것으로 처리
+  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isSignedIn } = useAuth();
   
   const [patient, setPatient] = useState<PatientWithTreatment | null>(null);
   const [visits, setVisits] = useState<MyopiaRecordWithData[]>([]);
@@ -107,125 +104,62 @@ export default function PatientChartPage() {
   usePrintStyles();
 
   const loadPatientData = useCallback(async () => {
-    // if (authLoading || !isSignedIn || !supabase) {
-    //   console.log('[MyoCare Chart] Auth not ready');
-    //   return;
-    // }
+    if (authLoading || !isSignedIn || !supabase) {
+      console.log('[MyoCare Chart] Auth not ready');
+      return;
+    }
 
     try {
-      console.log('[MyoCare Chart] 더미 데이터 로딩 시작:', patientId);
+      console.log('[MyoCare Chart] Supabase 데이터 로딩 시작:', patientId);
       
-      // 더미 환자 데이터
-      const dummyPatient: PatientWithTreatment = {
-        id: patientId,
-        user_id: 'dummy-user',
-        patient_name: '김철수',
-        birth_date: '2012-03-15',
-        chart_number: 'TEST-001',
-        gender: 'M',
-        treatment_method: 'atropine' as TreatmentMethod,
-        created_at: '2024-01-01T00:00:00',
-        updated_at: '2024-01-01T00:00:00',
-        guardian_name: null,
-        guardian_phone: null,
-        phone: null
-      };
-      setPatient(dummyPatient);
+      // 환자 정보 가져오기
+      const patientData = await getPatientById(patientId);
+      if (!patientData) {
+        console.error('[MyoCare Chart] 환자 정보를 찾을 수 없습니다');
+        alert('환자 정보를 찾을 수 없습니다.');
+        return;
+      }
+      setPatient(patientData);
+      console.log('[MyoCare Chart] 환자 정보 로드 완료:', patientData.patient_name);
       
-      // 더미 임계값 설정
-      const dummyThresholds: Tables<'myopia_threshold_settings'> = {
-        id: 'dummy-threshold',
-        user_id: 'dummy-user',
-        se_yellow_threshold: 0.5,
-        se_red_threshold: 1.0,
-        al_yellow_threshold: 0.2,
-        al_red_threshold: 0.3,
-        created_at: '2024-01-01T00:00:00',
-        updated_at: '2024-01-01T00:00:00'
-      };
-      setThresholdSettings(dummyThresholds);
+      // 임계값 설정 가져오기
+      const thresholds = await getMyopiaThresholdSettings();
+      if (thresholds) {
+        setThresholdSettings(thresholds);
+        console.log('[MyoCare Chart] 임계값 설정 로드 완료');
+      }
       
-      // 더미 EMR 설정
-      const dummyEmrSettings = {
-        id: 'dummy-emr',
-        user_id: 'dummy-user',
-        template_format: {},
-        template_variables: ['[치료방법]', '[구면상당치]', '[안축장]', '[SE 진행속도]', '[AL 진행속도]'],
-        custom_comment: '경과 관찰 중입니다.',
-        created_at: '2024-01-01T00:00:00',
-        updated_at: '2024-01-01T00:00:00'
-      };
-      setEmrSettings(dummyEmrSettings);
+      // EMR 설정 가져오기
+      const emrData = await getEMRSettings();
+      if (emrData) {
+        setEmrSettings(emrData);
+        console.log('[MyoCare Chart] EMR 설정 로드 완료');
+      }
       
-      // 더미 방문 데이터 (여러 개의 검사 데이터)
-      const dummyVisits: any[] = [
-        {
-          id: 'visit-1',
-          patient_id: patientId,
-          exam_date: '2024-01-15',
-          myopia_eye_data: [
-            { id: 'eye-1-od', exam_id: 'visit-1', eye_type: 'OD', sphere: -2.5, cylinder: -0.5, se: null, axial_length: 24.2, created_at: '2024-01-15T00:00:00', updated_at: '2024-01-15T00:00:00' },
-            { id: 'eye-1-os', exam_id: 'visit-1', eye_type: 'OS', sphere: -2.25, cylinder: -0.75, se: null, axial_length: 24.1, created_at: '2024-01-15T00:00:00', updated_at: '2024-01-15T00:00:00' }
-          ],
-          myopia_treatments: [{ id: 'treat-1', myopia_record_id: 'visit-1', treatment_method: 'atropine' as TreatmentMethod, new_prescription: true, created_at: '2024-01-15' }],
-          created_at: '2024-01-15T00:00:00',
-          updated_at: '2024-01-15T00:00:00'
-        },
-        {
-          id: 'visit-2',
-          patient_id: patientId,
-          exam_date: '2024-04-20',
-          myopia_eye_data: [
-            { id: 'eye-2-od', myopia_record_id: 'visit-2', eye_type: 'OD', sphere: -3.0, cylinder: -0.5, axis: 180, axial_length: 24.5, created_at: '2024-04-20' },
-            { id: 'eye-2-os', myopia_record_id: 'visit-2', eye_type: 'OS', sphere: -2.75, cylinder: -0.75, axis: 175, axial_length: 24.4, created_at: '2024-04-20' }
-          ],
-          myopia_treatments: [{ id: 'treat-2', myopia_record_id: 'visit-2', treatment_method: 'atropine' as TreatmentMethod, new_prescription: false, created_at: '2024-04-20' }],
-          created_at: '2024-04-20T00:00:00',
-          updated_at: '2024-04-20T00:00:00'
-        },
-        {
-          id: 'visit-3',
-          patient_id: patientId,
-          exam_date: '2024-07-25',
-          myopia_eye_data: [
-            { id: 'eye-3-od', myopia_record_id: 'visit-3', eye_type: 'OD', sphere: -3.5, cylinder: -0.5, axis: 180, axial_length: 24.8, created_at: '2024-07-25' },
-            { id: 'eye-3-os', myopia_record_id: 'visit-3', eye_type: 'OS', sphere: -3.25, cylinder: -0.75, axis: 175, axial_length: 24.7, created_at: '2024-07-25' }
-          ],
-          myopia_treatments: [{ id: 'treat-3', myopia_record_id: 'visit-3', treatment_method: 'ortho_k' as TreatmentMethod, new_prescription: true, created_at: '2024-07-25' }],
-          created_at: '2024-07-25T00:00:00',
-          updated_at: '2024-07-25T00:00:00'
-        },
-        {
-          id: 'visit-4',
-          patient_id: patientId,
-          exam_date: '2024-10-30',
-          myopia_eye_data: [
-            { id: 'eye-4-od', myopia_record_id: 'visit-4', eye_type: 'OD', sphere: -3.75, cylinder: -0.5, axis: 180, axial_length: 25.0, created_at: '2024-10-30' },
-            { id: 'eye-4-os', myopia_record_id: 'visit-4', eye_type: 'OS', sphere: -3.5, cylinder: -0.75, axis: 175, axial_length: 24.9, created_at: '2024-10-30' }
-          ],
-          myopia_treatments: [{ id: 'treat-4', myopia_record_id: 'visit-4', treatment_method: 'ortho_k' as TreatmentMethod, new_prescription: false, created_at: '2024-10-30' }],
-          created_at: '2024-10-30T00:00:00',
-          updated_at: '2024-10-30T00:00:00'
-        }
-      ];
+      // 근시 검사 기록 가져오기
+      const myopiaRecords = await getMyopiaRecords(patientId);
       
-      console.log('[MyoCare Chart] 더미 방문 기록 로드:', {
-        count: dummyVisits.length,
-        visits: dummyVisits.map(v => ({
-          date: v.exam_date,
-          eye_data: v.myopia_eye_data
+      console.log('[MyoCare Chart] 근시 검사 기록 로드:', {
+        count: myopiaRecords.length,
+        records: myopiaRecords.map((r: any) => ({
+          date: r.exam_date,
+          eye_data: r.myopia_eye_data
         }))
       });
       
-      // 방문 날짜 기준으로 오래된 것부터 최신순으로 정렬 (이미 정렬되어 있음)
-      setVisits(dummyVisits);
+      // 방문 날짜 기준으로 오래된 것부터 최신순으로 정렬 (차트에서 시간 순서대로 표시)
+      const sortedVisits = [...myopiaRecords].sort((a: any, b: any) => {
+        return new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime();
+      });
+      
+      setVisits(sortedVisits);
     } catch (error) {
       console.error('[MyoCare Chart] 데이터 로드 실패:', error);
       alert('데이터를 불러오는데 실패했습니다.');
     } finally {
       setLoading(false);
     }
-  }, [patientId]);
+  }, [patientId, authLoading, isSignedIn, supabase]);
 
   useEffect(() => {
     loadPatientData();
@@ -252,43 +186,36 @@ export default function PatientChartPage() {
 
   const handleSave = async (visitId: string) => {
     try {
-      // 더미 데이터 업데이트 (실제로는 메모리에서만 수정)
-      const updatedVisits = visits.map(visit => {
-        if (visit.id === visitId) {
-          return {
-            ...visit,
-            exam_date: editingData.visit_date || visit.exam_date,
-            myopia_eye_data: visit.myopia_eye_data.map(eye => {
-              if (eye.eye_type === 'OD') {
-                return {
-                  ...eye,
-                  sphere: editingData.od_sphere ? parseFloat(editingData.od_sphere) : eye.sphere,
-                  cylinder: editingData.od_cylinder ? parseFloat(editingData.od_cylinder) : eye.cylinder,
-                  axial_length: editingData.od_axial_length ? parseFloat(editingData.od_axial_length) : eye.axial_length,
-                };
-              } else {
-                return {
-                  ...eye,
-                  sphere: editingData.os_sphere ? parseFloat(editingData.os_sphere) : eye.sphere,
-                  cylinder: editingData.os_cylinder ? parseFloat(editingData.os_cylinder) : eye.cylinder,
-                  axial_length: editingData.os_axial_length ? parseFloat(editingData.os_axial_length) : eye.axial_length,
-                };
-              }
-            }),
-            myopia_treatments: [{
-              ...visit.myopia_treatments[0],
-              new_prescription: editingData.new_prescription ?? visit.myopia_treatments[0]?.new_prescription,
-              treatment_method: editingData.treatment_method || visit.myopia_treatments[0]?.treatment_method,
-            }],
-          };
-        }
-        return visit;
-      });
+      console.log('[MyoCare Chart] 검사 데이터 수정 시작:', visitId);
       
-      setVisits(updatedVisits);
+      // updateMyopiaRecord 호출을 위한 데이터 준비
+      const updates = {
+        exam_date: editingData.visit_date,
+        od_data: {
+          sphere: editingData.od_sphere ? parseFloat(editingData.od_sphere) : undefined,
+          cylinder: editingData.od_cylinder ? parseFloat(editingData.od_cylinder) : undefined,
+          axial_length: editingData.od_axial_length ? parseFloat(editingData.od_axial_length) : undefined,
+        },
+        os_data: {
+          sphere: editingData.os_sphere ? parseFloat(editingData.os_sphere) : undefined,
+          cylinder: editingData.os_cylinder ? parseFloat(editingData.os_cylinder) : undefined,
+          axial_length: editingData.os_axial_length ? parseFloat(editingData.os_axial_length) : undefined,
+        },
+        treatment: {
+          treatment_method: editingData.treatment_method || '',
+          new_prescription: editingData.new_prescription || false,
+        },
+      };
+      
+      // Supabase 업데이트 호출
+      await updateMyopiaRecord(visitId, updates);
+      
+      // 데이터 새로고침
+      await loadPatientData();
+      
       setEditingVisitId(null);
       setEditingData({});
-      console.log('[MyoCare Chart] 더미 데이터 수정 완료');
+      console.log('[MyoCare Chart] 검사 데이터 수정 완료');
     } catch (error) {
       console.error('검사 수정 실패:', error);
       alert('수정 중 오류가 발생했습니다.');
@@ -303,10 +230,15 @@ export default function PatientChartPage() {
   const handleDelete = async (visitId: string) => {
     if (confirm('이 검사 기록을 삭제하시겠습니까?')) {
       try {
-        // 더미 데이터에서 삭제 (실제로는 메모리에서만 제거)
-        const updatedVisits = visits.filter(visit => visit.id !== visitId);
-        setVisits(updatedVisits);
-        console.log('[MyoCare Chart] 더미 데이터 삭제 완료');
+        console.log('[MyoCare Chart] 검사 기록 삭제 시작:', visitId);
+        
+        // Supabase에서 삭제
+        await deleteMyopiaRecord(visitId);
+        
+        // 데이터 새로고침
+        await loadPatientData();
+        
+        console.log('[MyoCare Chart] 검사 기록 삭제 완료');
       } catch (error) {
         console.error('검사 삭제 실패:', error);
         alert('삭제 중 오류가 발생했습니다.');

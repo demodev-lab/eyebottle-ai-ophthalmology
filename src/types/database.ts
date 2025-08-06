@@ -165,14 +165,14 @@ export const DEFAULT_SETTINGS: Omit<UserSettings, 'id' | 'user_id' | 'created_at
     },
   },
   treatmentColors: {
-    [TreatmentMethod.ATROPINE_0_042]: '#e3f2fd',
-    [TreatmentMethod.ATROPINE_0_05]: '#bbdefb',
-    [TreatmentMethod.ATROPINE_0_063]: '#90caf9',
-    [TreatmentMethod.ATROPINE_0_125]: '#64b5f6',
-    [TreatmentMethod.DREAM_LENS]: '#e1bee7',
-    [TreatmentMethod.MYOSIGHT]: '#ffccbc',
-    [TreatmentMethod.DIMS_GLASSES]: '#c8e6c9',
-    [TreatmentMethod.COMBINED]: '#b2dfdb',
+    [TreatmentMethod.ATROPINE_0_042]: '#E8F5E9',  // 연한 민트그린
+    [TreatmentMethod.ATROPINE_0_05]: '#E3F2FD',   // 연한 스카이블루
+    [TreatmentMethod.ATROPINE_0_063]: '#F3E5F5',  // 연한 라벤더
+    [TreatmentMethod.ATROPINE_0_125]: '#FCE4EC',  // 연한 핑크
+    [TreatmentMethod.DREAM_LENS]: '#FFF3E0',      // 연한 피치
+    [TreatmentMethod.MYOSIGHT]: '#E0F2F1',        // 연한 시안
+    [TreatmentMethod.DIMS_GLASSES]: '#FFF9C4',    // 연한 레몬
+    [TreatmentMethod.COMBINED]: '#F1F8E9',        // 연한 라임
   },
   emrTemplate: '', // 빈 템플릿으로 설정 (generateTemplate으로 동적 생성)
   emrTemplateVariables: [
