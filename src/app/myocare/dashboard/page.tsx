@@ -12,6 +12,7 @@ import {
 } from '@/types/database';
 import { Users, AlertTriangle, Activity, CheckCircle, TrendingUp, Calendar, BarChart3 } from 'lucide-react';
 import { TREATMENT_COLORS_PASTEL, TREATMENT_COLORS_SOLID } from '@/constants';
+import { getDisplaySettings } from '@/lib/supabase-storage';
 // Recharts는 동적 import로 로드하여 번들 크기 최적화
 import dynamic from 'next/dynamic';
 import { Suspense } from 'react';
@@ -58,6 +59,7 @@ export default function DashboardPage() {
     recentPatients: 0,
     treatmentDistribution: {} as Record<TreatmentMethod, number>,
   });
+  const [treatmentColors, setTreatmentColors] = useState<Record<string, string>>(TREATMENT_COLORS_SOLID);
   const [loading, setLoading] = useState(true);
   const [noUser, setNoUser] = useState(false);
 
@@ -81,6 +83,17 @@ export default function DashboardPage() {
       // Supabase 대시보드 통계 로드
       const dashboardStats = await loadDashboardStats();
       setStats(dashboardStats);
+      
+      // 디스플레이 설정 (치료 색상) 로드
+      try {
+        const displaySettings = await getDisplaySettings();
+        if (displaySettings?.treatment_colors) {
+          setTreatmentColors(displaySettings.treatment_colors);
+          console.log('[Dashboard] 치료 색상 설정 로드 완료');
+        }
+      } catch (error) {
+        console.log('[Dashboard] 치료 색상 로드 실패, 기본값 사용:', error);
+      }
     } catch (error) {
       console.error('대시보드 데이터 로드 실패:', error);
     } finally {
@@ -309,7 +322,7 @@ export default function DashboardPage() {
                   </div>
                 </div>
               }>
-                <DashboardPieChart treatmentDistribution={stats.treatmentDistribution} />
+                <DashboardPieChart treatmentDistribution={stats.treatmentDistribution} treatmentColors={treatmentColors} />
               </Suspense>
               
               {/* 치료방법 요약 통계 */}

@@ -17,7 +17,8 @@ import {
   updateMyopiaRecord, 
   deleteMyopiaRecord, 
   getMyopiaThresholdSettings,
-  getEMRSettings 
+  getEMRSettings,
+  getDisplaySettings 
 } from '@/lib/supabase-storage';
 import { TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
 import type { Tables } from '@/types/supabase';
@@ -83,6 +84,7 @@ export default function PatientChartPage() {
   const [visits, setVisits] = useState<MyopiaRecordWithData[]>([]);
   const [thresholdSettings, setThresholdSettings] = useState<Tables<'myopia_threshold_settings'> | null>(null);
   const [emrSettings, setEmrSettings] = useState<Tables<'emr_template_settings'> | null>(null);
+  const [treatmentColors, setTreatmentColors] = useState<Record<string, string>>(TREATMENT_COLORS_SOLID);
   const [loading, setLoading] = useState(true);
   const [selectedEye, setSelectedEye] = useState<'both' | 'od' | 'os'>('both');
   const [copyButtonText, setCopyButtonText] = useState('EMR 복사');
@@ -126,6 +128,13 @@ export default function PatientChartPage() {
         // 기본 설정인 경우
         setEmrSettings(null);
         console.log('[MyoCare Chart] EMR 기본 설정 사용');
+      }
+      
+      // 디스플레이 설정 (치료 색상) 가져오기
+      const displaySettings = await getDisplaySettings();
+      if (displaySettings?.treatment_colors) {
+        setTreatmentColors(displaySettings.treatment_colors);
+        console.log('[MyoCare Chart] 치료 색상 설정 로드 완료');
       }
       
       // 근시 검사 기록 가져오기
@@ -515,7 +524,7 @@ export default function PatientChartPage() {
         const endAge = calculateAge(patient.birth_date, nextVisit.exam_date);
         
         // 임계값 설정에서 치료 색상 가져오기 (Supabase에는 treatmentColors가 없으므로 기본값 사용)
-        const treatmentColor = TREATMENT_COLORS_SOLID[treatmentMethod as TreatmentMethod];
+        const treatmentColor = treatmentColors[treatmentMethod as string] || treatmentColors[treatmentMethod as TreatmentMethod];
         const fillColor = treatmentColor ? hexToRgba(treatmentColor, MYOCARE_CHART_CONSTANTS.TREATMENT_AREA_OPACITY) : 'rgba(240, 240, 240, 0.15)';
         
         areas.push({
@@ -538,7 +547,7 @@ export default function PatientChartPage() {
       const startAge = calculateAge(patient.birth_date, lastVisit.exam_date);
       const currentAge = calculateAge(patient.birth_date);
       
-      const treatmentColor = TREATMENT_COLORS_SOLID[lastTreatmentMethod as TreatmentMethod];
+      const treatmentColor = treatmentColors[lastTreatmentMethod as string] || treatmentColors[lastTreatmentMethod as TreatmentMethod];
       const fillColor = treatmentColor 
         ? hexToRgba(treatmentColor, MYOCARE_CHART_CONSTANTS.CURRENT_TREATMENT_OPACITY) // 현재 치료 중이므로 약간 더 진하게
         : 'rgba(240, 240, 240, 0.25)'; // 기본 색상
@@ -1039,7 +1048,7 @@ export default function PatientChartPage() {
                       <div key={method} className="flex items-center space-x-1">
                         <div 
                           className="w-3 h-3 rounded" 
-                          style={{ backgroundColor: TREATMENT_COLORS_SOLID[method!] }}
+                          style={{ backgroundColor: treatmentColors[method as string] || treatmentColors[method!] }}
                         />
                         <span className="text-xs text-slate-600">
                           {TREATMENT_METHOD_LABELS[method as TreatmentMethod]}
@@ -1132,7 +1141,7 @@ export default function PatientChartPage() {
                       <div key={method} className="flex items-center space-x-1">
                         <div 
                           className="w-3 h-3 rounded" 
-                          style={{ backgroundColor: TREATMENT_COLORS_SOLID[method!] }}
+                          style={{ backgroundColor: treatmentColors[method as string] || treatmentColors[method!] }}
                         />
                         <span className="text-xs text-slate-600">
                           {TREATMENT_METHOD_LABELS[method as TreatmentMethod]}

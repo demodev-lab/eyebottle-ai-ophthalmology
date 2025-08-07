@@ -11,7 +11,7 @@ import {
   saveDisplaySettings
 } from '@/lib/supabase-storage';
 import type { Tables } from '@/types/supabase';
-import { Save, RotateCcw } from 'lucide-react';
+import { Save, RotateCcw, Settings } from 'lucide-react';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
 import { DEFAULT_SETTINGS } from '@/types/database';
@@ -30,7 +30,7 @@ const DEFAULT_THRESHOLD_SETTINGS = {
 
 const DEFAULT_EMR_VARIABLES = [
   '[치료방법]',
-  '[구면상당치]',
+  '[등가구면굴절력]',
   '[안축장]',
   '[SE 진행속도]',
   '[AL 진행속도]',
@@ -42,6 +42,9 @@ const DEFAULT_EMR_VARIABLES = [
 // The keys in DEFAULT_SETTINGS.treatmentColors are already the enum values
 const TREATMENT_METHOD_COLORS = DEFAULT_SETTINGS.treatmentColors;
 
+// 기본 사용자 경과 문구
+const DEFAULT_CUSTOM_COMMENT = '4개월 뒤 경과관찰, AL, 안경시력, 교정 후 진료';
+
 export default function SettingsPage() {
   const { supabase, isLoading: authLoading } = useSupabaseAuth();
   const { isSignedIn } = useAuth();
@@ -51,7 +54,7 @@ export default function SettingsPage() {
   const [treatmentColors, setTreatmentColors] = useState(TREATMENT_METHOD_COLORS);
   const [emrTemplate, setEMRTemplate] = useState('');
   const [selectedVariables, setSelectedVariables] = useState<string[]>(DEFAULT_EMR_VARIABLES);
-  const [customComment, setCustomComment] = useState('');
+  const [customComment, setCustomComment] = useState(DEFAULT_CUSTOM_COMMENT);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -81,20 +84,22 @@ export default function SettingsPage() {
         setEMRSettings(emr as Tables<'emr_template_settings'>);
         const templateVars = (emr.template_variables as string[]) || DEFAULT_EMR_VARIABLES;
         setSelectedVariables(templateVars);
-        setCustomComment(emr.custom_comment || '');
-        // Generate template based on saved variables
-        const template = generateTemplate(templateVars, emr.custom_comment || '');
-        setEMRTemplate(template);
+        // 저장된 값이 있으면 사용, 없으면 기본 예시 문구 사용
+        setCustomComment(emr.custom_comment || DEFAULT_CUSTOM_COMMENT);
+        // Generate sample template for preview
+        const sampleTemplate = generateSampleTemplate(templateVars, emr.custom_comment || DEFAULT_CUSTOM_COMMENT);
+        setEMRTemplate(sampleTemplate);
       } else {
         // Create default EMR settings if not exists
-        const template = generateTemplate(DEFAULT_EMR_VARIABLES, '');
+        const template = generateTemplate(DEFAULT_EMR_VARIABLES, DEFAULT_CUSTOM_COMMENT);
+        const sampleTemplate = generateSampleTemplate(DEFAULT_EMR_VARIABLES, DEFAULT_CUSTOM_COMMENT);
         const newEMR = await saveEMRSettings({
           template_variables: DEFAULT_EMR_VARIABLES,
           template: template,
-          custom_comment: ''
+          custom_comment: DEFAULT_CUSTOM_COMMENT
         });
         setEMRSettings(newEMR);
-        setEMRTemplate(template);
+        setEMRTemplate(sampleTemplate);
       }
 
       // Load display settings (treatment colors)
@@ -115,8 +120,9 @@ export default function SettingsPage() {
     loadSettings();
   }, [loadSettings]);
 
-  const handleSave = async () => {
-    console.group('[SettingsPage] Saving settings');
+  // 임계값 설정 저장
+  const handleSaveThreshold = async () => {
+    console.group('[SettingsPage] Saving threshold settings');
     
     if (!thresholdSettings) {
       console.error('No threshold settings to save');
@@ -126,7 +132,6 @@ export default function SettingsPage() {
 
     setSaving(true);
     try {
-      // Save threshold settings
       await saveMyopiaThresholdSettings({
         se_yellow_threshold: thresholdSettings.se_yellow_threshold || 0.75,
         se_red_threshold: thresholdSettings.se_red_threshold || 1.50,
@@ -134,7 +139,44 @@ export default function SettingsPage() {
         al_red_threshold: thresholdSettings.al_red_threshold || 0.60,
       });
 
-      // Save EMR settings
+      console.log('Threshold settings saved successfully');
+      alert('임계값 설정이 저장되었습니다.');
+    } catch (error) {
+      console.error('Error saving threshold settings:', error);
+      alert('임계값 설정 저장에 실패했습니다.');
+    } finally {
+      setSaving(false);
+      console.groupEnd();
+    }
+  };
+
+  // 치료 색상 저장
+  const handleSaveTreatmentColors = async () => {
+    console.group('[SettingsPage] Saving treatment colors');
+    
+    setSaving(true);
+    try {
+      await saveDisplaySettings({
+        treatment_colors: treatmentColors
+      });
+
+      console.log('Treatment colors saved successfully');
+      alert('치료 색상이 저장되었습니다.');
+    } catch (error) {
+      console.error('Error saving treatment colors:', error);
+      alert('치료 색상 저장에 실패했습니다.');
+    } finally {
+      setSaving(false);
+      console.groupEnd();
+    }
+  };
+
+  // EMR 템플릿 저장
+  const handleSaveEMR = async () => {
+    console.group('[SettingsPage] Saving EMR settings');
+    
+    setSaving(true);
+    try {
       const template = generateTemplate(selectedVariables, customComment);
       await saveEMRSettings({
         template_variables: selectedVariables,
@@ -142,38 +184,44 @@ export default function SettingsPage() {
         custom_comment: customComment
       });
 
-      // Save display settings (treatment colors)
-      await saveDisplaySettings({
-        treatment_colors: treatmentColors
-      });
-
-      console.log('Settings saved successfully');
-      alert('설정이 저장되었습니다.');
+      console.log('EMR settings saved successfully');
+      alert('EMR 템플릿이 저장되었습니다.');
     } catch (error) {
-      console.error('Error saving settings:', error);
-      alert('설정 저장에 실패했습니다.');
+      console.error('Error saving EMR settings:', error);
+      alert('EMR 템플릿 저장에 실패했습니다.');
     } finally {
       setSaving(false);
       console.groupEnd();
     }
   };
 
-  const handleReset = () => {
-    if (confirm('모든 설정을 초기값으로 되돌리시겠습니까?')) {
-      // Reset threshold settings
+  // 임계값 초기화
+  const handleResetThreshold = () => {
+    if (confirm('임계값 설정을 초기값으로 되돌리시겠습니까?')) {
       setThresholdSettings({
         ...thresholdSettings!,
         ...DEFAULT_THRESHOLD_SETTINGS,
       });
-      
-      // Reset EMR settings
-      setSelectedVariables(DEFAULT_EMR_VARIABLES);
-      setCustomComment('');
-      const newTemplate = generateTemplate(DEFAULT_EMR_VARIABLES, '');
-      setEMRTemplate(newTemplate);
-      
-      // Reset treatment colors
+      alert('임계값 설정이 초기화되었습니다.');
+    }
+  };
+
+  // 치료 색상 초기화
+  const handleResetTreatmentColors = () => {
+    if (confirm('치료 색상을 초기값으로 되돌리시겠습니까?')) {
       setTreatmentColors(TREATMENT_METHOD_COLORS);
+      alert('치료 색상이 초기화되었습니다.');
+    }
+  };
+
+  // EMR 템플릿 초기화
+  const handleResetEMR = () => {
+    if (confirm('EMR 템플릿을 초기값으로 되돌리시겠습니까?')) {
+      setSelectedVariables(DEFAULT_EMR_VARIABLES);
+      setCustomComment(DEFAULT_CUSTOM_COMMENT);
+      const newTemplate = generateSampleTemplate(DEFAULT_EMR_VARIABLES, DEFAULT_CUSTOM_COMMENT);
+      setEMRTemplate(newTemplate);
+      alert('EMR 템플릿이 초기화되었습니다.');
     }
   };
 
@@ -187,7 +235,7 @@ export default function SettingsPage() {
     }
     
     // SE 정보
-    if (variables.includes('[구면상당치]')) {
+    if (variables.includes('[등가구면굴절력]')) {
       template += '우안 S.E.: [SE_OD] D / 좌안 S.E.: [SE_OS] D\n';
     }
     
@@ -227,6 +275,56 @@ export default function SettingsPage() {
     return template.trim();
   };
 
+  // 예시 데이터로 템플릿 생성
+  const generateSampleTemplate = (variables: string[], comment?: string) => {
+    let template = '';
+    
+    // 치료방법
+    if (variables.includes('[치료방법]')) {
+      template += '치료방법: 아트로핀 0.01%\n\n';
+    }
+    
+    // SE 정보
+    if (variables.includes('[등가구면굴절력]')) {
+      template += '우안 S.E.: -3.50 D / 좌안 S.E.: -3.75 D\n';
+    }
+    
+    // AL 정보
+    if (variables.includes('[안축장]')) {
+      template += '우안 안축장: 25.2 mm / 좌안 안축장: 25.4 mm\n';
+    }
+    
+    // 진행속도
+    const hasSEProgress = variables.includes('[SE 진행속도]');
+    const hasALProgress = variables.includes('[AL 진행속도]');
+    
+    if (hasSEProgress || hasALProgress) {
+      template += '\n연간 진행속도:\n';
+      
+      // SE 진행속도
+      if (hasSEProgress) {
+        template += '우안 S.E.: -0.75 D/yr / 좌안 S.E.: -0.80 D/yr\n';
+      }
+      
+      // AL 진행속도
+      if (hasALProgress) {
+        template += '우안 A.L.: 0.35 mm/yr / 좌안 A.L.: 0.38 mm/yr\n';
+      }
+    }
+    
+    // 안경처방
+    if (variables.includes('[안경처방]')) {
+      template += '\n당일 안경처방함';
+    }
+    
+    // 사용자 경과 문구
+    if (variables.includes('[사용자 경과 문구]')) {
+      template += comment ? `\n${comment}` : '\n4개월 뒤 경과관찰, AL, 안경시력, 교정 후 진료';
+    }
+    
+    return template.trim();
+  };
+
   const updateThreshold = (
     type: 'se' | 'al',
     level: 'yellow' | 'red',
@@ -258,15 +356,15 @@ export default function SettingsPage() {
       : [...selectedVariables, variable];
     setSelectedVariables(updatedVariables);
     
-    // 템플릿 자동 업데이트
-    const newTemplate = generateTemplate(updatedVariables, customComment);
+    // 예시 템플릿 자동 업데이트
+    const newTemplate = generateSampleTemplate(updatedVariables, customComment);
     setEMRTemplate(newTemplate);
   };
 
   const handleCustomCommentChange = (comment: string) => {
     setCustomComment(comment);
-    // 템플릿 실시간 업데이트
-    const newTemplate = generateTemplate(selectedVariables, comment);
+    // 예시 템플릿 실시간 업데이트
+    const newTemplate = generateSampleTemplate(selectedVariables, comment);
     setEMRTemplate(newTemplate);
   };
 
@@ -295,44 +393,36 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="flex justify-center">
-      <div className="space-y-6 max-w-7xl w-full">
-        <div className="flex justify-between items-center mb-2">
-          <div>
-            <h1 className="text-4xl font-bold text-slate-800">설정</h1>
-            <p className="text-lg text-slate-600 mt-1">근시케어 차트의 각종 설정을 관리하세요</p>
-          </div>
-          <div className="flex gap-3">
-            <Button 
-              variant="outline" 
-              onClick={handleReset}
-              className="border-slate-200 hover:bg-slate-50 text-slate-700 h-12 px-5 text-base font-medium"
-            >
-              <RotateCcw className="mr-2 h-5 w-5" />
-              초기화
-            </Button>
-            <Button 
-              onClick={handleSave} 
-              disabled={saving}
-              className="bg-blue-600 hover:bg-blue-700 text-white shadow-md h-12 px-6 text-base font-medium"
-            >
-              <Save className="mr-2 h-5 w-5" />
-              {saving ? '저장 중...' : '설정 저장'}
-            </Button>
+    <div className="container mx-auto p-6 space-y-6">
+      {/* 헤더 섹션 - 대시보드/환자관리와 일관된 디자인 */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+        <div className="space-y-1">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+              <Settings className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">설정</h1>
+              <p className="text-slate-600 font-medium">근시케어 차트의 각종 설정을 관리하세요</p>
+            </div>
           </div>
         </div>
+      </div>
 
-        {/* 탭 네비게이션 */}
-        <div className="border-b border-slate-200">
-          <SettingsTabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
-        </div>
+      {/* 탭 네비게이션 */}
+      <div className="border-b border-slate-200">
+        <SettingsTabNavigation activeTab={activeTab} onTabChange={setActiveTab} />
+      </div>
 
-        {/* 탭 컨텐츠 */}
-        <div className="mt-6">
+      {/* 탭 컨텐츠 */}
+      <div className="mt-6">
           {activeTab === 'threshold' && (
             <ThresholdSettings
               thresholdSettings={thresholdSettings}
               onUpdateThreshold={updateThreshold}
+              onSave={handleSaveThreshold}
+              onReset={handleResetThreshold}
+              saving={saving}
             />
           )}
           
@@ -340,6 +430,9 @@ export default function SettingsPage() {
             <TreatmentColorSettings
               treatmentColors={treatmentColors}
               onUpdateColor={updateTreatmentColor}
+              onSave={handleSaveTreatmentColors}
+              onReset={handleResetTreatmentColors}
+              saving={saving}
             />
           )}
           
@@ -350,9 +443,11 @@ export default function SettingsPage() {
               emrTemplate={emrTemplate}
               onVariableToggle={handleVariableToggle}
               onCustomCommentChange={handleCustomCommentChange}
+              onSave={handleSaveEMR}
+              onReset={handleResetEMR}
+              saving={saving}
             />
           )}
-        </div>
       </div>
     </div>
   );

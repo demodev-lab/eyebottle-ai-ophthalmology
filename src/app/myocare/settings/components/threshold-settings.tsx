@@ -3,6 +3,8 @@
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { Save, RotateCcw } from 'lucide-react';
 import type { Tables } from '@/types/supabase';
 
 interface ThresholdSettingsProps {
@@ -12,11 +14,17 @@ interface ThresholdSettingsProps {
     level: 'yellow' | 'red',
     value: string
   ) => void;
+  onSave: () => Promise<void>;
+  onReset: () => void;
+  saving: boolean;
 }
 
 export function ThresholdSettings({ 
   thresholdSettings, 
-  onUpdateThreshold 
+  onUpdateThreshold,
+  onSave,
+  onReset,
+  saving
 }: ThresholdSettingsProps) {
   if (!thresholdSettings) {
     return (
@@ -28,11 +36,31 @@ export function ThresholdSettings({
 
   return (
     <div className="space-y-5">
-      <div>
-        <h2 className="text-2xl font-bold text-slate-800">진행 임계값 설정</h2>
-        <p className="text-base text-slate-600 mt-1">
-          연간 진행 속도 임계값을 설정합니다. 설정값을 초과하면 해당 위험도로 분류됩니다.
-        </p>
+      <div className="flex justify-between items-start">
+        <div>
+          <h2 className="text-2xl font-bold text-slate-800">진행 임계값 설정</h2>
+          <p className="text-base text-slate-600 mt-1">
+            연간 진행 속도 임계값을 설정합니다. 설정값을 초과하면 해당 위험도로 분류됩니다.
+          </p>
+        </div>
+        <div className="flex gap-3">
+          <Button 
+            variant="outline" 
+            onClick={onReset}
+            className="border-slate-200 hover:bg-slate-50 text-slate-700 h-10 px-4 text-sm font-medium"
+          >
+            <RotateCcw className="mr-2 h-4 w-4" />
+            초기화
+          </Button>
+          <Button 
+            onClick={onSave} 
+            disabled={saving}
+            className="bg-blue-600 hover:bg-blue-700 text-white shadow-md h-10 px-4 text-sm font-medium"
+          >
+            <Save className="mr-2 h-4 w-4" />
+            {saving ? '저장 중...' : '저장'}
+          </Button>
+        </div>
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

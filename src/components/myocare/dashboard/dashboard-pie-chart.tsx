@@ -14,16 +14,18 @@ import { TREATMENT_COLORS_SOLID } from '@/constants';
 
 interface DashboardPieChartProps {
   treatmentDistribution: Record<TreatmentMethod, number>;
+  treatmentColors?: Record<string, string>;
 }
 
-export function DashboardPieChart({ treatmentDistribution }: DashboardPieChartProps) {
+export function DashboardPieChart({ treatmentDistribution, treatmentColors }: DashboardPieChartProps) {
   const chartData = useMemo(() => {
+    const colors = treatmentColors || TREATMENT_COLORS_SOLID;
     return Object.entries(treatmentDistribution).map(([method, count]) => ({
       name: TREATMENT_METHOD_LABELS[method as TreatmentMethod],
       value: count,
-      color: TREATMENT_COLORS_SOLID[method] || '#6b7280'
+      color: colors[method] || '#6b7280'
     }));
-  }, [treatmentDistribution]);
+  }, [treatmentDistribution, treatmentColors]);
 
   if (chartData.length === 0 || chartData.every(item => item.value === 0)) {
     return (
