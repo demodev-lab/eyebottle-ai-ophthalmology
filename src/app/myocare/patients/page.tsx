@@ -33,6 +33,7 @@ import {
 } from '@/types/database';
 import type { Tables } from '@/types/supabase';
 import { Search, UserPlus, Users, Edit2, Trash2, Activity, AlertTriangle, TrendingUp, Calendar } from 'lucide-react';
+import { toast } from 'sonner';
 import { NewPatientModal } from '@/components/myocare/patients/new-patient-modal-supabase';
 import { EditPatientModal } from '@/components/myocare/patients/edit-patient-modal-supabase';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
@@ -164,9 +165,11 @@ export default function PatientsPage() {
       try {
         await deletePatient(patientId);
         console.log('Patient deleted successfully');
+        toast.success('환자 정보가 삭제되었습니다.');
         await loadPatients();
       } catch (error) {
         console.error('Error deleting patient:', error);
+        toast.error('환자 삭제 중 오류가 발생했습니다.');
         alert('환자 삭제 중 오류가 발생했습니다.');
       }
     }
@@ -188,9 +191,11 @@ export default function PatientsPage() {
       });
       console.log('Patient created successfully');
       setShowNewPatientModal(false);
+      toast.success('새 환자가 등록되었습니다.');
       await loadPatients();
     } catch (error) {
       console.error('Error creating patient:', error);
+      toast.error('환자 등록 중 오류가 발생했습니다.');
       alert('환자 등록 중 오류가 발생했습니다.');
     }
     console.groupEnd();
@@ -204,9 +209,11 @@ export default function PatientsPage() {
       await updatePatient(patientId, updates);
       console.log('Patient updated successfully');
       setEditingPatient(null);
+      toast.success('환자 정보가 수정되었습니다.');
       await loadPatients();
     } catch (error) {
       console.error('Error updating patient:', error);
+      toast.error('환자 정보 수정 중 오류가 발생했습니다.');
       alert('환자 정보 수정 중 오류가 발생했습니다.');
     }
     console.groupEnd();

@@ -1,6 +1,11 @@
 // 최근 검진 결과 저장/조회 로직
 // 추후 Supabase로 마이그레이션 가능하도록 Promise 기반으로 작성
 
+import { 
+  saveExamResult as saveExamToSupabase,
+  getCurrentUserIdWithClerkInfo
+} from './supabase-storage'
+
 // 검진 데이터 타입 정의
 export type ExamData = DiabeticData | HypertensionData | ComprehensiveData
 
@@ -212,4 +217,162 @@ export function getExamTypeLabel(examType: SavedExamResult['examType']): string 
 export async function clearAllExams(): Promise<void> {
   localStorage.removeItem(STORAGE_KEY)
   console.log('모든 검진 결과가 삭제되었습니다.')
+}
+
+/**
+ * Supabase에 검진 결과를 저장합니다.
+ * 환자 정보를 먼저 조회/생성하고, 데이터를 변환하여 저장합니다.
+ */
+export async function saveExamResultToSupabase(
+  examType: SavedExamResult['examType'],
+  patientName: string,
+  examDate: string,
+  doctorName: string,
+  examData: ExamData,
+  clerkUser?: {
+    id: string;
+    primaryEmailAddress?: { emailAddress: string } | null;
+    fullName?: string | null;
+    firstName?: string | null;
+    username?: string | null;
+  } | null
+): Promise<void> {
+  try {
+    console.log('[saveExamResultToSupabase] Starting Supabase save process')
+    
+    // Clerk 사용자 정보가 없으면 실패
+    if (!clerkUser) {
+      console.log('[saveExamResultToSupabase] No Clerk user provided, skipping Supabase save')
+      throw new Error('User not authenticated')
+    }
+
+    // 사용자 ID 확인
+    const userId = await getCurrentUserIdWithClerkInfo(clerkUser)
+    if (!userId) {
+      throw new Error('Failed to get user ID')
+    }
+
+    // 1. 환자 조회 또는 생성
+    let patientId: string | null = null
+    const birthDate = 'birthDate' in examData ? examData.birthDate : ''
+    
+    // Supabase 클라이언트 직접 사용하여 환자 조회/생성
+    const { createClient } = await import('../utils/supabase/client')
+    const supabase = createClient()
+    
+    // 기존 환자 조회 (이름과 생년월일로)
+    const { data: existingPatients, error: patientsError } = await supabase
+      .from('patients')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('patient_name', patientName)
+      .eq('birth_date', birthDate)
+      .maybeSingle()
+    
+    if (patientsError && patientsError.code !== 'PGRST116') {
+      console.error('[saveExamResultToSupabase] Error checking existing patient:', patientsError)
+      throw patientsError
+    }
+    
+    if (existingPatients) {
+      patientId = existingPatients.id
+      console.log('[saveExamResultToSupabase] Found existing patient:', patientId)
+    } else {
+      // 새 환자 생성
+      const { data: newPatient, error: createError } = await supabase
+        .from('patients')
+        .insert({
+          user_id: userId,
+          patient_name: patientName,
+          birth_date: birthDate,
+          gender: 'M' as const, // 기본값, 추후 개선 필요
+        })
+        .select()
+        .single()
+      
+      if (createError) {
+        console.error('[saveExamResultToSupabase] Error creating patient:', createError)
+        throw createError
+      }
+      
+      patientId = newPatient.id
+      console.log('[saveExamResultToSupabase] Created new patient:', patientId)
+    }
+
+    // 2. 데이터 변환
+    const commonData = {
+      od_visual_acuity: 'vision' in examData ? examData.vision.od.naked : '',
+      od_corrected_visual: 'vision' in examData ? examData.vision.od.corrected : '',
+      os_visual_acuity: 'vision' in examData ? examData.vision.os.naked : '',
+      os_corrected_visual: 'vision' in examData ? examData.vision.os.corrected : '',
+      od_iop: 'iop' in examData && examData.iop.od ? Number(examData.iop.od) : undefined,
+      os_iop: 'iop' in examData && examData.iop.os ? Number(examData.iop.os) : undefined,
+    }
+
+    // 3. 검진 타입별 특화 데이터 준비
+    let specificData: any = {}
+    
+    switch (examType) {
+      case 'diabetic':
+        const diabeticData = examData as DiabeticData
+        specificData = {
+          od_stage: diabeticData.fundus.od.stage,
+          os_stage: diabeticData.fundus.os.stage,
+          od_additional: diabeticData.fundus.od.additional,
+          os_additional: diabeticData.fundus.os.additional,
+          follow_up: diabeticData.summary.followUp,
+        }
+        break
+        
+      case 'hypertension':
+        const hypertensionData = examData as HypertensionData
+        specificData = {
+          od_stage: hypertensionData.fundus.od.stage,
+          os_stage: hypertensionData.fundus.os.stage,
+          od_additional: hypertensionData.fundus.od.additional,
+          os_additional: hypertensionData.fundus.os.additional,
+          blood_pressure_target: hypertensionData.summary.bloodPressureTarget,
+          follow_up: hypertensionData.summary.followUp,
+        }
+        break
+        
+      case 'comprehensive':
+        const comprehensiveData = examData as ComprehensiveData
+        specificData = {
+          risk_level: comprehensiveData.summary.riskLevel,
+          main_findings: comprehensiveData.summary.mainFindings,
+          follow_up: comprehensiveData.summary.followUp,
+          comprehensive_finding: comprehensiveData.summary.comprehensiveFinding,
+          refraction: comprehensiveData.basicExam.refraction,
+          external_eye: comprehensiveData.basicExam.externalEye,
+          lens: comprehensiveData.basicExam.lens,
+          fundus: comprehensiveData.basicExam.fundus,
+          topography: comprehensiveData.detailedExam.topography,
+          oct: comprehensiveData.detailedExam.oct,
+          visual_field: comprehensiveData.detailedExam.visualField,
+          sono: comprehensiveData.detailedExam.sono,
+        }
+        break
+    }
+
+    // 4. Supabase에 저장
+    const examTypeMap = {
+      'diabetic': 'diabetes',
+      'hypertension': 'hypertension', 
+      'comprehensive': 'comprehensive'
+    } as const
+    
+    await saveExamToSupabase({
+      patient_id: patientId,
+      exam_date: examDate,
+      exam_type: examTypeMap[examType] as 'diabetes' | 'hypertension' | 'comprehensive',
+      common_data: commonData,
+      specific_data: specificData,
+    })
+    
+    console.log('[saveExamResultToSupabase] Successfully saved to Supabase')
+  } catch (error) {
+    console.error('[saveExamResultToSupabase] Failed to save to Supabase:', error)
+    throw error
+  }
 }

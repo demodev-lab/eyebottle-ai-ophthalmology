@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter, useParams } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import {
@@ -29,8 +29,10 @@ import {
   calculateSE
 } from '@/lib/calculations';
 import { ArrowLeft, Printer, FileText, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
 import { PrintFooter } from '@/components/print';
+import { MYOCARE_CHART_CONSTANTS } from '@/constants';
 // 인쇄 스타일을 동적으로 로드하여 성능 최적화
 import { usePrintStyles } from '@/hooks/use-print-styles';
 import { TREATMENT_COLORS_SOLID, PRINT_CONSTANTS } from '@/constants';
@@ -101,6 +103,7 @@ export default function PatientChartPage() {
       const patientData = await getPatientById(patientId);
       if (!patientData) {
         console.error('[MyoCare Chart] 환자 정보를 찾을 수 없습니다');
+        toast.error('환자 정보를 찾을 수 없습니다.');
         alert('환자 정보를 찾을 수 없습니다.');
         return;
       }
@@ -140,6 +143,7 @@ export default function PatientChartPage() {
       setVisits(sortedVisits);
     } catch (error) {
       console.error('[MyoCare Chart] 데이터 로드 실패:', error);
+      toast.error('데이터를 불러오는데 실패했습니다.');
       alert('데이터를 불러오는데 실패했습니다.');
     } finally {
       setLoading(false);
@@ -181,8 +185,10 @@ export default function PatientChartPage() {
       await loadPatientData();
       
       console.log('[MyoCare Chart] 검사 데이터 수정 완료');
+      toast.success('검사 데이터가 수정되었습니다.');
     } catch (error) {
       console.error('검사 수정 실패:', error);
+      toast.error('수정 중 오류가 발생했습니다.');
       alert('수정 중 오류가 발생했습니다.');
     }
   };
@@ -198,8 +204,10 @@ export default function PatientChartPage() {
       await loadPatientData();
       
       console.log('[MyoCare Chart] 검사 기록 삭제 완료');
+      toast.success('검사 기록이 삭제되었습니다.');
     } catch (error) {
       console.error('검사 삭제 실패:', error);
+      toast.error('삭제 중 오류가 발생했습니다.');
       alert('삭제 중 오류가 발생했습니다.');
     }
   };
@@ -208,7 +216,7 @@ export default function PatientChartPage() {
   const waitForSVGRender = (): Promise<void> => {
     return new Promise((resolve) => {
       let attempts = 0;
-      const maxAttempts = 30; // 최대 3초 대기 (100ms * 30)
+      const maxAttempts = MYOCARE_CHART_CONSTANTS.SVG_RENDER_MAX_ATTEMPTS; // 최대 3초 대기
       
       const checkSVG = () => {
         attempts++;
@@ -237,7 +245,7 @@ export default function PatientChartPage() {
           return;
         }
         
-        setTimeout(checkSVG, 100);
+        setTimeout(checkSVG, MYOCARE_CHART_CONSTANTS.SVG_RENDER_CHECK_INTERVAL);
       };
       
       checkSVG();
@@ -272,7 +280,7 @@ export default function PatientChartPage() {
       await waitForSVGRender();
       
       // 추가 안전 여유 시간
-      await new Promise(resolve => setTimeout(resolve, 200));
+      await new Promise(resolve => setTimeout(resolve, MYOCARE_CHART_CONSTANTS.SVG_RENDER_SAFETY_DELAY));
       
       console.log('[MyoCare Chart] 인쇄 시작');
       window.print();
@@ -386,6 +394,7 @@ export default function PatientChartPage() {
       console.log('[MyoCare Chart] PDF 생성 시작');
       
       if (!patient) {
+        toast.error('환자 정보를 불러올 수 없습니다.');
         alert('환자 정보를 불러올 수 없습니다.');
         return;
       }
@@ -423,8 +432,10 @@ export default function PatientChartPage() {
       URL.revokeObjectURL(url);
       
       console.log('[MyoCare Chart] PDF 다운로드 완료');
+      toast.success('PDF 파일이 다운로드되었습니다.');
     } catch (error) {
       console.error('[MyoCare Chart] PDF 생성 중 오류:', error);
+      toast.error('PDF 생성 중 오류가 발생했습니다.');
       alert('PDF 생성 중 오류가 발생했습니다.');
     }
   };
@@ -452,11 +463,13 @@ export default function PatientChartPage() {
       
       // 성공 피드백
       setCopyButtonText('복사됨!');
+      toast.success('EMR 데이터가 클립보드에 복사되었습니다.');
       setTimeout(() => {
         setCopyButtonText('EMR 복사');
-      }, 2000);
+      }, MYOCARE_CHART_CONSTANTS.EMR_COPY_SUCCESS_DURATION);
     } catch (error) {
       console.error('EMR 복사 실패:', error);
+      toast.error('클립보드 복사에 실패했습니다.');
       alert('클립보드 복사에 실패했습니다.');
     }
   };
@@ -469,8 +482,8 @@ export default function PatientChartPage() {
       hex;
   };
 
-  // 치료 구간 계산
-  const getTreatmentAreas = (): TreatmentArea[] => {
+  // 치료 구간 계산 - useMemo로 최적화
+  const treatmentAreas = useMemo((): TreatmentArea[] => {
     const areas: TreatmentArea[] = [];
     if (visits.length < 1 || !patient) return areas;
     
@@ -499,7 +512,7 @@ export default function PatientChartPage() {
         
         // 임계값 설정에서 치료 색상 가져오기 (Supabase에는 treatmentColors가 없으므로 기본값 사용)
         const treatmentColor = TREATMENT_COLORS_SOLID[treatmentMethod as TreatmentMethod];
-        const fillColor = treatmentColor ? hexToRgba(treatmentColor, 0.15) : 'rgba(240, 240, 240, 0.15)';
+        const fillColor = treatmentColor ? hexToRgba(treatmentColor, MYOCARE_CHART_CONSTANTS.TREATMENT_AREA_OPACITY) : 'rgba(240, 240, 240, 0.15)';
         
         areas.push({
           x1: startAge,
@@ -523,7 +536,7 @@ export default function PatientChartPage() {
       
       const treatmentColor = TREATMENT_COLORS_SOLID[lastTreatmentMethod as TreatmentMethod];
       const fillColor = treatmentColor 
-        ? hexToRgba(treatmentColor, 0.25) // 현재 치료 중이므로 약간 더 진하게
+        ? hexToRgba(treatmentColor, MYOCARE_CHART_CONSTANTS.CURRENT_TREATMENT_OPACITY) // 현재 치료 중이므로 약간 더 진하게
         : 'rgba(240, 240, 240, 0.25)'; // 기본 색상
       
       areas.push({
@@ -549,7 +562,7 @@ export default function PatientChartPage() {
     });
     
     return areas;
-  };
+  }, [visits, patient]);
 
 
   // 두 검사 간의 진행 속도 계산 (차트용 간단 버전)
@@ -611,7 +624,8 @@ export default function PatientChartPage() {
     return riskLevel;
   };
 
-  const prepareChartData = (type: 'se' | 'axial') => {
+  const prepareChartData = useCallback((type: 'se' | 'axial') => {
+    if (!patient) return [];
     return visits.map((visit, index) => {
       const age = calculateAge(patient!.birth_date, visit.exam_date);
       const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
@@ -658,12 +672,12 @@ export default function PatientChartPage() {
         new_prescription: treatment?.new_prescription || false,
       };
     });
-  };
+  }, [visits, patient, thresholdSettings]);
 
   // CSS 오버레이 방식으로 치료 배경 렌더링
   const renderTreatmentOverlay = (type: 'se' | 'axial') => {
-    const areas = getTreatmentAreas();
-    if (areas.length === 0) return null;
+    // treatmentAreas는 이미 계산된 값
+    if (treatmentAreas.length === 0) return null;
     
     const chartData = prepareChartData(type);
     if (chartData.length === 0) return null;
@@ -672,7 +686,7 @@ export default function PatientChartPage() {
     const maxAge = Math.max(...chartData.map(d => d.age));
     const ageRange = maxAge - minAge;
     
-    return areas.map((area, index) => {
+    return treatmentAreas.map((area, index) => {
       const x1Percent = ((area.x1 - minAge) / ageRange) * 100;
       const x2Percent = ((area.x2 - minAge) / ageRange) * 100;
       const widthPercent = x2Percent - x1Percent;
@@ -695,6 +709,25 @@ export default function PatientChartPage() {
   };
 
 
+  // 모든 Hook은 조건부 early return 전에 호출되어야 함 (React Hook 규칙)
+  // 차트 데이터 최적화 - useMemo 사용
+  const seChartData = useMemo(() => prepareChartData('se'), [prepareChartData]);
+  const axialChartData = useMemo(() => prepareChartData('axial'), [prepareChartData]);
+  
+  // treatmentAreas는 위에서 이미 useMemo로 계산됨
+  
+  // 차트 데이터 범위 확인 (디버깅용) - Hook을 먼저 호출
+  const ageRange = useMemo(() => {
+    if (seChartData.length > 0) {
+      return {
+        min: Math.min(...seChartData.map(d => d.age)),
+        max: Math.max(...seChartData.map(d => d.age))
+      };
+    }
+    return null;
+  }, [seChartData]);
+
+  // 조건부 렌더링 (모든 Hook 호출 후에 실행)
   if (authLoading || loading || !patient) {
     return (
       <div className="flex items-center justify-center h-96">
@@ -710,7 +743,7 @@ export default function PatientChartPage() {
       </div>
     );
   }
-
+  
   // 최근 2개 검사만으로 진행률 계산
   const recentVisits = visits.slice(-2);
   console.log('[MyoCare Chart] 진행률 계산용 최근 방문:', {
@@ -724,7 +757,8 @@ export default function PatientChartPage() {
   const progression = recentVisits.length >= 2 && thresholdSettings ? calculateProgressionRateSupabase(recentVisits, thresholdSettings) : null;
   console.log('[MyoCare Chart] 진행률 계산 결과:', progression);
   
-  const age = calculateAge(patient.birth_date);
+  // patient가 null일 수 있으므로 안전하게 처리
+  const age = patient ? calculateAge(patient.birth_date) : 0;
 
   // 최근 검사 정보
   const latestVisit = visits.length > 0 ? visits[visits.length - 1] : null;
@@ -733,17 +767,8 @@ export default function PatientChartPage() {
   const latestTreatment = latestVisit ? latestVisit.myopia_treatments[0] : null;
   const odSE = latestOdData ? calculateSE(latestOdData.sphere ?? 0, latestOdData.cylinder ?? 0) : undefined;
   const osSE = latestOsData ? calculateSE(latestOsData.sphere ?? 0, latestOsData.cylinder ?? 0) : undefined;
-
-  // 치료 구간 데이터 미리 계산 (디버깅용)
-  const treatmentAreas = getTreatmentAreas();
-  console.log('[MyoCare Chart] 렌더링 시점의 치료 구간:', treatmentAreas);
   
-  // 차트 데이터 범위 확인 (디버깅용)
-  const seChartData = prepareChartData('se');
-  const ageRange = seChartData.length > 0 ? {
-    min: Math.min(...seChartData.map(d => d.age)),
-    max: Math.max(...seChartData.map(d => d.age))
-  } : null;
+  console.log('[MyoCare Chart] 렌더링 시점의 치료 구간:', treatmentAreas);
   console.log('[MyoCare Chart] 차트 나이 범위:', ageRange);
 
   return (
@@ -760,7 +785,7 @@ export default function PatientChartPage() {
           </Button>
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-slate-800">MyoCare Chart</h1>
-            <p className="text-sm sm:text-lg text-slate-600 mt-1">{patient.patient_name} 환자의 근시 진행 상태</p>
+            <p className="text-sm sm:text-lg text-slate-600 mt-1">{patient?.patient_name || '환자'} 환자의 근시 진행 상태</p>
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
@@ -973,13 +998,13 @@ export default function PatientChartPage() {
                 </div>
               }>
                 <MyoCareChart
-                  chartData={prepareChartData('se')}
+                  chartData={seChartData}
                   selectedEye={selectedEye}
                   yAxisType="se"
                   yAxisLabel="굴절력 (D)"
                   formatValue={(value: number) => `${value}D`}
-                  yAxisDomain={[-20, 5]}
-                  margin={{ top: 20, right: 50, left: 50, bottom: 60 }}
+                  yAxisDomain={MYOCARE_CHART_CONSTANTS.SE_Y_DOMAIN}
+                  margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
                 />
               </Suspense>
             </div>
@@ -1070,13 +1095,13 @@ export default function PatientChartPage() {
                 </div>
               }>
                 <MyoCareChart
-                  chartData={prepareChartData('axial')}
+                  chartData={axialChartData}
                   selectedEye={selectedEye}
                   yAxisType="axial"
                   yAxisLabel="안축장 (mm)"
                   formatValue={(value: number) => `${value}mm`}
-                  yAxisDomain={[20, 30]}
-                  margin={{ top: 20, right: 50, left: 50, bottom: 60 }}
+                  yAxisDomain={MYOCARE_CHART_CONSTANTS.AL_Y_DOMAIN}
+                  margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
                 />
               </Suspense>
             </div>

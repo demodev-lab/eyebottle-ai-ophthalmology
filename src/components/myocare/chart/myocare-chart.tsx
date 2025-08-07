@@ -13,10 +13,11 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { getRiskColor } from '@/lib/calculations';
+import type { CustomDotProps, ChartDataPoint } from '@/types/myocare-chart';
+import { MYOCARE_CHART_CONSTANTS } from '@/constants';
 
-// 커스텀 Dot 컴포넌트
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const CustomDot = (props: any) => {
+// 커스텀 Dot 컴포넌트 - 타입 안정성 개선
+const CustomDot = (props: CustomDotProps) => {
   const { cx, cy, payload, dataKey } = props;
   const riskLevel = dataKey === 'od' ? payload.odRisk : payload.osRisk;
   const color = getRiskColor(riskLevel);
@@ -34,8 +35,8 @@ const CustomDot = (props: any) => {
 };
 
 interface MyoCareChartProps {
-  chartData: any[];
-  selectedEye: string;
+  chartData: ChartDataPoint[];
+  selectedEye: 'both' | 'od' | 'os';
   yAxisType: 'se' | 'axial';
   yAxisLabel: string;
   formatValue: (value: number) => string;
@@ -105,16 +106,16 @@ export function MyoCareChart({
           {/* 위험 구간 표시 */}
           {yAxisType === 'se' && (
             <>
-              <ReferenceLine y={-6} stroke="#ef4444" strokeDasharray="5 5" />
-              <ReferenceLine y={-3} stroke="#eab308" strokeDasharray="5 5" />
+              <ReferenceLine y={MYOCARE_CHART_CONSTANTS.SE_HIGH_RISK_LINE} stroke="#ef4444" strokeDasharray="5 5" />
+              <ReferenceLine y={MYOCARE_CHART_CONSTANTS.SE_MEDIUM_RISK_LINE} stroke="#eab308" strokeDasharray="5 5" />
             </>
           )}
           
           {/* 안축장 기준선 표시 */}
           {yAxisType === 'axial' && (
             <>
-              <ReferenceLine y={26} stroke="#ef4444" strokeDasharray="5 5" />
-              <ReferenceLine y={24.5} stroke="#eab308" strokeDasharray="5 5" />
+              <ReferenceLine y={MYOCARE_CHART_CONSTANTS.AL_HIGH_RISK_LINE} stroke="#ef4444" strokeDasharray="5 5" />
+              <ReferenceLine y={MYOCARE_CHART_CONSTANTS.AL_MEDIUM_RISK_LINE} stroke="#eab308" strokeDasharray="5 5" />
             </>
           )}
           

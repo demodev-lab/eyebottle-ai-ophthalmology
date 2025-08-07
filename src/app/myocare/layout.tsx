@@ -1,5 +1,6 @@
 import { StickyAppHeader } from '@/components/common/app-header';
 import { MyoCareTabNavigation } from '@/components/myocare/common/tab-navigation';
+import { Toaster } from '@/components/ui/sonner';
 
 export default function MyoCareLayout({
   children,
@@ -18,6 +19,7 @@ export default function MyoCareLayout({
       <main className="container mx-auto px-6 lg:px-8 py-8">
         {children}
       </main>
+      <Toaster position="top-right" />
     </div>
   );
 }

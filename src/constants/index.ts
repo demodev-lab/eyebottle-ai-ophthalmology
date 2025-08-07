@@ -91,3 +91,42 @@ export const PRINT_CONSTANTS = {
   DELAY_BEFORE_PRINT: 1000,   // 인쇄 전 대기 시간 (ms) - SVG 렌더링 여유시간
   DELAY_AFTER_PRINT: 1000,    // 인쇄 후 대기 시간 (ms)
 } as const;
+
+// MyoCare 차트 특정 상수
+export const MYOCARE_CHART_CONSTANTS = {
+  // SVG 렌더링 대기
+  SVG_RENDER_MAX_ATTEMPTS: 30,        // 최대 렌더링 확인 시도 횟수
+  SVG_RENDER_CHECK_INTERVAL: 100,     // 렌더링 확인 간격 (ms)
+  SVG_RENDER_SAFETY_DELAY: 200,       // 추가 안전 여유 시간 (ms)
+  
+  // EMR 복사
+  EMR_COPY_SUCCESS_DURATION: 2000,    // 복사 성공 메시지 표시 시간 (ms)
+  
+  // 차트 Y축 도메인
+  SE_Y_DOMAIN: [-20, 5] as [number, number],
+  AL_Y_DOMAIN: [20, 30] as [number, number],
+  
+  // 위험 기준선 (차트 내 reference line)
+  SE_HIGH_RISK_LINE: -6,              // 고도근시 기준 (D)
+  SE_MEDIUM_RISK_LINE: -3,            // 중등도근시 기준 (D)
+  AL_HIGH_RISK_LINE: 26,               // 고도근시 기준 (mm)
+  AL_MEDIUM_RISK_LINE: 24.5,          // 중등도근시 기준 (mm)
+  
+  // 차트 마진
+  DEFAULT_CHART_MARGIN: { 
+    top: 20, 
+    right: 50, 
+    left: 50, 
+    bottom: 60 
+  },
+  
+  // 치료 구간 투명도
+  TREATMENT_AREA_OPACITY: 0.15,       // 과거 치료 구간
+  CURRENT_TREATMENT_OPACITY: 0.25,    // 현재 치료 구간
+  
+  // 차트 애니메이션
+  CHART_ANIMATION_DISABLED: false,    // 인쇄 시 애니메이션 비활성화
+  
+  // 테이블 스크롤
+  EXAM_HISTORY_MAX_HEIGHT: 500,       // 검사 이력 테이블 최대 높이 (px)
+} as const;

@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from 'react'
 import { Eye, Heart, Activity } from 'lucide-react'
+import { useUser } from '@clerk/nextjs'
 import { StickyAppHeader } from '@/components/common/app-header'
 import { ExamTabNavigation } from '@/components/exam-results/common/exam-tab-navigation'
 import { PrintPreviewWrapper } from '@/components/exam-results/common/print-preview-wrapper'
@@ -17,7 +18,7 @@ import {
   getComprehensiveRiskInfo,
   getHypertensionRetinopathyInfo
 } from '@/lib/exam-results-utils'
-import { saveExamResult } from '@/lib/exam-results-storage'
+import { saveExamResult, saveExamResultToSupabase } from '@/lib/exam-results-storage'
 import type { Tables } from '@/types/supabase'
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
 // 인쇄 스타일을 동적으로 로드하여 성능 최적화
@@ -116,6 +117,9 @@ interface ComprehensiveData extends PatientInfo {
 export default function ExamResultsPage() {
   // 인쇄 스타일을 동적으로 로드
   usePrintStyles();
+  
+  // Clerk 사용자 정보
+  const { user, isSignedIn } = useUser()
   
   const [selectedType, setSelectedType] = useState<ExamType>(null)
   
@@ -306,21 +310,54 @@ export default function ExamResultsPage() {
     }
     
     // 인쇄 시 최근 내역에 저장
-    try {
-      await saveExamResult(
-        type,
-        data.name,
-        data.examDate,
-        data.doctorName,
-        data
-      );
-      
-      // 저장 완료 후 커스텀 이벤트 발생
-      window.dispatchEvent(new Event('examSaved'));
-      console.log('검진 결과 저장 및 인쇄 시작');
-    } catch (error) {
-      console.error('검진 결과 저장 실패:', error);
-      // 저장 실패해도 인쇄는 진행
+    // 1. 먼저 Supabase에 저장 시도 (로그인한 경우)
+    if (isSignedIn && user) {
+      try {
+        console.log('[handlePrint] Attempting to save to Supabase...');
+        await saveExamResultToSupabase(
+          type,
+          data.name,
+          data.examDate,
+          data.doctorName,
+          data,
+          user
+        );
+        console.log('[handlePrint] Successfully saved to Supabase');
+        
+        // Supabase 저장 성공 시 이벤트 발생
+        window.dispatchEvent(new Event('examSaved'));
+      } catch (error) {
+        console.error('[handlePrint] Supabase save failed, falling back to LocalStorage:', error);
+        
+        // Supabase 저장 실패 시 LocalStorage에 저장
+        try {
+          await saveExamResult(
+            type,
+            data.name,
+            data.examDate,
+            data.doctorName,
+            data
+          );
+          console.log('[handlePrint] Saved to LocalStorage as fallback');
+        } catch (localError) {
+          console.error('[handlePrint] LocalStorage save also failed:', localError);
+        }
+      }
+    } else {
+      // 로그인하지 않은 경우 LocalStorage에만 저장
+      console.log('[handlePrint] User not signed in, saving to LocalStorage only');
+      try {
+        await saveExamResult(
+          type,
+          data.name,
+          data.examDate,
+          data.doctorName,
+          data
+        );
+        console.log('[handlePrint] Saved to LocalStorage');
+      } catch (error) {
+        console.error('[handlePrint] LocalStorage save failed:', error);
+      }
     }
     
     // 미리보기 UI만 인쇄하도록 수정

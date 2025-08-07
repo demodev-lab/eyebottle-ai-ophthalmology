@@ -71,6 +71,21 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
     }
   }, [authLoaded, isSignedIn, supabase, userIdReady, loadRecentExams])
 
+  // examSaved 이벤트 리스너 - 새로운 검진이 저장되면 목록 새로고침
+  useEffect(() => {
+    const handleExamSaved = () => {
+      console.log('[RecentExamsList] Exam saved event received, reloading list');
+      if (authLoaded && isSignedIn && supabase && userIdReady) {
+        loadRecentExams()
+      }
+    }
+
+    window.addEventListener('examSaved', handleExamSaved)
+    return () => {
+      window.removeEventListener('examSaved', handleExamSaved)
+    }
+  }, [authLoaded, isSignedIn, supabase, userIdReady, loadRecentExams])
+
   // 검진 삭제 처리
   const handleDelete = async (examId: string) => {
     if (!confirm('이 검진 결과를 삭제하시겠습니까?')) {
