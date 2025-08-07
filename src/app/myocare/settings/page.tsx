@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import { Button } from '@/components/ui/button';
 import { 
   getMyopiaThresholdSettings,
   saveMyopiaThresholdSettings,
@@ -11,7 +10,7 @@ import {
   saveDisplaySettings
 } from '@/lib/supabase-storage';
 import type { Tables } from '@/types/supabase';
-import { Save, RotateCcw, Settings } from 'lucide-react';
+import { Settings } from 'lucide-react';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
 import { DEFAULT_SETTINGS } from '@/types/database';

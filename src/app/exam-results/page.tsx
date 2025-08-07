@@ -485,7 +485,7 @@ export default function ExamResultsPage() {
         default:
           break;
       }
-    } catch (error) {
+    } catch {
       alert('검진 데이터를 불러올 수 없습니다.');
     }
   };
