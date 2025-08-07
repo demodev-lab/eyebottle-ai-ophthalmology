@@ -167,6 +167,7 @@ export const DEFAULT_SETTINGS: Omit<UserSettings, 'id' | 'user_id' | 'created_at
     },
   },
   treatmentColors: {
+    [TreatmentMethod.NONE]: '#F5E6D3',            // 연한 아이보리
     [TreatmentMethod.ATROPINE_0_042]: '#E8F5E9',  // 연한 민트그린
     [TreatmentMethod.ATROPINE_0_05]: '#E3F2FD',   // 연한 스카이블루
     [TreatmentMethod.ATROPINE_0_063]: '#F3E5F5',  // 연한 라벤더

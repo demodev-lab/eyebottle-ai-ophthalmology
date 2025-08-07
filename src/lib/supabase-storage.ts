@@ -5,6 +5,7 @@
 
 import { createClient } from '@/utils/supabase/client';
 import type { Database } from '@/types/supabase';
+import { DEFAULT_SETTINGS } from '@/types/database';
 
 type Tables = Database['public']['Tables'];
 
@@ -1059,5 +1060,78 @@ export async function getExamResultById(examId: string) {
 
   console.log('Exam result retrieved:', data);
   // console.groupEnd();
+  return data;
+}
+
+// 디스플레이 설정 불러오기
+export async function getDisplaySettings() {
+  console.log('[Supabase Storage] Getting display settings');
+  const supabase = createClient();
+  const userId = await getCurrentUserId();
+  
+  if (!userId) {
+    console.error('No user ID found');
+    throw new Error('User not authenticated');
+  }
+  
+  const { data, error } = await supabase
+    .from('myopia_display_settings')
+    .select('*')
+    .eq('user_id', userId)
+    .maybeSingle();
+    
+  if (error && error.code !== 'PGRST116') {
+    console.error('Error getting display settings:', error);
+    throw error;
+  }
+    
+  // 기본값과 병합 (NONE 포함 보장)
+  const mergedColors = {
+    ...DEFAULT_SETTINGS.treatmentColors,
+    ...(data?.treatment_colors as Record<string, string> || {})
+  };
+  
+  console.log('Display settings retrieved and merged:', { mergedColors });
+  
+  return {
+    treatment_colors: mergedColors,
+    chart_display_options: data?.chart_display_options,
+    dashboard_layout: data?.dashboard_layout
+  };
+}
+
+// 디스플레이 설정 저장
+export async function saveDisplaySettings(settings: {
+  treatment_colors?: Record<string, string>;
+  chart_display_options?: any;
+  dashboard_layout?: any;
+}) {
+  console.log('[Supabase Storage] Saving display settings');
+  const supabase = createClient();
+  const userId = await getCurrentUserId();
+  
+  if (!userId) {
+    console.error('No user ID found');
+    throw new Error('User not authenticated');
+  }
+  
+  const { data, error } = await supabase
+    .from('myopia_display_settings')
+    .upsert({
+      user_id: userId,
+      ...settings,
+      updated_at: new Date().toISOString()
+    }, { 
+      onConflict: 'user_id' 
+    })
+    .select()
+    .single();
+    
+  if (error) {
+    console.error('Error saving display settings:', error);
+    throw error;
+  }
+  
+  console.log('Display settings saved successfully:', data);
   return data;
 }

@@ -139,11 +139,6 @@ export async function saveExamResult(
     // localStorage에 저장
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedExams))
     
-    console.log('검진 결과 저장 완료:', {
-      id: newExam.id,
-      examType: newExam.examType,
-      patientName: newExam.patientName
-    })
 
     return newExam
   } catch (error) {
@@ -191,7 +186,6 @@ export async function deleteExamResult(examId: string): Promise<void> {
     
     localStorage.setItem(STORAGE_KEY, JSON.stringify(filteredExams))
     
-    console.log('검진 결과 삭제 완료:', examId)
   } catch (error) {
     console.error('검진 결과 삭제 중 오류:', error)
     throw new Error('검진 결과를 삭제하는 중 오류가 발생했습니다.')
@@ -235,15 +229,12 @@ export async function saveExamResultToSupabase(
     fullName?: string | null;
     firstName?: string | null;
     username?: string | null;
-  } | null,
-  supabaseClient?: any
+  } | null
 ): Promise<void> {
   try {
-    console.log('[saveExamResultToSupabase] Starting Supabase save process')
     
     // Clerk 사용자 정보가 없으면 실패
     if (!clerkUser) {
-      console.log('[saveExamResultToSupabase] No Clerk user provided, skipping Supabase save')
       throw new Error('User not authenticated')
     }
 
@@ -255,23 +246,23 @@ export async function saveExamResultToSupabase(
 
     // 1. 환자 조회 또는 생성
     let patientId: string | null = null
-    const birthDate = 'birthDate' in examData ? examData.birthDate : ''
+    const birthDate = 'birthDate' in examData && examData.birthDate ? examData.birthDate : null
     
-    // Supabase 클라이언트 사용 (파라미터로 받거나 기본 클라이언트 생성)
-    let supabase = supabaseClient
-    if (!supabase) {
-      const { createClient } = await import('../utils/supabase/client')
-      supabase = createClient()
-    }
+    // Supabase 클라이언트 생성
+    const { createClient } = await import('../utils/supabase/client')
+    const supabase = createClient()
     
     // 기존 환자 조회 (이름과 생년월일로)
-    const { data: existingPatients, error: patientsError } = await supabase
-      .from('patients')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('patient_name', patientName)
-      .eq('birth_date', birthDate)
-      .maybeSingle()
+    let query = supabase.from('patients').select('*').eq('user_id', userId)
+    
+    if (patientName) {
+      query = query.eq('patient_name', patientName)
+    }
+    if (birthDate) {
+      query = query.eq('birth_date', birthDate)
+    }
+    
+    const { data: existingPatients, error: patientsError } = await query.maybeSingle()
     
     if (patientsError && patientsError.code !== 'PGRST116') {
       console.error('[saveExamResultToSupabase] Error checking existing patient:', patientsError)
@@ -280,17 +271,19 @@ export async function saveExamResultToSupabase(
     
     if (existingPatients) {
       patientId = existingPatients.id
-      console.log('[saveExamResultToSupabase] Found existing patient:', patientId)
     } else {
-      // 새 환자 생성
+      // 환자 정보가 없으면 새로 생성
+      // 이름과 생년월일은 이미 상위에서 검증됨
+      const patientData: any = {
+        user_id: userId,
+        patient_name: patientName,
+        birth_date: birthDate,
+        gender: 'M' as const, // 기본값, 추후 개선 필요
+      }
+      
       const { data: newPatient, error: createError } = await supabase
         .from('patients')
-        .insert({
-          user_id: userId,
-          patient_name: patientName,
-          birth_date: birthDate,
-          gender: 'M' as const, // 기본값, 추후 개선 필요
-        })
+        .insert(patientData)
         .select()
         .single()
       
@@ -300,17 +293,23 @@ export async function saveExamResultToSupabase(
       }
       
       patientId = newPatient.id
-      console.log('[saveExamResultToSupabase] Created new patient:', patientId)
     }
 
     // 2. 데이터 변환
-    const commonData = {
-      od_visual_acuity: 'vision' in examData ? examData.vision.od.naked : '',
-      od_corrected_visual: 'vision' in examData ? examData.vision.od.corrected : '',
-      os_visual_acuity: 'vision' in examData ? examData.vision.os.naked : '',
-      os_corrected_visual: 'vision' in examData ? examData.vision.os.corrected : '',
-      od_iop: 'iop' in examData && examData.iop.od ? Number(examData.iop.od) : undefined,
-      os_iop: 'iop' in examData && examData.iop.os ? Number(examData.iop.os) : undefined,
+    const commonData: any = {}
+    
+    // 시력 데이터
+    if ('vision' in examData) {
+      if (examData.vision.od.naked) commonData.od_visual_acuity = examData.vision.od.naked
+      if (examData.vision.od.corrected) commonData.od_corrected_visual = examData.vision.od.corrected
+      if (examData.vision.os.naked) commonData.os_visual_acuity = examData.vision.os.naked
+      if (examData.vision.os.corrected) commonData.os_corrected_visual = examData.vision.os.corrected
+    }
+    
+    // 안압 데이터
+    if ('iop' in examData) {
+      if (examData.iop.od) commonData.od_iop = Number(examData.iop.od)
+      if (examData.iop.os) commonData.os_iop = Number(examData.iop.os)
     }
 
     // 3. 검진 타입별 특화 데이터 준비
@@ -374,7 +373,6 @@ export async function saveExamResultToSupabase(
       specific_data: specificData,
     })
     
-    console.log('[saveExamResultToSupabase] Successfully saved to Supabase')
   } catch (error) {
     console.error('[saveExamResultToSupabase] Failed to save to Supabase:', error)
     throw error

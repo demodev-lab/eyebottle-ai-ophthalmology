@@ -3,7 +3,6 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { Trash2, Clock, FileText } from 'lucide-react'
 import { getRecentExams, deleteExamResult, getCurrentUserIdWithClerkInfo } from '@/lib/supabase-storage'
-import { useSupabaseClient } from '@/utils/supabase/client-with-clerk'
 import { useUser } from '@clerk/nextjs'
 import type { Tables } from '@/types/supabase'
 
@@ -20,7 +19,6 @@ interface RecentExamsListSupabaseProps {
 
 export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabaseProps) {
   const { user, isLoaded: authLoaded, isSignedIn } = useUser()
-  const supabase = useSupabaseClient()
   const [recentExams, setRecentExams] = useState<ExamWithPatient[]>([])
   const [loading, setLoading] = useState(true)
   const [userIdReady, setUserIdReady] = useState(false)
@@ -45,10 +43,8 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
 
   // 최근 검진 목록 조회
   const loadRecentExams = useCallback(async () => {
-    console.log('[RecentExamsList] Loading recent exams')
     
-    if (!isSignedIn || !supabase || !userIdReady) {
-      console.log('[RecentExamsList] Not ready to load exams')
+    if (!isSignedIn || !userIdReady) {
       return
     }
 
@@ -56,26 +52,24 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
       setLoading(true)
       const exams = await getRecentExams(10) as ExamWithPatient[]
       setRecentExams(exams)
-      console.log(`[RecentExamsList] Loaded ${exams.length} recent exams`)
     } catch (error) {
       console.error('[RecentExamsList] Failed to load recent exams:', error)
     } finally {
       setLoading(false)
     }
-  }, [isSignedIn, supabase, userIdReady])
+  }, [isSignedIn, userIdReady])
 
   // 컴포넌트 마운트 시 목록 로드
   useEffect(() => {
-    if (authLoaded && isSignedIn && supabase && userIdReady) {
+    if (authLoaded && isSignedIn && userIdReady) {
       loadRecentExams()
     }
-  }, [authLoaded, isSignedIn, supabase, userIdReady, loadRecentExams])
+  }, [authLoaded, isSignedIn, userIdReady, loadRecentExams])
 
   // examSaved 이벤트 리스너 - 새로운 검진이 저장되면 목록 새로고침
   useEffect(() => {
     const handleExamSaved = () => {
-      console.log('[RecentExamsList] Exam saved event received, reloading list');
-      if (authLoaded && isSignedIn && supabase && userIdReady) {
+      if (authLoaded && isSignedIn && userIdReady) {
         loadRecentExams()
       }
     }
@@ -84,7 +78,7 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
     return () => {
       window.removeEventListener('examSaved', handleExamSaved)
     }
-  }, [authLoaded, isSignedIn, supabase, userIdReady, loadRecentExams])
+  }, [authLoaded, isSignedIn, userIdReady, loadRecentExams])
 
   // 검진 삭제 처리
   const handleDelete = async (examId: string) => {

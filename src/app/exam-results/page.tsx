@@ -3,7 +3,6 @@
 import React, { useState, useEffect } from 'react'
 import { Eye, Heart, Activity } from 'lucide-react'
 import { useUser } from '@clerk/nextjs'
-import { useSupabaseClient } from '@/utils/supabase/client-with-clerk'
 import { StickyAppHeader } from '@/components/common/app-header'
 import { ExamTabNavigation } from '@/components/exam-results/common/exam-tab-navigation'
 import { PrintPreviewWrapper } from '@/components/exam-results/common/print-preview-wrapper'
@@ -119,9 +118,8 @@ export default function ExamResultsPage() {
   // 인쇄 스타일을 동적으로 로드
   usePrintStyles();
   
-  // Clerk 사용자 정보 및 인증된 Supabase 클라이언트
+  // Clerk 사용자 정보
   const { user, isSignedIn } = useUser()
-  const supabaseClient = useSupabaseClient()
   
   const [selectedType, setSelectedType] = useState<ExamType>(null)
   
@@ -240,11 +238,38 @@ export default function ExamResultsPage() {
     }))
   }, [comprehensiveData.summary.riskLevel])
 
-  // PDF 다운로드 함수 - 동적 import로 번들 크기 최적화
+  // PDF 다운로드 함수
   const handlePDF = async (type: ExamType) => {
+    if (!type) return;
+    
+    // 검진 타입별 데이터 가져오기
+    let data;
+    let fileName;
+    
+    switch (type) {
+      case 'diabetic':
+        data = diabeticData;
+        fileName = `당뇨망막병증_${diabeticData.name}_${diabeticData.examDate}.pdf`;
+        break;
+      case 'hypertension':
+        data = hypertensionData;
+        fileName = `고혈압망막병증_${hypertensionData.name}_${hypertensionData.examDate}.pdf`;
+        break;
+      case 'comprehensive':
+        data = comprehensiveData;
+        fileName = `눈종합검진_${comprehensiveData.name}_${comprehensiveData.examDate}.pdf`;
+        break;
+      default:
+        return;
+    }
+    
+    // 필수 정보 검증
+    if (!data.name || !data.birthDate) {
+      alert('환자 이름과 생년월일을 모두 입력해주세요.');
+      return;
+    }
+    
     try {
-      console.log('[Exam Results] PDF 생성 시작:', type);
-      
       // PDF 라이브러리와 컴포넌트를 동적으로 로드
       const [{ pdf }, { DiabeticReportPDF, HypertensionReportPDF, ComprehensiveReportPDF }] = await Promise.all([
         import('@react-pdf/renderer'),
@@ -252,30 +277,20 @@ export default function ExamResultsPage() {
       ]);
       
       let doc;
-      let fileName;
-      
       switch (type) {
         case 'diabetic':
-          doc = <DiabeticReportPDF data={diabeticData} />;
-          fileName = `당뇨망막병증_${diabeticData.name}_${diabeticData.examDate}.pdf`;
+          doc = <DiabeticReportPDF data={data} />;
           break;
         case 'hypertension':
-          doc = <HypertensionReportPDF data={hypertensionData} />;
-          fileName = `고혈압망막병증_${hypertensionData.name}_${hypertensionData.examDate}.pdf`;
+          doc = <HypertensionReportPDF data={data} />;
           break;
         case 'comprehensive':
-          doc = <ComprehensiveReportPDF data={comprehensiveData} />;
-          fileName = `눈종합검진_${comprehensiveData.name}_${comprehensiveData.examDate}.pdf`;
+          doc = <ComprehensiveReportPDF data={data} />;
           break;
-        default:
-          alert('검진 종류를 선택해주세요.');
-          return;
       }
       
-      // PDF blob 생성
+      // PDF 생성 및 다운로드
       const blob = await pdf(doc).toBlob();
-      
-      // 다운로드 링크 생성
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -284,18 +299,17 @@ export default function ExamResultsPage() {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      
-      console.log('[Exam Results] PDF 다운로드 완료');
     } catch (error) {
-      console.error('[Exam Results] PDF 생성 중 오류:', error);
+      console.error('[handlePDF] PDF 생성 실패:', error);
       alert('PDF 생성 중 오류가 발생했습니다.');
     }
   };
 
-  // 새로운 인쇄 함수 - 별도 페이지에서 인쇄
+  // 인쇄 함수 - 필수 정보 검증 후 실행
   const handlePrint = async (type: ExamType) => {
     if (!type) return;
     
+    // 검진 타입별 데이터 가져오기
     let data;
     switch (type) {
       case 'diabetic':
@@ -311,44 +325,30 @@ export default function ExamResultsPage() {
         return;
     }
     
-    // 인쇄 시 최근 내역에 저장
-    // 1. 먼저 Supabase에 저장 시도 (로그인한 경우)
+    // 필수 정보 검증
+    if (!data.name || !data.birthDate) {
+      alert('환자 이름과 생년월일을 모두 입력해주세요.');
+      return;
+    }
+    
+    // 로그인한 경우 Supabase에 저장
     if (isSignedIn && user) {
       try {
-        console.log('[handlePrint] Attempting to save to Supabase...');
         await saveExamResultToSupabase(
           type,
           data.name,
           data.examDate,
           data.doctorName,
           data,
-          user,
-          supabaseClient
+          user
         );
-        console.log('[handlePrint] Successfully saved to Supabase');
-        
-        // Supabase 저장 성공 시 이벤트 발생
         window.dispatchEvent(new Event('examSaved'));
       } catch (error) {
-        console.error('[handlePrint] Supabase save failed, falling back to LocalStorage:', error);
-        
-        // Supabase 저장 실패 시 LocalStorage에 저장
-        try {
-          await saveExamResult(
-            type,
-            data.name,
-            data.examDate,
-            data.doctorName,
-            data
-          );
-          console.log('[handlePrint] Saved to LocalStorage as fallback');
-        } catch (localError) {
-          console.error('[handlePrint] LocalStorage save also failed:', localError);
-        }
+        console.error('[handlePrint] 저장 실패:', error);
+        // 저장 실패해도 인쇄는 진행
       }
     } else {
-      // 로그인하지 않은 경우 LocalStorage에만 저장
-      console.log('[handlePrint] User not signed in, saving to LocalStorage only');
+      // 로그인하지 않은 경우 LocalStorage에 저장
       try {
         await saveExamResult(
           type,
@@ -357,9 +357,8 @@ export default function ExamResultsPage() {
           data.doctorName,
           data
         );
-        console.log('[handlePrint] Saved to LocalStorage');
       } catch (error) {
-        console.error('[handlePrint] LocalStorage save failed:', error);
+        console.error('[handlePrint] LocalStorage 저장 실패:', error);
       }
     }
     
@@ -384,39 +383,34 @@ export default function ExamResultsPage() {
       printDateElementId: 'print-date',
       waitForCharts: false,
       beforePrint: () => {
-        console.log('[Exam Results] 미리보기 인쇄 준비 중...');
       },
-      afterPrint: () => {
-        console.log('[Exam Results] 미리보기 인쇄 완료');
+      afterPrint: () => {;
       }
     });
   };
 
   // 최근 검진 선택 시 폼 채우기
   const handleSelectRecentExam = (exam: ExamWithPatient) => {
-    console.log('최근 검진 선택:', exam);
-    
-    // 검진 타입 설정
-    setSelectedType(exam.exam_type as ExamType);
-    
-    // 해당 검진 타입의 데이터 업데이트
-    // Supabase 데이터를 기존 폼 데이터 구조로 변환
-    const baseData = {
-      name: exam.patients.patient_name,
-      birthDate: exam.patients.birth_date,
-      examDate: exam.exam_date,
-      doctorName: '', // TODO: 의사 정보 추가 필요
-    };
+    try {
+      // 검진 타입 설정
+      setSelectedType(exam.exam_type as ExamType);
+      
+      // 기본 데이터 준비
+      const baseData = {
+        name: exam.patients?.patient_name || '',
+        birthDate: exam.patients?.birth_date || '',
+        examDate: exam.exam_date || today,
+        doctorName: '이동은',
+      };
 
-    switch (exam.exam_type) {
-      case 'diabetes':
-        if (exam.diabetic_retinopathy_exam?.[0]) {
-          const diabeticExam = exam.diabetic_retinopathy_exam[0];
+      switch (exam.exam_type) {
+        case 'diabetes':
+          const diabeticDetail = exam.diabetic_retinopathy_exam?.[0];
           setDiabeticData({
             ...baseData,
             summary: {
-              stage: diabeticExam.od_stage || diabeticExam.os_stage || '',
-              followUp: '',
+              stage: diabeticDetail?.od_stage || diabeticDetail?.os_stage || '경증 비증식 당뇨망막병증',
+              followUp: '6개월',
             },
             vision: {
               od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
@@ -427,25 +421,24 @@ export default function ExamResultsPage() {
               os: exam.os_iop?.toString() || '',
             },
             fundus: {
-              od: { stage: diabeticExam.od_stage || '', additional: '' },
-              os: { stage: diabeticExam.os_stage || '', additional: '' },
+              od: { stage: diabeticDetail?.od_stage || '경증 비증식 당뇨망막병증', additional: '—' },
+              os: { stage: diabeticDetail?.os_stage || '경증 비증식 당뇨망막병증', additional: '—' },
             },
           });
-        }
-        break;
-      case 'hypertension':
-        if (exam.hypertension_retinopathy_exam?.[0]) {
-          const hypertensionExam = exam.hypertension_retinopathy_exam[0];
+          break;
+        case 'hypertension':
+          const hypertensionDetail = exam.hypertension_retinopathy_exam?.[0];
+          const stageValue = hypertensionDetail?.od_stage || hypertensionDetail?.os_stage || '1';
           setHypertensionData({
             ...baseData,
             summary: {
-              stage: hypertensionExam.od_stage || hypertensionExam.os_stage || '',
-              bloodPressureTarget: '',
-              followUp: '',
+              stage: `${stageValue}기 고혈압망막병증`,
+              bloodPressureTarget: '130/80',
+              followUp: '6개월',
             },
             fundus: {
-              od: { stage: hypertensionExam.od_stage || '', additional: '' },
-              os: { stage: hypertensionExam.os_stage || '', additional: '' },
+              od: { stage: hypertensionDetail?.od_stage ? `${hypertensionDetail.od_stage}기 고혈압망막병증` : '1기 고혈압망막병증', additional: '—' },
+              os: { stage: hypertensionDetail?.os_stage ? `${hypertensionDetail.os_stage}기 고혈압망막병증` : '1기 고혈압망막병증', additional: '—' },
             },
             vision: {
               od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
@@ -456,18 +449,16 @@ export default function ExamResultsPage() {
               os: exam.os_iop?.toString() || '',
             },
           });
-        }
-        break;
-      case 'comprehensive':
-        if (exam.comprehensive_eye_exam?.[0]) {
-          const comprehensiveExam = exam.comprehensive_eye_exam[0];
+          break;
+        case 'comprehensive':
+          const comprehensiveDetail = exam.comprehensive_eye_exam?.[0];
           setComprehensiveData({
             ...baseData,
             summary: {
-              riskLevel: comprehensiveExam.risk_level || '',
-              mainFindings: '',
-              followUp: '',
-              comprehensiveFinding: exam.comment || '',
+              riskLevel: comprehensiveDetail?.risk_level || '정상',
+              mainFindings: '특이 소견 없음',
+              followUp: '12개월',
+              comprehensiveFinding: exam.comment || '정기적인 검진을 통해 건강한 눈 상태를 유지하시기 바랍니다.',
             },
             vision: {
               od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
@@ -478,20 +469,24 @@ export default function ExamResultsPage() {
               os: exam.os_iop?.toString() || '',
             },
             basicExam: {
-              refraction: '',
-              externalEye: '',
-              lens: '',
-              fundus: '',
+              refraction: '정상',
+              externalEye: '정상',
+              lens: '투명',
+              fundus: '정상',
             },
             detailedExam: {
-              topography: '',
-              oct: '',
-              visualField: '',
-              sono: '',
+              topography: '정상',
+              oct: '정상',
+              visualField: '정상',
+              sono: '정상',
             },
           });
-        }
-        break;
+          break;
+        default:
+          break;
+      }
+    } catch (error) {
+      alert('검진 데이터를 불러올 수 없습니다.');
     }
   };
 

@@ -4,9 +4,15 @@ import { TREATMENT_COLORS_SOLID } from '@/constants';
 import { TreatmentMethod } from '@/types/database';
 import { calculateAge, calculateProgressionRateSupabase } from '@/lib/calculations';
 
+// MyopiaRecordWithData 타입 정의
+type MyopiaRecordWithData = Tables<'myopia_records'> & {
+  myopia_eye_data: Tables<'myopia_eye_data'>[];
+  myopia_treatments: Tables<'myopia_treatments'>[];
+};
+
 // 최근 2개 방문을 기준으로 진행률 계산
 export function getLatestProgression(
-  visits: Tables<'myopia_records'>[],
+  visits: MyopiaRecordWithData[],
   settings: Tables<'myopia_threshold_settings'>
 ) {
   if (visits.length < 2 || !settings) {
@@ -54,7 +60,7 @@ export function hexToRgba(hex: string, opacity: number): string {
 
 // 치료 구간 계산
 export function calculateTreatmentAreas(
-  visits: Tables<'myopia_records'>[],
+  visits: MyopiaRecordWithData[],
   patient: Tables<'patients'>
 ): TreatmentArea[] {
   const areas: TreatmentArea[] = [];
@@ -71,8 +77,8 @@ export function calculateTreatmentAreas(
     const nextVisit = sortedVisits[i + 1];
     const currentTreatment = currentVisit.myopia_treatments?.[0];
     
-    // 치료방법이 없으면 환자의 기본 치료방법 사용
-    const treatmentMethod = currentTreatment?.treatment_method || patient.treatment_method;
+    // 치료방법이 없으면 기본값 사용
+    const treatmentMethod = currentTreatment?.treatment_method;
     
     if (treatmentMethod) {
       const startAge = calculateAge(patient.birth_date, currentVisit.exam_date);
@@ -95,7 +101,7 @@ export function calculateTreatmentAreas(
   // 마지막 치료 구간 (마지막 검사부터 현재까지)
   const lastVisit = sortedVisits[sortedVisits.length - 1];
   const lastTreatment = lastVisit.myopia_treatments?.[0];
-  const lastTreatmentMethod = lastTreatment?.treatment_method || patient.treatment_method;
+  const lastTreatmentMethod = lastTreatment?.treatment_method;
   
   if (lastTreatmentMethod) {
     const startAge = calculateAge(patient.birth_date, lastVisit.exam_date);
@@ -123,7 +129,7 @@ export function calculateTreatmentAreas(
 // EMR 템플릿 생성 헬퍼
 export function generateEMRSummary(
   patient: Tables<'patients'>,
-  visits: Tables<'myopia_records'>[],
+  visits: MyopiaRecordWithData[],
   progression: ReturnType<typeof calculateProgressionRateSupabase> | null,
   settings: Tables<'emr_template_settings'> | null
 ): string {
@@ -154,7 +160,7 @@ export function generateEMRSummary(
 
   // 치료방법
   if (variables.includes('[치료방법]')) {
-    const treatmentMethod = latestTreatment?.treatment_method || patient.treatment_method;
+    const treatmentMethod = latestTreatment?.treatment_method;
     template += `치료방법: ${treatmentMethod || '미지정'}\n\n`;
   }
 

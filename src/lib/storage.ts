@@ -102,7 +102,11 @@ export const getLatestVisit = async (patientId: string): Promise<MyoCareVisit | 
 
 export const createVisit = async (visitData: Omit<MyoCareVisit, 'id' | 'created_by' | 'created_at' | 'updated_at' | 'od_se' | 'os_se'>): Promise<MyoCareVisit> => {
   try {
-    return await myopiaService.createVisit(visitData);
+    const visit = await myopiaService.createVisit(visitData);
+    if (!visit) {
+      throw new Error('Failed to create visit');
+    }
+    return visit;
   } catch (error) {
     console.error('[Storage] Error creating visit:', error);
     throw error;
@@ -110,7 +114,11 @@ export const createVisit = async (visitData: Omit<MyoCareVisit, 'id' | 'created_
 };
 
 export const updateVisit = async (visitId: string, updates: Partial<Omit<MyoCareVisit, 'id' | 'patient_id' | 'created_by' | 'created_at'>>): Promise<MyoCareVisit> => {
-  return await myopiaService.updateVisit(visitId, updates);
+  const visit = await myopiaService.updateVisit(visitId, updates);
+  if (!visit) {
+    throw new Error('Failed to update visit');
+  }
+  return visit;
 };
 
 export const deleteVisit = async (visitId: string): Promise<void> => {

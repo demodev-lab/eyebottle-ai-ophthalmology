@@ -119,9 +119,13 @@ export default function PatientChartPage() {
       
       // EMR 설정 가져오기
       const emrData = await getEMRSettings();
-      if (emrData) {
+      if (emrData && 'id' in emrData) {
         setEmrSettings(emrData);
         console.log('[MyoCare Chart] EMR 설정 로드 완료');
+      } else if (emrData) {
+        // 기본 설정인 경우
+        setEmrSettings(null);
+        console.log('[MyoCare Chart] EMR 기본 설정 사용');
       }
       
       // 근시 검사 기록 가져오기
