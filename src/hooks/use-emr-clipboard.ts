@@ -25,7 +25,7 @@ interface UseEMRClipboardProps {
 export function useEMRClipboard({
   patient,
   visits,
-  thresholdSettings,
+  thresholdSettings: _thresholdSettings,
   emrSettings,
   progression,
 }: UseEMRClipboardProps) {

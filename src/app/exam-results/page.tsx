@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { Eye, Heart, Activity } from 'lucide-react'
 import { useUser } from '@clerk/nextjs'
+import { useSupabaseClient } from '@/utils/supabase/client-with-clerk'
 import { StickyAppHeader } from '@/components/common/app-header'
 import { ExamTabNavigation } from '@/components/exam-results/common/exam-tab-navigation'
 import { PrintPreviewWrapper } from '@/components/exam-results/common/print-preview-wrapper'
@@ -118,8 +119,9 @@ export default function ExamResultsPage() {
   // 인쇄 스타일을 동적으로 로드
   usePrintStyles();
   
-  // Clerk 사용자 정보
+  // Clerk 사용자 정보 및 인증된 Supabase 클라이언트
   const { user, isSignedIn } = useUser()
+  const supabaseClient = useSupabaseClient()
   
   const [selectedType, setSelectedType] = useState<ExamType>(null)
   
@@ -320,7 +322,8 @@ export default function ExamResultsPage() {
           data.examDate,
           data.doctorName,
           data,
-          user
+          user,
+          supabaseClient
         );
         console.log('[handlePrint] Successfully saved to Supabase');
         

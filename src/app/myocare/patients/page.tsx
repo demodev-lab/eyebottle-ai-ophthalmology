@@ -32,7 +32,7 @@ import {
   RiskLevel
 } from '@/types/database';
 import type { Tables } from '@/types/supabase';
-import { Search, UserPlus, Users, Edit2, Trash2, Activity, AlertTriangle, TrendingUp, Calendar } from 'lucide-react';
+import { Search, UserPlus, Users, Edit2, Trash2, Activity, AlertTriangle, Calendar } from 'lucide-react';
 import { toast } from 'sonner';
 import { NewPatientModal } from '@/components/myocare/patients/new-patient-modal-supabase';
 import { EditPatientModal } from '@/components/myocare/patients/edit-patient-modal-supabase';

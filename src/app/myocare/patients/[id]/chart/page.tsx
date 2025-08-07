@@ -597,8 +597,8 @@ export default function PatientChartPage() {
     return { se_od, se_os, al_od, al_os };
   };
 
-  // 진행 속도에 따른 위험도 판단
-  const getProgressionRiskLevel = (seProgression?: number, alProgression?: number) => {
+  // 진행 속도에 따른 위험도 판단 - useCallback으로 최적화
+  const getProgressionRiskLevel = useCallback((seProgression?: number, alProgression?: number) => {
     if (!thresholdSettings) return RiskLevel.NORMAL;
     
     let riskLevel = RiskLevel.NORMAL;
@@ -622,7 +622,7 @@ export default function PatientChartPage() {
     }
     
     return riskLevel;
-  };
+  }, [thresholdSettings]);
 
   const prepareChartData = useCallback((type: 'se' | 'axial') => {
     if (!patient) return [];
@@ -672,7 +672,7 @@ export default function PatientChartPage() {
         new_prescription: treatment?.new_prescription || false,
       };
     });
-  }, [visits, patient, thresholdSettings]);
+  }, [visits, patient, getProgressionRiskLevel]);
 
   // CSS 오버레이 방식으로 치료 배경 렌더링
   const renderTreatmentOverlay = (type: 'se' | 'axial') => {

@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { User, Calendar, Phone, Hash, Users, UserCheck } from 'lucide-react';
+import { User, Phone, Hash, Users, UserCheck } from 'lucide-react';
 import type { Tables } from '@/types/supabase';
 
 interface NewPatientModalProps {

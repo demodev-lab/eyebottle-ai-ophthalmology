@@ -235,7 +235,8 @@ export async function saveExamResultToSupabase(
     fullName?: string | null;
     firstName?: string | null;
     username?: string | null;
-  } | null
+  } | null,
+  supabaseClient?: any
 ): Promise<void> {
   try {
     console.log('[saveExamResultToSupabase] Starting Supabase save process')
@@ -256,9 +257,12 @@ export async function saveExamResultToSupabase(
     let patientId: string | null = null
     const birthDate = 'birthDate' in examData ? examData.birthDate : ''
     
-    // Supabase 클라이언트 직접 사용하여 환자 조회/생성
-    const { createClient } = await import('../utils/supabase/client')
-    const supabase = createClient()
+    // Supabase 클라이언트 사용 (파라미터로 받거나 기본 클라이언트 생성)
+    let supabase = supabaseClient
+    if (!supabase) {
+      const { createClient } = await import('../utils/supabase/client')
+      supabase = createClient()
+    }
     
     // 기존 환자 조회 (이름과 생년월일로)
     const { data: existingPatients, error: patientsError } = await supabase
