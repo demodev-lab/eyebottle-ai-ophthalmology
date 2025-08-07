@@ -47,21 +47,6 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
       // 환자별 검사 기록 조회
       const visits = await getMyopiaRecords(patient.id);
       
-      if (visits.length >= 2) {
-        // 최근 2개 방문만 사용하여 진행률 계산
-        const sortedVisits = visits.sort((a, b) => 
-          new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
-        );
-        const recentVisits = sortedVisits.slice(-2);
-        const progression = calculateProgressionRateSupabase(recentVisits, settings);
-        
-        if (progression.riskLevel === RiskLevel.RED) {
-          highRisk++;
-        } else if (progression.riskLevel === RiskLevel.YELLOW) {
-          mediumRisk++;
-        }
-      }
-      
       // 활성 환자 확인 (방문 기록이 있는 경우)
       if (visits.length > 0) {
         const latestVisit = visits.sort((a, b) => 
@@ -70,13 +55,32 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
         
         if (isActivePatient(latestVisit.exam_date)) {
           active++;
-        }
-        
-        // 치료방법 분포
-        const latestTreatment = latestVisit.myopia_treatments?.[0];
-        if (latestTreatment?.treatment_method) {
-          const method = latestTreatment.treatment_method as TreatmentMethod;
-          treatmentCount[method] = (treatmentCount[method] || 0) + 1;
+          
+          // 활성 환자의 위험도 계산
+          if (visits.length >= 2) {
+            // 최근 2개 방문만 사용하여 진행률 계산
+            const sortedVisits = visits.sort((a, b) => 
+              new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime()
+            );
+            const recentVisits = sortedVisits.slice(-2);
+            const progression = calculateProgressionRateSupabase(recentVisits, settings);
+            
+            if (progression.riskLevel === RiskLevel.RED) {
+              highRisk++;
+            } else if (progression.riskLevel === RiskLevel.YELLOW) {
+              mediumRisk++;
+            }
+          }
+          
+          // 활성 환자의 치료방법 분포
+          const latestTreatment = latestVisit.myopia_treatments?.[0];
+          if (latestTreatment?.treatment_method) {
+            const method = latestTreatment.treatment_method as TreatmentMethod;
+            treatmentCount[method] = (treatmentCount[method] || 0) + 1;
+          } else {
+            // 치료방법이 없는 경우 'none'으로 카운트
+            treatmentCount[TreatmentMethod.NONE] = (treatmentCount[TreatmentMethod.NONE] || 0) + 1;
+          }
         }
       }
       

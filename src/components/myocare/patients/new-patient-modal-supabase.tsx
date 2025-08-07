@@ -12,7 +12,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-// import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -20,6 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { User, Calendar, Phone, Hash, Users, UserCheck } from 'lucide-react';
 import type { Tables } from '@/types/supabase';
 
 interface NewPatientModalProps {
@@ -102,147 +102,175 @@ export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProp
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[500px]">
         <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>새 환자 등록</DialogTitle>
-            <DialogDescription>
+          <DialogHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 -m-6 p-6 mb-6 rounded-t-lg">
+            <DialogTitle className="text-xl font-semibold text-slate-900 flex items-center gap-2">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
+                <UserCheck className="h-5 w-5 text-white" />
+              </div>
+              새 환자 등록
+            </DialogTitle>
+            <DialogDescription className="text-slate-600 mt-1">
               환자의 기본 정보를 입력해주세요.
             </DialogDescription>
           </DialogHeader>
           
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="patient_name" className="text-right">
-                이름 *
-              </Label>
-              <div className="col-span-3">
-                <Input
-                  id="patient_name"
-                  value={formData.patient_name}
-                  onChange={(e) => setFormData({ ...formData, patient_name: e.target.value })}
-                  className={errors.patient_name ? 'border-red-500' : ''}
-                />
-                {errors.patient_name && (
-                  <p className="text-sm text-red-500 mt-1">{errors.patient_name}</p>
-                )}
+          <div className="space-y-5 py-4">
+            {/* 기본 정보 섹션 */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <User className="h-4 w-4" />
+                기본 정보
+              </h3>
+              
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="patient_name" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                    이름 <span className="text-red-500">*</span>
+                  </Label>
+                  <Input
+                    id="patient_name"
+                    value={formData.patient_name}
+                    onChange={(e) => setFormData({ ...formData, patient_name: e.target.value })}
+                    className={`${errors.patient_name ? 'border-red-500' : 'border-slate-200'} focus:border-blue-500`}
+                    placeholder="홍길동"
+                  />
+                  {errors.patient_name && (
+                    <p className="text-sm text-red-500 mt-1">{errors.patient_name}</p>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="birth_date" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                      생년월일 <span className="text-red-500">*</span>
+                    </Label>
+                    <Input
+                      id="birth_date"
+                      type="date"
+                      value={formData.birth_date}
+                      onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}
+                      className={`${errors.birth_date ? 'border-red-500' : 'border-slate-200'} focus:border-blue-500`}
+                    />
+                    {errors.birth_date && (
+                      <p className="text-sm text-red-500 mt-1">{errors.birth_date}</p>
+                    )}
+                  </div>
+
+                  <div>
+                    <Label htmlFor="gender" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                      성별 <span className="text-red-500">*</span>
+                    </Label>
+                    <Select
+                      value={formData.gender}
+                      onValueChange={(value) => setFormData({ ...formData, gender: value as 'M' | 'F' })}
+                    >
+                      <SelectTrigger className="border-slate-200 focus:border-blue-500">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="M">남성</SelectItem>
+                        <SelectItem value="F">여성</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <Label htmlFor="chart_number" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                      차트번호
+                    </Label>
+                    <div className="relative">
+                      <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-4 w-4" />
+                      <Input
+                        id="chart_number"
+                        value={formData.chart_number}
+                        onChange={(e) => setFormData({ ...formData, chart_number: e.target.value })}
+                        className="pl-9 border-slate-200 focus:border-blue-500"
+                        placeholder="선택사항"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <Label htmlFor="phone" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                      연락처
+                    </Label>
+                    <div className="relative">
+                      <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-4 w-4" />
+                      <Input
+                        id="phone"
+                        type="tel"
+                        value={formData.phone}
+                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
+                        className="pl-9 border-slate-200 focus:border-blue-500"
+                        placeholder="010-0000-0000"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="birth_date" className="text-right">
-                생년월일 *
-              </Label>
-              <div className="col-span-3">
-                <Input
-                  id="birth_date"
-                  type="date"
-                  value={formData.birth_date}
-                  onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}
-                  className={errors.birth_date ? 'border-red-500' : ''}
-                />
-                {errors.birth_date && (
-                  <p className="text-sm text-red-500 mt-1">{errors.birth_date}</p>
-                )}
-              </div>
-            </div>
+            {/* 보호자 정보 섹션 */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
+                <Users className="h-4 w-4" />
+                보호자 정보 <span className="text-xs text-slate-500 font-normal">(미성년자의 경우)</span>
+              </h3>
+              
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <Label htmlFor="guardian_name" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                    보호자 이름
+                  </Label>
+                  <Input
+                    id="guardian_name"
+                    value={formData.guardian_name}
+                    onChange={(e) => setFormData({ ...formData, guardian_name: e.target.value })}
+                    className="border-slate-200 focus:border-blue-500"
+                    placeholder="보호자명"
+                  />
+                </div>
 
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="gender" className="text-right">
-                성별 *
-              </Label>
-              <div className="col-span-3">
-                <Select
-                  value={formData.gender}
-                  onValueChange={(value) => setFormData({ ...formData, gender: value as 'M' | 'F' })}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="M">남성</SelectItem>
-                    <SelectItem value="F">여성</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="chart_number" className="text-right">
-                차트번호
-              </Label>
-              <div className="col-span-3">
-                <Input
-                  id="chart_number"
-                  value={formData.chart_number}
-                  onChange={(e) => setFormData({ ...formData, chart_number: e.target.value })}
-                  placeholder="선택사항"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="phone" className="text-right">
-                연락처
-              </Label>
-              <div className="col-span-3">
-                <Input
-                  id="phone"
-                  type="tel"
-                  value={formData.phone}
-                  onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                  placeholder="010-0000-0000"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="guardian_name" className="text-right">
-                보호자
-              </Label>
-              <div className="col-span-3">
-                <Input
-                  id="guardian_name"
-                  value={formData.guardian_name}
-                  onChange={(e) => setFormData({ ...formData, guardian_name: e.target.value })}
-                  placeholder="미성년자인 경우"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label htmlFor="guardian_phone" className="text-right">
-                보호자 연락처
-              </Label>
-              <div className="col-span-3">
-                <Input
-                  id="guardian_phone"
-                  type="tel"
-                  value={formData.guardian_phone}
-                  onChange={(e) => setFormData({ ...formData, guardian_phone: e.target.value })}
-                  placeholder="010-0000-0000"
-                />
+                <div>
+                  <Label htmlFor="guardian_phone" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                    보호자 연락처
+                  </Label>
+                  <Input
+                    id="guardian_phone"
+                    type="tel"
+                    value={formData.guardian_phone}
+                    onChange={(e) => setFormData({ ...formData, guardian_phone: e.target.value })}
+                    className="border-slate-200 focus:border-blue-500"
+                    placeholder="010-0000-0000"
+                  />
+                </div>
               </div>
             </div>
 
             {errors.submit && (
-              <div className="col-span-4">
-                <p className="text-sm text-red-500 text-center">{errors.submit}</p>
-              </div>
+              <p className="text-sm text-red-500 text-center bg-red-50 p-2 rounded">{errors.submit}</p>
             )}
           </div>
-
-          <DialogFooter>
-            <Button
-              type="button"
-              variant="outline"
+          
+          <DialogFooter className="mt-6">
+            <Button 
+              type="button" 
+              variant="outline" 
               onClick={onClose}
-              disabled={loading}
+              className="border-slate-300 hover:bg-slate-50"
             >
               취소
             </Button>
-            <Button type="submit" disabled={loading}>
-              {loading ? '등록 중...' : '등록'}
+            <Button 
+              type="submit" 
+              disabled={loading}
+              className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
+            >
+              {loading ? '등록 중...' : '환자 등록'}
             </Button>
           </DialogFooter>
         </form>

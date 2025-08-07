@@ -35,6 +35,7 @@ export const RISK_TEXT = {
 // 치료방법별 색상 (database.ts의 DEFAULT_SETTINGS.treatmentColors와 동일하게 유지)
 // 파스텔톤 색상 (설정 및 UI용)
 export const TREATMENT_COLORS_PASTEL: Record<string, string> = {
+  'none': '#FAF5F0',            // 매우 연한 아이보리
   'atropine_0.042': '#E8F5E9',  // 연한 민트그린
   'atropine_0.05': '#E3F2FD',   // 연한 스카이블루
   'atropine_0.063': '#F3E5F5',  // 연한 라벤더
@@ -47,6 +48,7 @@ export const TREATMENT_COLORS_PASTEL: Record<string, string> = {
 
 // 치료방법별 색상 (차트 배경용 - 30% 투명도)
 export const TREATMENT_COLORS: Record<string, string> = {
+  'none': 'rgba(250, 245, 240, 0.5)',              // 매우 연한 아이보리 50% opacity
   'atropine_0.042': 'rgba(232, 245, 233, 0.5)',    // 연한 민트그린 50% opacity
   'atropine_0.05': 'rgba(227, 242, 253, 0.5)',     // 연한 스카이블루 50% opacity
   'atropine_0.063': 'rgba(243, 229, 245, 0.5)',    // 연한 라벤더 50% opacity
@@ -59,6 +61,7 @@ export const TREATMENT_COLORS: Record<string, string> = {
 
 // 치료방법별 진한 색상 (범례용) - 파스텔톤보다 약간 진한 색상
 export const TREATMENT_COLORS_SOLID: Record<string, string> = {
+  'none': '#F5E6D3',            // 연한 아이보리
   'atropine_0.042': '#81C784',  // 민트그린
   'atropine_0.05': '#64B5F6',   // 스카이블루
   'atropine_0.063': '#BA68C8',  // 라벤더

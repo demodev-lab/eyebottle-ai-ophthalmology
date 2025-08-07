@@ -834,7 +834,7 @@ export default function PatientChartPage() {
 
       {/* 환자 정보 카드 */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card className="border-0 shadow-md">
+        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">환자 정보</CardTitle>
           </CardHeader>
@@ -856,7 +856,7 @@ export default function PatientChartPage() {
           </CardContent>
         </Card>
 
-        <Card className="border-0 shadow-md">
+        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow">
           <CardHeader className="pb-3">
             <CardTitle className="text-lg">최근 검사 결과</CardTitle>
           </CardHeader>
@@ -916,7 +916,7 @@ export default function PatientChartPage() {
       {/* 그래프 섹션 */}
       <div className="grid grid-cols-2 gap-6 print:grid-cols-1">
         {/* SE 그래프 */}
-        <Card className="border-0 shadow-md print:break-inside-avoid">
+        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow print:break-inside-avoid">
           <CardHeader>
             <div className="flex items-center justify-between">
               <CardTitle className="text-xl">S.E. (구면대응치) 진행 그래프</CardTitle>
@@ -1025,7 +1025,7 @@ export default function PatientChartPage() {
         </Card>
 
         {/* 안축장 그래프 */}
-        <Card className="border-0 shadow-md print:break-inside-avoid">
+        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow print:break-inside-avoid">
           <CardHeader>
             <CardTitle className="text-xl">안축장 (Axial Length) 진행 그래프</CardTitle>
             {/* 진행 속도 위험도 가이드 */}

@@ -84,6 +84,7 @@ export interface UserSettings {
 
 // 치료방법 열거형
 export enum TreatmentMethod {
+  NONE = 'none',
   ATROPINE_0_042 = 'atropine_0.042',
   ATROPINE_0_05 = 'atropine_0.05',
   ATROPINE_0_063 = 'atropine_0.063',
@@ -96,6 +97,7 @@ export enum TreatmentMethod {
 
 // 치료방법 표시 텍스트
 export const TREATMENT_METHOD_LABELS: Record<TreatmentMethod, string> = {
+  [TreatmentMethod.NONE]: '치료없음',
   [TreatmentMethod.ATROPINE_0_042]: '아트로핀 0.042%',
   [TreatmentMethod.ATROPINE_0_05]: '아트로핀 0.05%',
   [TreatmentMethod.ATROPINE_0_063]: '아트로핀 0.063%',

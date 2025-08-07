@@ -117,10 +117,10 @@ export default function DashboardPage() {
     );
   }
 
-  const normalPatients = stats.totalPatients - stats.highRiskPatients - stats.mediumRiskPatients;
+  const normalPatients = stats.activePatients - stats.highRiskPatients - stats.mediumRiskPatients;
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
         {/* 페이지 헤더 정보 */}
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
           <div className="space-y-2">
@@ -150,137 +150,150 @@ export default function DashboardPage() {
         </div>
         
         {/* 핵심 지표 카드 */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {/* 전체 환자 카드 */}
           <Card className="relative group bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-br from-blue-500/5 to-blue-600/10"></div>
-            <CardContent className="relative p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-blue-100 rounded-xl group-hover:bg-blue-200 transition-colors">
-                  <Users className="h-6 w-6 text-blue-600" />
+            <CardContent className="relative p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 bg-blue-100 rounded-lg group-hover:bg-blue-200 transition-colors">
+                    <Users className="h-5 w-5 text-blue-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-700">전체 환자</h3>
+                    <p className="text-xs text-slate-500">등록된 총 환자</p>
+                  </div>
                 </div>
                 <div className="text-right">
                   <div className="text-2xl font-bold text-slate-900">{stats.totalPatients}</div>
                 </div>
               </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-700">전체 환자</h3>
-                <p className="text-xs text-slate-500">등록된 총 환자 수</p>
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 to-blue-600"></div>
             </CardContent>
           </Card>
 
           {/* 고위험 환자 카드 */}
           <Card className="relative group bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-red-600/10"></div>
-            <CardContent className="relative p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-red-100 rounded-xl group-hover:bg-red-200 transition-colors">
-                  <AlertTriangle className="h-6 w-6 text-red-600" />
+            <CardContent className="relative p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 bg-red-100 rounded-lg group-hover:bg-red-200 transition-colors">
+                    <AlertTriangle className="h-5 w-5 text-red-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-700">고위험군</h3>
+                    <p className="text-xs text-slate-500">&gt;0.6mm/yr</p>
+                  </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-2xl font-bold text-red-600">{stats.highRiskPatients}</div>
-                  {stats.totalPatients > 0 && (
-                    <div className="text-xs text-red-500 font-medium">
-                      {Math.round((stats.highRiskPatients / stats.totalPatients) * 100)}%
-                    </div>
-                  )}
+                  <div className="flex items-baseline space-x-1">
+                    <span className="text-2xl font-bold text-red-600">{stats.highRiskPatients}</span>
+                    {stats.activePatients > 0 && (
+                      <span className="text-xs text-red-500 font-medium">
+                        ({Math.round((stats.highRiskPatients / stats.activePatients) * 100)}%)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-700">고위험군</h3>
-                <p className="text-xs text-slate-500">&gt; 0.6mm/yr 진행</p>
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-red-500 to-red-600"></div>
             </CardContent>
           </Card>
 
           {/* 중위험 환자 카드 */}
           <Card className="relative group bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-br from-amber-500/5 to-orange-500/10"></div>
-            <CardContent className="relative p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-amber-100 rounded-xl group-hover:bg-amber-200 transition-colors">
-                  <TrendingUp className="h-6 w-6 text-amber-600" />
+            <CardContent className="relative p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 bg-amber-100 rounded-lg group-hover:bg-amber-200 transition-colors">
+                    <TrendingUp className="h-5 w-5 text-amber-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-700">중위험군</h3>
+                    <p className="text-xs text-slate-500">0.3-0.6mm/yr</p>
+                  </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-2xl font-bold text-amber-600">{stats.mediumRiskPatients}</div>
-                  {stats.totalPatients > 0 && (
-                    <div className="text-xs text-amber-500 font-medium">
-                      {Math.round((stats.mediumRiskPatients / stats.totalPatients) * 100)}%
-                    </div>
-                  )}
+                  <div className="flex items-baseline space-x-1">
+                    <span className="text-2xl font-bold text-amber-600">{stats.mediumRiskPatients}</span>
+                    {stats.activePatients > 0 && (
+                      <span className="text-xs text-amber-500 font-medium">
+                        ({Math.round((stats.mediumRiskPatients / stats.activePatients) * 100)}%)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-700">중위험군</h3>
-                <p className="text-xs text-slate-500">0.3 - 0.6mm/yr</p>
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-amber-500 to-orange-500"></div>
             </CardContent>
           </Card>
 
           {/* 정상 환자 카드 */}
           <Card className="relative group bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-br from-emerald-500/5 to-green-600/10"></div>
-            <CardContent className="relative p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-emerald-100 rounded-xl group-hover:bg-emerald-200 transition-colors">
-                  <CheckCircle className="h-6 w-6 text-emerald-600" />
+            <CardContent className="relative p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 bg-emerald-100 rounded-lg group-hover:bg-emerald-200 transition-colors">
+                    <CheckCircle className="h-5 w-5 text-emerald-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-700">정상군</h3>
+                    <p className="text-xs text-slate-500">≤0.3mm/yr</p>
+                  </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-2xl font-bold text-emerald-600">{normalPatients}</div>
-                  {stats.totalPatients > 0 && (
-                    <div className="text-xs text-emerald-500 font-medium">
-                      {Math.round((normalPatients / stats.totalPatients) * 100)}%
-                    </div>
-                  )}
+                  <div className="flex items-baseline space-x-1">
+                    <span className="text-2xl font-bold text-emerald-600">{normalPatients}</span>
+                    {stats.activePatients > 0 && (
+                      <span className="text-xs text-emerald-500 font-medium">
+                        ({Math.round((normalPatients / stats.activePatients) * 100)}%)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-700">정상군</h3>
-                <p className="text-xs text-slate-500">≤ 0.3mm/yr</p>
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-emerald-500 to-green-600"></div>
             </CardContent>
           </Card>
 
           {/* 활성 환자 카드 */}
           <Card className="relative group bg-white border-0 shadow-lg hover:shadow-xl transition-all duration-300 overflow-hidden">
             <div className="absolute inset-0 bg-gradient-to-br from-violet-500/5 to-purple-600/10"></div>
-            <CardContent className="relative p-6">
-              <div className="flex items-center justify-between mb-4">
-                <div className="p-3 bg-violet-100 rounded-xl group-hover:bg-violet-200 transition-colors">
-                  <Activity className="h-6 w-6 text-violet-600" />
+            <CardContent className="relative p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center space-x-3">
+                  <div className="p-2 bg-violet-100 rounded-lg group-hover:bg-violet-200 transition-colors">
+                    <Activity className="h-5 w-5 text-violet-600" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-semibold text-slate-700">활성 환자</h3>
+                    <p className="text-xs text-slate-500">6개월내 방문</p>
+                  </div>
                 </div>
                 <div className="text-right">
-                  <div className="text-2xl font-bold text-violet-600">{stats.activePatients}</div>
-                  {stats.totalPatients > 0 && (
-                    <div className="text-xs text-violet-500 font-medium">
-                      {Math.round((stats.activePatients / stats.totalPatients) * 100)}%
-                    </div>
-                  )}
+                  <div className="flex items-baseline space-x-1">
+                    <span className="text-2xl font-bold text-violet-600">{stats.activePatients}</span>
+                    {stats.totalPatients > 0 && (
+                      <span className="text-xs text-violet-500 font-medium">
+                        ({Math.round((stats.activePatients / stats.totalPatients) * 100)}%)
+                      </span>
+                    )}
+                  </div>
                 </div>
               </div>
-              <div className="space-y-1">
-                <h3 className="text-sm font-semibold text-slate-700">활성 환자</h3>
-                <p className="text-xs text-slate-500">6개월 내 방문</p>
-              </div>
-              <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-violet-500 to-purple-600"></div>
             </CardContent>
           </Card>
         </div>
 
         {/* 분석 차트 섹션 */}
-        <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
           {/* 치료방법 분포 차트 */}
           <Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
             <CardHeader className="pb-4 border-b border-slate-100">
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
-                  <CardTitle className="text-xl font-bold text-slate-900">치료방법 분포</CardTitle>
-                  <p className="text-sm text-slate-600">현재 적용 중인 치료법별 환자 현황</p>
+                  <CardTitle className="text-xl font-bold text-slate-900">치료방법 분포 (활성환자)</CardTitle>
+                  <p className="text-sm text-slate-600">활성 환자 중 치료법별 현황</p>
                 </div>
                 <div className="p-2 bg-blue-50 rounded-lg">
                   <BarChart3 className="h-5 w-5 text-blue-600" />
@@ -324,8 +337,8 @@ export default function DashboardPage() {
                               {TREATMENT_METHOD_LABELS[key as TreatmentMethod]}
                             </p>
                             <p className="text-xl font-bold" style={{ color: solidColor }}>
-                              {stats.totalPatients > 0 ? 
-                                `${Math.round((count / stats.totalPatients) * 100)}%` : '0%'}
+                              {stats.activePatients > 0 ? 
+                                `${Math.round((count / stats.activePatients) * 100)}%` : '0%'}
                             </p>
                           </div>
                           <div className="w-8 h-8 rounded-lg flex items-center justify-center"
@@ -346,8 +359,8 @@ export default function DashboardPage() {
             <CardHeader className="pb-4 border-b border-slate-100">
               <div className="flex items-center justify-between">
                 <div className="space-y-1">
-                  <CardTitle className="text-xl font-bold text-slate-900">위험도 분포</CardTitle>
-                  <p className="text-sm text-slate-600">근시 진행 위험도별 환자 분류</p>
+                  <CardTitle className="text-xl font-bold text-slate-900">위험도 분포 (활성환자)</CardTitle>
+                  <p className="text-sm text-slate-600">활성 환자의 근시 진행 위험도</p>
                 </div>
                 <div className="p-2 bg-red-50 rounded-lg">
                   <AlertTriangle className="h-5 w-5 text-red-600" />
@@ -366,7 +379,7 @@ export default function DashboardPage() {
                 <RiskDistributionChart 
                   highRiskPatients={stats.highRiskPatients}
                   mediumRiskPatients={stats.mediumRiskPatients}
-                  totalPatients={stats.totalPatients}
+                  totalPatients={stats.activePatients}
                 />
               </Suspense>
               
@@ -377,8 +390,8 @@ export default function DashboardPage() {
                     <div>
                       <p className="text-xs font-medium text-red-700 mb-1">고위험 비율</p>
                       <p className="text-xl font-bold text-red-800">
-                        {stats.totalPatients > 0 ? 
-                          `${Math.round((stats.highRiskPatients / stats.totalPatients) * 100)}%` : '0%'}
+                        {stats.activePatients > 0 ? 
+                          `${Math.round((stats.highRiskPatients / stats.activePatients) * 100)}%` : '0%'}
                       </p>
                     </div>
                     <div className="w-8 h-8 bg-red-200 rounded-lg flex items-center justify-center">
@@ -391,8 +404,8 @@ export default function DashboardPage() {
                     <div>
                       <p className="text-xs font-medium text-amber-700 mb-1">중위험 비율</p>
                       <p className="text-xl font-bold text-amber-800">
-                        {stats.totalPatients > 0 ? 
-                          `${Math.round((stats.mediumRiskPatients / stats.totalPatients) * 100)}%` : '0%'}
+                        {stats.activePatients > 0 ? 
+                          `${Math.round((stats.mediumRiskPatients / stats.activePatients) * 100)}%` : '0%'}
                       </p>
                     </div>
                     <div className="w-8 h-8 bg-amber-200 rounded-lg flex items-center justify-center">

@@ -150,38 +150,38 @@ export function ExamHistoryTable({
         <CardTitle className="text-xl">검사 이력</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="overflow-x-auto">
+        <div className="overflow-x-auto max-h-[500px] overflow-y-auto relative">
           <table className="w-full">
-            <thead>
+            <thead className="sticky top-0 z-10 bg-white">
               <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="text-left p-4 font-semibold text-sm text-slate-700">#</th>
-                <th className="text-left p-4 font-semibold text-sm text-slate-700">검사일</th>
-                <th className="text-left p-4 font-semibold text-sm text-slate-700">나이</th>
-                <th className="text-center p-4 font-semibold text-sm text-slate-700" colSpan={2}>우안 (OD)</th>
-                <th className="text-center p-4 font-semibold text-sm text-slate-700" colSpan={2}>좌안 (OS)</th>
-                <th className="text-center p-4 font-semibold text-sm text-slate-700">우안<br/>안축장</th>
-                <th className="text-center p-4 font-semibold text-sm text-slate-700">좌안<br/>안축장</th>
-                <th className="text-center p-4 font-semibold text-sm text-slate-700">SE<br/>진행속도</th>
-                <th className="text-center p-4 font-semibold text-sm text-slate-700">AL<br/>진행속도</th>
-                <th className="text-center p-4 font-semibold text-sm text-slate-700">안경처방</th>
-                <th className="text-left p-4 font-semibold text-sm text-slate-700">치료방법</th>
-                <th className="text-center p-4 font-semibold text-sm text-slate-700">관리</th>
+                <th className="text-left p-2 font-semibold text-xs text-slate-700 w-8">#</th>
+                <th className="text-left p-2 font-semibold text-xs text-slate-700 min-w-[80px]">검사일</th>
+                <th className="text-left p-2 font-semibold text-xs text-slate-700 w-12">나이</th>
+                <th className="text-center p-2 font-semibold text-xs text-slate-700" colSpan={2}>우안 (OD)</th>
+                <th className="text-center p-2 font-semibold text-xs text-slate-700" colSpan={2}>좌안 (OS)</th>
+                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-14">우안<br/>AL</th>
+                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-14">좌안<br/>AL</th>
+                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-16">SE<br/>진행</th>
+                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-16">AL<br/>진행</th>
+                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-12">안경</th>
+                <th className="text-left p-2 font-semibold text-xs text-slate-700 min-w-[100px]">치료</th>
+                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-16 print:hidden">관리</th>
               </tr>
               <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="p-2"></th>
-                <th className="p-2"></th>
-                <th className="p-2"></th>
-                <th className="text-center p-2 text-xs text-slate-600 font-medium">SPH/CYL</th>
-                <th className="text-center p-2 text-xs text-slate-600 font-medium">S.E.</th>
-                <th className="text-center p-2 text-xs text-slate-600 font-medium">SPH/CYL</th>
-                <th className="text-center p-2 text-xs text-slate-600 font-medium">S.E.</th>
-                <th className="text-center p-2 text-xs text-slate-600 font-medium">AL</th>
-                <th className="text-center p-2 text-xs text-slate-600 font-medium">AL</th>
-                <th className="text-center p-2 text-xs text-slate-600 font-medium">(D/yr)</th>
-                <th className="text-center p-2 text-xs text-slate-600 font-medium">(mm/yr)</th>
-                <th className="p-2"></th>
-                <th className="p-2"></th>
-                <th className="p-2"></th>
+                <th className="p-1"></th>
+                <th className="p-1"></th>
+                <th className="p-1"></th>
+                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">SPH/CYL</th>
+                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">S.E.</th>
+                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">SPH/CYL</th>
+                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">S.E.</th>
+                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">(mm)</th>
+                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">(mm)</th>
+                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">(D/yr)</th>
+                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">(mm/yr)</th>
+                <th className="p-1"></th>
+                <th className="p-1"></th>
+                <th className="p-1 print:hidden"></th>
               </tr>
             </thead>
             <tbody>
@@ -217,7 +217,7 @@ export function ExamHistoryTable({
                       )}
                     </td>
                     <td className="p-4 text-sm">{age !== undefined && age !== null ? `${age.toFixed(1)}세` : '-'}</td>
-                    <td className="p-4 text-center text-sm">
+                    <td className="p-2 text-center text-xs">
                       {isEditing ? (
                         <div className="flex gap-1">
                           <Input
@@ -232,7 +232,7 @@ export function ExamHistoryTable({
                                 });
                               }
                             }}
-                            className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-12 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0.00"
                           />
                           <span>/</span>
@@ -248,7 +248,7 @@ export function ExamHistoryTable({
                                 });
                               }
                             }}
-                            className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-12 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0.00"
                           />
                         </div>
@@ -261,10 +261,10 @@ export function ExamHistoryTable({
                         ) : '-'
                       )}
                     </td>
-                    <td className="p-4 text-center font-bold text-blue-600">
+                    <td className="p-2 text-center text-xs font-bold text-blue-600">
                       {odSE !== undefined ? `${odSE.toFixed(2)}` : '-'}
                     </td>
-                    <td className="p-4 text-center text-sm">
+                    <td className="p-2 text-center text-xs">
                       {isEditing ? (
                         <div className="flex gap-1">
                           <Input
@@ -279,7 +279,7 @@ export function ExamHistoryTable({
                                 });
                               }
                             }}
-                            className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-12 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0.00"
                           />
                           <span>/</span>
@@ -295,7 +295,7 @@ export function ExamHistoryTable({
                                 });
                               }
                             }}
-                            className="w-16 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-12 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0.00"
                           />
                         </div>
@@ -308,10 +308,10 @@ export function ExamHistoryTable({
                         ) : '-'
                       )}
                     </td>
-                    <td className="p-4 text-center font-bold text-blue-600">
+                    <td className="p-2 text-center text-xs font-bold text-blue-600">
                       {osSE !== undefined ? `${osSE.toFixed(2)}` : '-'}
                     </td>
-                    <td className="p-4 text-center text-sm">
+                    <td className="p-2 text-center text-xs">
                       {isEditing ? (
                         <Input
                           type="text"
@@ -325,7 +325,7 @@ export function ExamHistoryTable({
                               });
                             }
                           }}
-                          className="w-20 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-14 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           placeholder="0.00"
                         />
                       ) : (
@@ -334,7 +334,7 @@ export function ExamHistoryTable({
                         </span>
                       )}
                     </td>
-                    <td className="p-4 text-center text-sm">
+                    <td className="p-2 text-center text-xs">
                       {isEditing ? (
                         <Input
                           type="text"
@@ -348,7 +348,7 @@ export function ExamHistoryTable({
                               });
                             }
                           }}
-                          className="w-20 text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-14 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           placeholder="0.00"
                         />
                       ) : (
@@ -357,7 +357,7 @@ export function ExamHistoryTable({
                         </span>
                       )}
                     </td>
-                    <td className="p-2 text-center text-sm">
+                    <td className="p-1 text-center text-xs">
                       <div className="space-y-1">
                         {actualIndex === 0 ? (
                           <span className="text-slate-400">-</span>
@@ -389,7 +389,7 @@ export function ExamHistoryTable({
                         )}
                       </div>
                     </td>
-                    <td className="p-2 text-center text-sm">
+                    <td className="p-1 text-center text-xs">
                       <div className="space-y-1">
                         {actualIndex === 0 ? (
                           <span className="text-slate-400">-</span>
@@ -421,7 +421,7 @@ export function ExamHistoryTable({
                         )}
                       </div>
                     </td>
-                    <td className="p-4 text-center">
+                    <td className="p-2 text-center">
                       {isEditing ? (
                         <input
                           type="checkbox"
@@ -439,13 +439,13 @@ export function ExamHistoryTable({
                         )
                       )}
                     </td>
-                    <td className="p-4">
+                    <td className="p-2">
                       {isEditing ? (
                         <Select
                           value={editingData.treatment_method || treatment?.treatment_method || ''}
                           onValueChange={(value) => setEditingData({ ...editingData, treatment_method: value as TreatmentMethod })}
                         >
-                          <SelectTrigger className="w-36">
+                          <SelectTrigger className="w-28 text-xs h-7">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -464,24 +464,24 @@ export function ExamHistoryTable({
                         )
                       )}
                     </td>
-                    <td className="p-4 text-center">
+                    <td className="p-2 text-center">
                       {isEditing ? (
                         <div className="flex justify-center gap-1 print:hidden">
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-8 w-8 text-green-600 hover:bg-green-50"
+                            className="h-6 w-6 text-green-600 hover:bg-green-50"
                             onClick={() => handleSave(visit.id)}
                           >
-                            <Save className="h-4 w-4" />
+                            <Save className="h-3 w-3" />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-8 w-8 text-slate-600 hover:bg-slate-100"
+                            className="h-6 w-6 text-slate-600 hover:bg-slate-100"
                             onClick={handleCancel}
                           >
-                            <X className="h-4 w-4" />
+                            <X className="h-3 w-3" />
                           </Button>
                         </div>
                       ) : (
@@ -489,18 +489,18 @@ export function ExamHistoryTable({
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-8 w-8 text-blue-600 hover:bg-blue-50"
+                            className="h-6 w-6 text-blue-600 hover:bg-blue-50"
                             onClick={() => handleStartEdit(visit)}
                           >
-                            <Edit2 className="h-4 w-4" />
+                            <Edit2 className="h-3 w-3" />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-8 w-8 text-red-600 hover:bg-red-50"
+                            className="h-6 w-6 text-red-600 hover:bg-red-50"
                             onClick={() => handleDelete(visit.id)}
                           >
-                            <Trash2 className="h-4 w-4" />
+                            <Trash2 className="h-3 w-3" />
                           </Button>
                         </div>
                       )}
