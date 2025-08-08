@@ -1,10 +1,9 @@
 'use client';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
 import { RiskLevel } from '@/types/database';
 import { Tables } from '@/types/supabase';
-import { getRiskColor, getRiskText } from '@/lib/calculations';
+import { getRiskText } from '@/lib/calculations';
 import { calculateProgressionRateSupabase } from '@/lib/calculations';
 
 interface ProgressionStatusCardProps {
@@ -16,7 +15,7 @@ interface ProgressionStatusCardProps {
 export function ProgressionStatusCard({ 
   progression, 
   thresholdSettings, 
-  visitsCount 
+  visitsCount: _visitsCount 
 }: ProgressionStatusCardProps) {
   return (
     <Card className={`shadow-md bg-white/95 border ${
