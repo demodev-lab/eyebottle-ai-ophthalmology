@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Dialog,
   DialogContent,
@@ -19,17 +19,25 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { User, Phone, Hash, Users, UserCheck } from 'lucide-react';
+import { User, Phone, Hash, Users, UserCheck, Edit2 } from 'lucide-react';
 import type { Tables } from '@/types/supabase';
 
-interface NewPatientModalProps {
+interface PatientFormModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSave: (patient: Omit<Tables<'patients'>, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => Promise<void>;
+  mode: 'create' | 'edit';
+  patient?: Tables<'patients'> | null;
+  onSave: (data: any) => Promise<void>;
 }
 
-export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProps) {
-  const [formData, setFormData] = useState({
+export function PatientFormModal({ 
+  isOpen, 
+  onClose, 
+  mode, 
+  patient, 
+  onSave 
+}: PatientFormModalProps) {
+  const initialFormData = {
     patient_name: '',
     birth_date: '',
     chart_number: '',
@@ -37,14 +45,33 @@ export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProp
     phone: '',
     guardian_name: '',
     guardian_phone: '',
-  });
+  };
+
+  const [formData, setFormData] = useState(initialFormData);
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  // Update form when patient prop changes (for edit mode)
+  useEffect(() => {
+    if (mode === 'edit' && patient) {
+      setFormData({
+        patient_name: patient.patient_name,
+        birth_date: patient.birth_date,
+        chart_number: patient.chart_number || '',
+        gender: patient.gender as 'M' | 'F',
+        phone: patient.phone || '',
+        guardian_name: patient.guardian_name || '',
+        guardian_phone: patient.guardian_phone || '',
+      });
+    } else {
+      setFormData(initialFormData);
+    }
+  }, [patient, mode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    console.group('[NewPatientModal] Submitting form');
+    console.group(`[PatientFormModal] Submitting form - ${mode}`);
     console.log('Form data:', formData);
     
     // 유효성 검사
@@ -67,52 +94,93 @@ export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProp
     setErrors({});
 
     try {
-      await onSave({
-        patient_name: formData.patient_name.trim(),
-        birth_date: formData.birth_date,
-        chart_number: formData.chart_number.trim() || null,
-        gender: formData.gender,
-        phone: formData.phone.trim() || null,
-        guardian_name: formData.guardian_name.trim() || null,
-        guardian_phone: formData.guardian_phone.trim() || null,
-      });
+      if (mode === 'create') {
+        // 새 환자 등록
+        await onSave({
+          patient_name: formData.patient_name.trim(),
+          birth_date: formData.birth_date,
+          chart_number: formData.chart_number.trim() || null,
+          gender: formData.gender,
+          phone: formData.phone.trim() || null,
+          guardian_name: formData.guardian_name.trim() || null,
+          guardian_phone: formData.guardian_phone.trim() || null,
+        });
+      } else {
+        // 환자 정보 수정 - 변경된 필드만 전송
+        const updates: Partial<Tables<'patients'>> = {};
+        
+        if (formData.patient_name.trim() !== patient?.patient_name) {
+          updates.patient_name = formData.patient_name.trim();
+        }
+        if (formData.birth_date !== patient?.birth_date) {
+          updates.birth_date = formData.birth_date;
+        }
+        if (formData.chart_number.trim() !== (patient?.chart_number || '')) {
+          updates.chart_number = formData.chart_number.trim() || null;
+        }
+        if (formData.gender !== patient?.gender) {
+          updates.gender = formData.gender;
+        }
+        if (formData.phone.trim() !== (patient?.phone || '')) {
+          updates.phone = formData.phone.trim() || null;
+        }
+        if (formData.guardian_name.trim() !== (patient?.guardian_name || '')) {
+          updates.guardian_name = formData.guardian_name.trim() || null;
+        }
+        if (formData.guardian_phone.trim() !== (patient?.guardian_phone || '')) {
+          updates.guardian_phone = formData.guardian_phone.trim() || null;
+        }
+
+        if (Object.keys(updates).length === 0) {
+          console.log('No changes detected');
+          onClose();
+          console.groupEnd();
+          return;
+        }
+
+        console.log('Updates to apply:', updates);
+        await onSave(updates);
+      }
       
-      console.log('Patient created successfully');
+      console.log('Operation successful');
       
-      // Reset form
-      setFormData({
-        patient_name: '',
-        birth_date: '',
-        chart_number: '',
-        gender: 'M',
-        phone: '',
-        guardian_name: '',
-        guardian_phone: '',
-      });
+      // Reset form only for create mode
+      if (mode === 'create') {
+        setFormData(initialFormData);
+      }
       
       onClose();
     } catch (error) {
-      console.error('Error creating patient:', error);
-      setErrors({ submit: '환자 등록 중 오류가 발생했습니다.' });
+      console.error('Error:', error);
+      setErrors({ submit: mode === 'create' ? '환자 등록 중 오류가 발생했습니다.' : '환자 정보 수정 중 오류가 발생했습니다.' });
     } finally {
       setLoading(false);
       console.groupEnd();
     }
   };
 
+  const handleClose = () => {
+    setErrors({});
+    onClose();
+  };
+
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[500px]">
         <form onSubmit={handleSubmit}>
           <DialogHeader className="bg-gradient-to-r from-blue-50 to-indigo-50 -m-6 p-6 mb-6 rounded-t-lg">
             <DialogTitle className="text-xl font-semibold text-slate-900 flex items-center gap-2">
               <div className="w-8 h-8 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-lg flex items-center justify-center">
-                <UserCheck className="h-5 w-5 text-white" />
+                {mode === 'create' ? (
+                  <UserCheck className="h-5 w-5 text-white" />
+                ) : (
+                  <Edit2 className="h-5 w-5 text-white" />
+                )}
               </div>
-              새 환자 등록
+              {mode === 'create' ? '새 환자 등록' : '환자 정보 수정'}
             </DialogTitle>
             <DialogDescription className="text-slate-600 mt-1">
-              환자의 기본 정보를 입력해주세요.
+              {mode === 'create' ? '환자의 기본 정보를 입력해주세요.' : '환자의 정보를 수정해주세요.'}
             </DialogDescription>
           </DialogHeader>
           
@@ -260,7 +328,7 @@ export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProp
             <Button 
               type="button" 
               variant="outline" 
-              onClick={onClose}
+              onClick={handleClose}
               className="border-slate-300 hover:bg-slate-50"
             >
               취소
@@ -270,7 +338,7 @@ export function NewPatientModal({ isOpen, onClose, onSave }: NewPatientModalProp
               disabled={loading}
               className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white"
             >
-              {loading ? '등록 중...' : '환자 등록'}
+              {loading ? (mode === 'create' ? '등록 중...' : '수정 중...') : (mode === 'create' ? '환자 등록' : '정보 수정')}
             </Button>
           </DialogFooter>
         </form>

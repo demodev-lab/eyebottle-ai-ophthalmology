@@ -34,8 +34,7 @@ import {
 import type { Tables } from '@/types/supabase';
 import { Search, UserPlus, Users, Edit2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { NewPatientModal } from '@/components/myocare/patients/new-patient-modal-supabase';
-import { EditPatientModal } from '@/components/myocare/patients/edit-patient-modal-supabase';
+import { PatientFormModal } from '@/components/myocare/patients/patient-form-modal';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
 
@@ -167,10 +166,13 @@ export default function PatientsPage() {
         console.log('Patient deleted successfully');
         toast.success('환자 정보가 삭제되었습니다.');
         await loadPatients();
-      } catch (error) {
+      } catch (error: any) {
         console.error('Error deleting patient:', error);
-        toast.error('환자 삭제 중 오류가 발생했습니다.');
-        alert('환자 삭제 중 오류가 발생했습니다.');
+        
+        // 사용자 친화적인 에러 메시지 표시
+        const errorMessage = error.message || '환자 삭제 중 오류가 발생했습니다.';
+        toast.error(errorMessage);
+        alert(errorMessage);
       }
     }
     console.groupEnd();
@@ -411,18 +413,18 @@ export default function PatientsPage() {
       </Card>
 
       {/* Modals */}
-      {showNewPatientModal && (
-        <NewPatientModal
-          isOpen={showNewPatientModal}
-          onClose={() => setShowNewPatientModal(false)}
-          onSave={handleNewPatient}
-        />
-      )}
+      <PatientFormModal
+        isOpen={showNewPatientModal}
+        onClose={() => setShowNewPatientModal(false)}
+        mode="create"
+        onSave={handleNewPatient}
+      />
 
       {editingPatient && (
-        <EditPatientModal
+        <PatientFormModal
           isOpen={!!editingPatient}
           onClose={() => setEditingPatient(null)}
+          mode="edit"
           patient={editingPatient}
           onSave={(updates) => handleEditPatient(editingPatient.id, updates)}
         />

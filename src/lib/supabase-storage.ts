@@ -421,8 +421,18 @@ export async function deletePatient(patientId: string) {
     .eq('id', patientId);
 
   if (error) {
-    console.error('Error deleting patient:', error);
-    // console.groupEnd();
+    console.error('[deletePatient] Error details:', {
+      code: error.code,
+      message: error.message,
+      details: error.details,
+      hint: error.hint
+    });
+    
+    // 외래 키 제약 조건 오류 처리
+    if (error.code === '23503') {
+      throw new Error('이 환자와 관련된 검사 기록이 있어 삭제할 수 없습니다. 먼저 검사 기록을 삭제해주세요.');
+    }
+    
     throw error;
   }
 
