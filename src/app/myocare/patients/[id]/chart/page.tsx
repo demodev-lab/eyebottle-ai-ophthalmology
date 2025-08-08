@@ -11,18 +11,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+// 새로운 커스텀 훅 import
 import { 
-  getPatientById, 
-  getMyopiaRecords, 
+  usePatientData, 
+  useMyopiaRecords, 
+  useThresholdSettings, 
+  useEMRTemplate 
+} from '@/hooks/myocare';
+// 새로운 유틸리티 함수 import
+import { generateEMRText, copyEMRToClipboard } from '@/lib/myocare/emr-generator';
+import { assessRisk, getRiskLevelText, getRiskLevelColor } from '@/lib/myocare/risk-assessment';
+import { 
   updateMyopiaRecord, 
-  deleteMyopiaRecord, 
-  getMyopiaThresholdSettings,
-  getEMRSettings,
-  getDisplaySettings 
+  deleteMyopiaRecord 
 } from '@/lib/supabase-storage';
 import { TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
 import type { Tables } from '@/types/supabase';
-import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
 import { 
   calculateAge, 
@@ -77,153 +81,59 @@ export default function PatientChartPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
-  const { supabase, isLoading: authLoading } = useSupabaseAuth();
   const { isSignedIn } = useAuth();
   
-  const [patient, setPatient] = useState<PatientWithTreatment | null>(null);
-  const [visits, setVisits] = useState<MyopiaRecordWithData[]>([]);
-  const [thresholdSettings, setThresholdSettings] = useState<Tables<'myopia_threshold_settings'> | null>(null);
-  const [emrSettings, setEmrSettings] = useState<Tables<'emr_template_settings'> | null>(null);
-  const [treatmentColors, setTreatmentColors] = useState<Record<string, string>>(TREATMENT_COLORS_SOLID);
-  const [loading, setLoading] = useState(true);
+  // 새로운 커스텀 훅 사용
+  const { patient, loading: patientLoading, error: patientError } = usePatientData(patientId);
+  const { visits, loading: visitsLoading, handleSave, handleDelete } = useMyopiaRecords(patientId);
+  const { thresholdSettings, treatmentColors, loading: settingsLoading } = useThresholdSettings();
+  const { emrSettings, copyButtonText, setCopyButtonText } = useEMRTemplate();
+  
+  // UI 상태
   const [selectedEye, setSelectedEye] = useState<'both' | 'od' | 'os'>('both');
-  const [copyButtonText, setCopyButtonText] = useState('EMR 복사');
 
   // 인쇄 스타일을 동적으로 로드
   usePrintStyles();
+  
+  // 전체 로딩 상태 계산
+  const loading = patientLoading || visitsLoading || settingsLoading;
 
-  const loadPatientData = useCallback(async () => {
-    if (authLoading || !isSignedIn || !supabase) {
-      console.log('[MyoCare Chart] Auth not ready');
+  // 에러 처리
+  useEffect(() => {
+    if (patientError) {
+      console.error('[MyoCare Chart] 환자 데이터 로드 실패:', patientError);
+      toast.error('환자 정보를 불러오는데 실패했습니다.');
+      // 3초 후 환자 목록으로 이동
+      setTimeout(() => {
+        router.push('/myocare/patients');
+      }, 3000);
+    }
+  }, [patientError, router]);
+
+
+  // EMR 복사 핸들러
+  const handleCopyEMR = useCallback(async () => {
+    if (!patient || !visits || visits.length === 0 || !emrSettings) {
+      toast.error('EMR 텍스트를 생성할 수 없습니다.');
       return;
     }
-
-    try {
-      console.log('[MyoCare Chart] Supabase 데이터 로딩 시작:', patientId);
-      
-      // 환자 정보 가져오기
-      const patientData = await getPatientById(patientId);
-      if (!patientData) {
-        console.error('[MyoCare Chart] 환자 정보를 찾을 수 없습니다');
-        toast.error('환자 정보를 찾을 수 없습니다.');
-        alert('환자 정보를 찾을 수 없습니다.');
-        return;
-      }
-      setPatient(patientData);
-      console.log('[MyoCare Chart] 환자 정보 로드 완료:', patientData.patient_name);
-      
-      // 임계값 설정 가져오기
-      const thresholds = await getMyopiaThresholdSettings();
-      if (thresholds) {
-        setThresholdSettings(thresholds);
-        console.log('[MyoCare Chart] 임계값 설정 로드 완료');
-      }
-      
-      // EMR 설정 가져오기
-      const emrData = await getEMRSettings();
-      if (emrData && 'id' in emrData) {
-        setEmrSettings(emrData);
-        console.log('[MyoCare Chart] EMR 설정 로드 완료');
-      } else if (emrData) {
-        // 기본 설정인 경우
-        setEmrSettings(null);
-        console.log('[MyoCare Chart] EMR 기본 설정 사용');
-      }
-      
-      // 디스플레이 설정 (치료 색상) 가져오기
-      const displaySettings = await getDisplaySettings();
-      if (displaySettings?.treatment_colors) {
-        setTreatmentColors(displaySettings.treatment_colors);
-        console.log('[MyoCare Chart] 치료 색상 설정 로드 완료');
-      }
-      
-      // 근시 검사 기록 가져오기
-      const myopiaRecords = await getMyopiaRecords(patientId);
-      
-      console.log('[MyoCare Chart] 근시 검사 기록 로드:', {
-        count: myopiaRecords.length,
-        records: myopiaRecords.map((r: any) => ({
-          date: r.exam_date,
-          eye_data: r.myopia_eye_data
-        }))
-      });
-      
-      // 방문 날짜 기준으로 오래된 것부터 최신순으로 정렬 (차트에서 시간 순서대로 표시)
-      const sortedVisits = [...myopiaRecords].sort((a: any, b: any) => {
-        return new Date(a.exam_date).getTime() - new Date(b.exam_date).getTime();
-      });
-      
-      setVisits(sortedVisits);
-    } catch (error) {
-      console.error('[MyoCare Chart] 데이터 로드 실패:', error);
-      toast.error('데이터를 불러오는데 실패했습니다.');
-      alert('데이터를 불러오는데 실패했습니다.');
-    } finally {
-      setLoading(false);
+    
+    const emrText = generateEMRText({
+      patient,
+      visits,
+      emrSettings,
+      thresholdSettings
+    });
+    
+    const success = await copyEMRToClipboard(emrText);
+    if (success) {
+      setCopyButtonText('복사 완료!');
+      toast.success('EMR이 클립보드에 복사되었습니다.');
+      setTimeout(() => setCopyButtonText('EMR 복사'), 2000);
+    } else {
+      toast.error('EMR 복사에 실패했습니다.');
     }
-  }, [patientId, authLoading, isSignedIn, supabase]);
-
-  useEffect(() => {
-    loadPatientData();
-  }, [patientId, loadPatientData]);
-
-
-  const handleSave = async (visitId: string, editingData: any) => {
-    try {
-      console.log('[MyoCare Chart] 검사 데이터 수정 시작:', visitId);
-      
-      // updateMyopiaRecord 호출을 위한 데이터 준비
-      const updates = {
-        exam_date: editingData.visit_date,
-        od_data: {
-          sphere: editingData.od_sphere ? parseFloat(editingData.od_sphere) : undefined,
-          cylinder: editingData.od_cylinder ? parseFloat(editingData.od_cylinder) : undefined,
-          axial_length: editingData.od_axial_length ? parseFloat(editingData.od_axial_length) : undefined,
-        },
-        os_data: {
-          sphere: editingData.os_sphere ? parseFloat(editingData.os_sphere) : undefined,
-          cylinder: editingData.os_cylinder ? parseFloat(editingData.os_cylinder) : undefined,
-          axial_length: editingData.os_axial_length ? parseFloat(editingData.os_axial_length) : undefined,
-        },
-        treatment: {
-          treatment_method: editingData.treatment_method || '',
-          new_prescription: editingData.new_prescription || false,
-        },
-      };
-      
-      // Supabase 업데이트 호출
-      await updateMyopiaRecord(visitId, updates);
-      
-      // 데이터 새로고침
-      await loadPatientData();
-      
-      console.log('[MyoCare Chart] 검사 데이터 수정 완료');
-      toast.success('검사 데이터가 수정되었습니다.');
-    } catch (error) {
-      console.error('검사 수정 실패:', error);
-      toast.error('수정 중 오류가 발생했습니다.');
-      alert('수정 중 오류가 발생했습니다.');
-    }
-  };
-
-  const handleDelete = async (visitId: string) => {
-    try {
-      console.log('[MyoCare Chart] 검사 기록 삭제 시작:', visitId);
-      
-      // Supabase에서 삭제
-      await deleteMyopiaRecord(visitId);
-      
-      // 데이터 새로고침
-      await loadPatientData();
-      
-      console.log('[MyoCare Chart] 검사 기록 삭제 완료');
-      toast.success('검사 기록이 삭제되었습니다.');
-    } catch (error) {
-      console.error('검사 삭제 실패:', error);
-      toast.error('삭제 중 오류가 발생했습니다.');
-      alert('삭제 중 오류가 발생했습니다.');
-    }
-  };
+  }, [patient, visits, emrSettings, thresholdSettings, setCopyButtonText]);
 
   // SVG 렌더링 완료 감지 함수
   const waitForSVGRender = (): Promise<void> => {
@@ -310,95 +220,18 @@ export default function PatientChartPage() {
     }
   };
 
-  // EMR 텍스트 생성 함수
-  const generateEMRText = () => {
-    if (!patient || visits.length === 0) {
+  // EMR 텍스트 생성 - 새로운 유틸리티 함수 사용
+  const getEMRTextForDisplay = () => {
+    if (!patient || visits.length === 0 || !emrSettings) {
       return '검사 데이터가 없습니다.';
     }
-
-    if (!emrSettings) {
-      return '⚠️ EMR 설정을 불러올 수 없습니다.';
-    }
-
-    const variables = (emrSettings.template_variables || []) as any[];
     
-    // 선택된 변수가 없을 때 처리
-    if (!Array.isArray(variables) || variables.length === 0) {
-      return '⚠️ EMR 템플릿 변수가 선택되지 않았습니다.\n설정에서 EMR 템플릿 변수를 선택해주세요.';
-    }
-    
-    const latestVisit = visits[visits.length - 1];
-    const latestOdData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
-    const latestOsData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
-    const latestTreatment = latestVisit.myopia_treatments[0];
-    
-    const recentVisits = visits.slice(-10);
-    const progression = recentVisits.length >= 2 && thresholdSettings ? calculateProgressionRateSupabase(recentVisits, thresholdSettings) : null;
-    
-    let template = '';
-    
-    // 치료방법
-    if (variables.includes('[치료방법]')) {
-      const treatmentMethod = latestTreatment?.treatment_method || patient.treatment_method;
-      const treatmentLabel = treatmentMethod ? TREATMENT_METHOD_LABELS[treatmentMethod as TreatmentMethod] : '미지정';
-      template += `치료방법: ${treatmentLabel}\n\n`;
-    }
-    
-    // SE 정보
-    if (variables.includes('[등가구면 굴절력]')) {
-      let odSE: number | undefined = undefined;
-      let osSE: number | undefined = undefined;
-
-      if (latestOdData && typeof latestOdData.sphere === 'number' && typeof latestOdData.cylinder === 'number') {
-        odSE = calculateSE(latestOdData.sphere, latestOdData.cylinder);
-      }
-      if (latestOsData && typeof latestOsData.sphere === 'number' && typeof latestOsData.cylinder === 'number') {
-        osSE = calculateSE(latestOsData.sphere, latestOsData.cylinder);
-      }
-
-      template += `우안 S.E.: ${odSE !== undefined && !isNaN(odSE) ? odSE.toFixed(2) : 'N/A'} D / `;
-      template += `좌안 S.E.: ${osSE !== undefined && !isNaN(osSE) ? osSE.toFixed(2) : 'N/A'} D\n`;
-    }
-    
-    // AL 정보
-    if (variables.includes('[안축장]')) {
-      const odAL = latestOdData?.axial_length;
-      const osAL = latestOsData?.axial_length;
-      template += `우안 안축장: ${odAL !== undefined && odAL !== null ? odAL.toFixed(2) : 'N/A'} mm / `;
-      template += `좌안 안축장: ${osAL !== undefined && osAL !== null ? osAL.toFixed(2) : 'N/A'} mm\n`;
-    }
-    
-    // 진행속도
-    const hasSEProgress = variables.includes('[SE 진행속도]');
-    const hasALProgress = variables.includes('[AL 진행속도]');
-    
-    if ((hasSEProgress || hasALProgress) && progression) {
-      template += '\n연간 진행속도:\n';
-      
-      // SE 진행속도
-      if (hasSEProgress) {
-        template += `우안 S.E.: ${progression.se_od !== undefined ? progression.se_od.toFixed(2) : 'N/A'} D/yr / `;
-        template += `좌안 S.E.: ${progression.se_os !== undefined ? progression.se_os.toFixed(2) : 'N/A'} D/yr\n`;
-      }
-      
-      // AL 진행속도
-      if (hasALProgress) {
-        template += `우안 A.L.: ${progression.al_od !== undefined ? progression.al_od.toFixed(2) : 'N/A'} mm/yr / `;
-        template += `좌안 A.L.: ${progression.al_os !== undefined ? progression.al_os.toFixed(2) : 'N/A'} mm/yr\n`;
-      }
-    }
-    
-    // 안경처방 - 최신 검사에서 처방이 있었을 때만 표시
-    if (variables.includes('[안경처방]') && latestTreatment?.new_prescription) {
-      template += '\n당일 안경처방함';
-    }
-    
-    // 사용자 경과 문구
-    if (variables.includes('[사용자 경과 문구]') && emrSettings.custom_comment) {
-      template += `\n${emrSettings.custom_comment}`;
-    }
-    
-    return template.trim();
+    return generateEMRText({
+      patient,
+      visits,
+      emrSettings,
+      thresholdSettings
+    });
   };
 
   // PDF 생성 함수 - 동적 import로 번들 크기 최적화
@@ -453,39 +286,6 @@ export default function PatientChartPage() {
     }
   };
 
-  // EMR 복사 함수
-  const handleCopyEMR = async () => {
-    try {
-      const emrText = generateEMRText();
-      
-      // 클립보드 API 지원 확인
-      if (!navigator.clipboard) {
-        // 구형 브라우저를 위한 대체 방법
-        const textArea = document.createElement('textarea');
-        textArea.value = emrText;
-        textArea.style.position = 'fixed';
-        textArea.style.opacity = '0';
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-      } else {
-        // 최신 클립보드 API 사용
-        await navigator.clipboard.writeText(emrText);
-      }
-      
-      // 성공 피드백
-      setCopyButtonText('복사됨!');
-      toast.success('EMR 데이터가 클립보드에 복사되었습니다.');
-      setTimeout(() => {
-        setCopyButtonText('EMR 복사');
-      }, MYOCARE_CHART_CONSTANTS.EMR_COPY_SUCCESS_DURATION);
-    } catch (error) {
-      console.error('EMR 복사 실패:', error);
-      toast.error('클립보드 복사에 실패했습니다.');
-      alert('클립보드 복사에 실패했습니다.');
-    }
-  };
 
   // hex 색상을 rgba로 변환하는 헬퍼 함수
   const hexToRgba = (hex: string, opacity: number): string => {
