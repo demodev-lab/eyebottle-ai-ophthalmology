@@ -165,11 +165,11 @@ export function generateEMRSummary(
   }
 
   // SE 정보
-  if (variables.includes('[구면상당치]')) {
+  if (variables.includes('[등가구면 굴절력]')) {
     const odSE = latestOdData?.se;
     const osSE = latestOsData?.se;
-    template += `우안 S.E.: ${odSE !== undefined && odSE !== null ? odSE.toFixed(2) : 'N/A'} D / `;
-    template += `좌안 S.E.: ${osSE !== undefined && osSE !== null ? osSE.toFixed(2) : 'N/A'} D\n`;
+    template += `우안 등가구면 굴절력: ${odSE !== undefined && odSE !== null ? odSE.toFixed(2) : 'N/A'} D / `;
+    template += `좌안 등가구면 굴절력: ${osSE !== undefined && osSE !== null ? osSE.toFixed(2) : 'N/A'} D\n`;
   }
 
   // AL 정보

@@ -63,7 +63,7 @@ export function useEMRClipboard({
     }
     
     // SE 정보
-    if (variables.includes('[구면상당치]')) {
+    if (variables.includes('[등가구면 굴절력]')) {
       let odSE: number | undefined = undefined;
       let osSE: number | undefined = undefined;
 
@@ -74,8 +74,8 @@ export function useEMRClipboard({
         osSE = calculateSE(latestOsData.sphere, latestOsData.cylinder);
       }
 
-      template += `우안 S.E.: ${odSE !== undefined && !isNaN(odSE) ? odSE.toFixed(2) : 'N/A'} D / `;
-      template += `좌안 S.E.: ${osSE !== undefined && !isNaN(osSE) ? osSE.toFixed(2) : 'N/A'} D\n`;
+      template += `우안 등가구면 굴절력: ${odSE !== undefined && !isNaN(odSE) ? odSE.toFixed(2) : 'N/A'} D / `;
+      template += `좌안 등가구면 굴절력: ${osSE !== undefined && !isNaN(osSE) ? osSE.toFixed(2) : 'N/A'} D\n`;
     }
     
     // AL 정보

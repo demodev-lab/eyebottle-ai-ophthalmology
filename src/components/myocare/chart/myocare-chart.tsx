@@ -12,6 +12,7 @@ import {
   ResponsiveContainer,
   ReferenceLine,
 } from 'recharts';
+import { Glasses } from 'lucide-react';
 import { getRiskColor } from '@/lib/calculations';
 import type { CustomDotProps, ChartDataPoint } from '@/types/myocare-chart';
 import { MYOCARE_CHART_CONSTANTS } from '@/constants';
@@ -23,14 +24,28 @@ const CustomDot = (props: CustomDotProps) => {
   const color = getRiskColor(riskLevel);
 
   return (
-    <circle
-      cx={cx}
-      cy={cy}
-      r={4}
-      fill={color}
-      stroke="#ffffff"
-      strokeWidth={2}
-    />
+    <g>
+      {/* 안경 처방이 있으면 아이콘 표시 */}
+      {payload.new_prescription && (
+        <g transform={`translate(${cx - 8}, ${cy - 20})`}>
+          <Glasses 
+            size={16} 
+            className="text-blue-600" 
+            stroke="#2563eb"
+            strokeWidth={2}
+          />
+        </g>
+      )}
+      {/* 데이터 포인트 */}
+      <circle
+        cx={cx}
+        cy={cy}
+        r={4}
+        fill={color}
+        stroke="#ffffff"
+        strokeWidth={2}
+      />
+    </g>
   );
 };
 

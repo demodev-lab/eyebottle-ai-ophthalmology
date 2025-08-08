@@ -817,7 +817,7 @@ export async function getEMRSettings() {
     // console.groupEnd();
     // Return default settings instead of throwing error
     return {
-      template_variables: ['[치료방법]', '[구면상당치]', '[안축장]', '[SE 진행속도]', '[AL 진행속도]', '[안경처방]', '[사용자 경과 문구]'],
+      template_variables: ['[치료방법]', '[등가구면 굴절력]', '[안축장]', '[SE 진행속도]', '[AL 진행속도]', '[안경처방]', '[사용자 경과 문구]'],
       custom_comment: '4개월 뒤 경과관찰, AL, 안경시력, 교정 후 진료'
     };
   }

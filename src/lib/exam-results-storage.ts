@@ -2,7 +2,6 @@
 // 추후 Supabase로 마이그레이션 가능하도록 Promise 기반으로 작성
 
 import { 
-  saveExamResult as saveExamToSupabase,
   getCurrentUserIdWithClerkInfo
 } from './supabase-storage'
 
@@ -231,16 +230,29 @@ export async function saveExamResultToSupabase(
     username?: string | null;
   } | null
 ): Promise<void> {
+  console.log('[saveExamResultToSupabase] Starting...', {
+    examType,
+    patientName,
+    examDate,
+    hasClerkUser: !!clerkUser,
+    clerkUserId: clerkUser?.id
+  });
+  
   try {
     
     // Clerk 사용자 정보가 없으면 실패
     if (!clerkUser) {
+      console.error('[saveExamResultToSupabase] No Clerk user provided');
       throw new Error('User not authenticated')
     }
 
     // 사용자 ID 확인
+    console.log('[saveExamResultToSupabase] Getting user ID from Clerk info...');
     const userId = await getCurrentUserIdWithClerkInfo(clerkUser)
+    console.log('[saveExamResultToSupabase] Got user ID:', userId);
+    
     if (!userId) {
+      console.error('[saveExamResultToSupabase] Failed to get user ID');
       throw new Error('Failed to get user ID')
     }
 
@@ -318,42 +330,50 @@ export async function saveExamResultToSupabase(
     switch (examType) {
       case 'diabetic':
         const diabeticData = examData as DiabeticData
+        // additional 필드에서 황반부종 여부 확인
+        const odMacularEdema = diabeticData.fundus.od.additional?.includes('황반부종') || false
+        const osMacularEdema = diabeticData.fundus.os.additional?.includes('황반부종') || false
+        
         specificData = {
           od_stage: diabeticData.fundus.od.stage,
           os_stage: diabeticData.fundus.os.stage,
-          od_additional: diabeticData.fundus.od.additional,
-          os_additional: diabeticData.fundus.os.additional,
-          follow_up: diabeticData.summary.followUp,
+          od_macular_edema: odMacularEdema,
+          os_macular_edema: osMacularEdema,
         }
         break
         
       case 'hypertension':
         const hypertensionData = examData as HypertensionData
+        // stage 값에서 숫자만 추출 (1기, 2기 -> 1, 2)
+        const extractStageNumber = (stage: string): string => {
+          const match = stage.match(/(\d)/)
+          return match ? match[1] : '1' // 기본값 1
+        }
         specificData = {
-          od_stage: hypertensionData.fundus.od.stage,
-          os_stage: hypertensionData.fundus.os.stage,
-          od_additional: hypertensionData.fundus.od.additional,
-          os_additional: hypertensionData.fundus.os.additional,
-          blood_pressure_target: hypertensionData.summary.bloodPressureTarget,
-          follow_up: hypertensionData.summary.followUp,
+          od_stage: extractStageNumber(hypertensionData.fundus.od.stage),
+          os_stage: extractStageNumber(hypertensionData.fundus.os.stage),
+          // hypertension_retinopathy_exam 테이블에는 stage 필드만 있음
         }
         break
         
       case 'comprehensive':
         const comprehensiveData = examData as ComprehensiveData
+        // comprehensive_eye_exam 테이블에는 risk_level과 additional_tests(jsonb) 필드만 있음
         specificData = {
           risk_level: comprehensiveData.summary.riskLevel,
-          main_findings: comprehensiveData.summary.mainFindings,
-          follow_up: comprehensiveData.summary.followUp,
-          comprehensive_finding: comprehensiveData.summary.comprehensiveFinding,
-          refraction: comprehensiveData.basicExam.refraction,
-          external_eye: comprehensiveData.basicExam.externalEye,
-          lens: comprehensiveData.basicExam.lens,
-          fundus: comprehensiveData.basicExam.fundus,
-          topography: comprehensiveData.detailedExam.topography,
-          oct: comprehensiveData.detailedExam.oct,
-          visual_field: comprehensiveData.detailedExam.visualField,
-          sono: comprehensiveData.detailedExam.sono,
+          additional_tests: {
+            main_findings: comprehensiveData.summary.mainFindings,
+            follow_up: comprehensiveData.summary.followUp,
+            comprehensive_finding: comprehensiveData.summary.comprehensiveFinding,
+            refraction: comprehensiveData.basicExam.refraction,
+            external_eye: comprehensiveData.basicExam.externalEye,
+            lens: comprehensiveData.basicExam.lens,
+            fundus: comprehensiveData.basicExam.fundus,
+            topography: comprehensiveData.detailedExam.topography,
+            oct: comprehensiveData.detailedExam.oct,
+            visual_field: comprehensiveData.detailedExam.visualField,
+            sono: comprehensiveData.detailedExam.sono,
+          }
         }
         break
     }
@@ -365,16 +385,75 @@ export async function saveExamResultToSupabase(
       'comprehensive': 'comprehensive'
     } as const
     
-    await saveExamToSupabase({
+    // Supabase 클라이언트 사용하여 직접 저장
+    // 1. 공통 검진 데이터 저장
+    console.log('[saveExamResultToSupabase] Saving common exam data...', {
       patient_id: patientId,
+      created_by: userId,
       exam_date: examDate,
-      exam_type: examTypeMap[examType] as 'diabetes' | 'hypertension' | 'comprehensive',
-      common_data: commonData,
-      specific_data: specificData,
-    })
+      exam_type: examTypeMap[examType],
+      commonData
+    });
+    
+    const { data: examCommonData, error: commonError } = await supabase
+      .from('exam_common')
+      .insert({
+        patient_id: patientId,
+        created_by: userId,
+        exam_date: examDate,
+        exam_type: examTypeMap[examType],
+        ...commonData,
+        status: 'draft',
+      })
+      .select()
+      .single()
+    
+    if (commonError) {
+      console.error('[saveExamResultToSupabase] Error saving common data:', commonError)
+      throw commonError
+    }
+
+    // 2. 검사 타입별 특화 데이터 저장
+    console.log('[saveExamResultToSupabase] Saving specific exam data for type:', examType);
+    console.log('[saveExamResultToSupabase] Specific data:', specificData);
+    
+    switch (examType) {
+      case 'diabetic':
+        const { error: diabetesError } = await supabase
+          .from('diabetic_retinopathy_exam')
+          .insert({
+            exam_common_id: examCommonData.id,
+            ...specificData,
+          })
+        if (diabetesError) throw diabetesError
+        break
+        
+      case 'hypertension':
+        const { error: hypertensionError } = await supabase
+          .from('hypertension_retinopathy_exam')
+          .insert({
+            exam_common_id: examCommonData.id,
+            ...specificData,
+          })
+        if (hypertensionError) throw hypertensionError
+        break
+        
+      case 'comprehensive':
+        const { error: comprehensiveError } = await supabase
+          .from('comprehensive_eye_exam')
+          .insert({
+            exam_common_id: examCommonData.id,
+            ...specificData,
+          })
+        if (comprehensiveError) throw comprehensiveError
+        break
+    }
+    
+    console.log('[saveExamResultToSupabase] Exam saved successfully!');
     
   } catch (error) {
-    console.error('[saveExamResultToSupabase] Failed to save to Supabase:', error)
+    console.error('[saveExamResultToSupabase] Failed to save to Supabase:', error);
+    console.error('[saveExamResultToSupabase] Error details:', JSON.stringify(error, null, 2));
     throw error
   }
 }

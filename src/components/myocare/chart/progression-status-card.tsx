@@ -19,133 +19,127 @@ export function ProgressionStatusCard({
   visitsCount 
 }: ProgressionStatusCardProps) {
   return (
-    <Card className={`shadow-md ${
-      progression?.riskLevel === RiskLevel.RED ? 'border-red-500 bg-red-50/30' :
-      progression?.riskLevel === RiskLevel.YELLOW ? 'border-yellow-500 bg-yellow-50/30' :
-      'border-0'
-    }`}>
-      <CardHeader className="pb-3">
-        <div className={`h-1.5 -mt-4 -mx-4 mb-3 ${
-          progression?.riskLevel === RiskLevel.RED ? 'bg-red-500' :
-          progression?.riskLevel === RiskLevel.YELLOW ? 'bg-yellow-500' :
-          'bg-green-500'
+    <Card className={`shadow-md bg-white/95 border ${
+      progression?.riskLevel === RiskLevel.RED ? 'border-red-400' :
+      progression?.riskLevel === RiskLevel.YELLOW ? 'border-yellow-400' :
+      'border-slate-200/60'
+    } hover:shadow-md transition-shadow`}>
+      <CardHeader className="py-0">
+        <div className={`h-0.5 -mt-4 -mx-4 rounded-t-lg ${
+          progression?.riskLevel === RiskLevel.RED ? 'bg-gradient-to-r from-red-500 to-red-600' :
+          progression?.riskLevel === RiskLevel.YELLOW ? 'bg-gradient-to-r from-yellow-500 to-amber-500' :
+          'bg-gradient-to-r from-green-500 to-emerald-500'
         }`} />
-        <CardTitle className="text-lg">진행 상태</CardTitle>
+        <CardTitle className="text-base">근시 진행 상태</CardTitle>
       </CardHeader>
-      <CardContent>
+      <CardContent className="pt-0 pb-0.5">
         {progression ? (
-          <div className="space-y-4">
-            <div>
-              <p className="text-sm text-slate-600 mb-2">위험도 평가</p>
-              <div className="flex items-center gap-2">
-                <Badge
-                  className="font-bold px-6 py-2 text-lg"
-                  style={{
-                    backgroundColor: getRiskColor(progression.riskLevel) + '20',
-                    color: getRiskColor(progression.riskLevel),
-                    borderColor: getRiskColor(progression.riskLevel),
-                  }}
-                  variant="outline"
-                >
-                  {progression.riskLevel === RiskLevel.RED ? '⚠️ ' : 
-                   progression.riskLevel === RiskLevel.YELLOW ? '🟡 ' : '🟢 '}
+          <div className="space-y-0.5">
+            {/* 메인 위험도 표시 */}
+            <div className="text-center py-0 rounded ${
+              progression.riskLevel === RiskLevel.RED ? 'bg-red-50' :
+              progression.riskLevel === RiskLevel.YELLOW ? 'bg-yellow-50' :
+              'bg-green-50'
+            }">
+              <p className="text-xs text-slate-600">현재 위험도</p>
+              <div className="flex items-center justify-center gap-1.5">
+                <div className={`w-3 h-3 rounded-full ${
+                  progression.riskLevel === RiskLevel.RED ? 'bg-red-500' :
+                  progression.riskLevel === RiskLevel.YELLOW ? 'bg-yellow-500' :
+                  'bg-green-500'
+                } animate-pulse`} />
+                <span className={`text-2xl font-bold ${
+                  progression.riskLevel === RiskLevel.RED ? 'text-red-600' :
+                  progression.riskLevel === RiskLevel.YELLOW ? 'text-yellow-600' :
+                  'text-green-600'
+                }`}>
                   {getRiskText(progression.riskLevel)}
-                </Badge>
-                {progression.reliability && progression.reliability !== 'high' && (
-                  <Badge
-                    className="text-xs px-3 py-1"
-                    variant="outline"
-                    style={{
-                      backgroundColor: progression.reliability === 'medium' ? '#fef3c7' : '#fee2e2',
-                      color: progression.reliability === 'medium' ? '#d97706' : '#dc2626',
-                      borderColor: progression.reliability === 'medium' ? '#fbbf24' : '#f87171',
-                    }}
-                  >
-                    {progression.reliability === 'medium' ? '참고값' : '단기 추적'}
-                  </Badge>
-                )}
+                </span>
               </div>
               {progression.reliability && progression.reliability !== 'high' && (
-                <p className="text-xs text-slate-500 mt-2">
-                  * 정확한 진행률 분석을 위해서는 3개월 이상의 간격을 권장합니다
+                <p className="text-[10px] text-slate-500">
+                  {progression.reliability === 'medium' ? '(참고값)' : '(단기 추적)'}
                 </p>
               )}
             </div>
-            <div>
-              <p className="text-sm text-slate-600 mb-3">연간 진행속도</p>
-              <div className="grid grid-cols-2 gap-4">
-                {/* SE 진행률 */}
-                <div className="space-y-3">
-                  <h4 className="text-sm font-medium text-slate-700">S.E. 진행속도</h4>
-                  <div className="space-y-2">
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-sm text-slate-600">우안:</span>
-                      <span className={`${
-                        Math.abs(progression.se_od || 0) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                        Math.abs(progression.se_od || 0) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
-                        'text-green-600'
-                      }`}>
-                        <span className="font-bold text-xl">{progression.se_od !== undefined ? progression.se_od.toFixed(2) : '-'}</span>
-                        <span className="text-sm ml-1">D/yr</span>
-                      </span>
-                    </div>
-                    <div className="flex items-baseline justify-between">
-                      <span className="text-sm text-slate-600">좌안:</span>
-                      <span className={`${
-                        Math.abs(progression.se_os || 0) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                        Math.abs(progression.se_os || 0) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
-                        'text-green-600'
-                      }`}>
-                        <span className="font-bold text-xl">{progression.se_os !== undefined ? progression.se_os.toFixed(2) : '-'}</span>
-                        <span className="text-sm ml-1">D/yr</span>
-                      </span>
-                    </div>
+            {/* 진행 속도 데이터 - 컴팩트 그리드 */}
+            <div className="grid grid-cols-2 gap-0.5">
+              {/* SE 진행률 */}
+              <div className="bg-gradient-to-br from-blue-50 to-indigo-50/50 rounded px-0.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-0.5">
+                    <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                    <span className="text-xs font-medium text-slate-700">SE 진행</span>
+                  </div>
+                  <span className="text-[10px] text-slate-500">D/yr</span>
+                </div>
+                <div className="grid grid-cols-2 text-center">
+                  <div>
+                    <p className="text-[9px] text-slate-500">OD</p>
+                    <p className={`font-bold text-xl ${
+                      Math.abs(progression.se_od || 0) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'text-red-600' :
+                      Math.abs(progression.se_od || 0) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'text-yellow-600' : 
+                      'text-green-600'
+                    }`}>
+                      {progression.se_od !== undefined ? progression.se_od.toFixed(2) : '-'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-slate-500">OS</p>
+                    <p className={`font-bold text-xl ${
+                      Math.abs(progression.se_os || 0) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'text-red-600' :
+                      Math.abs(progression.se_os || 0) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'text-yellow-600' : 
+                      'text-green-600'
+                    }`}>
+                      {progression.se_os !== undefined ? progression.se_os.toFixed(2) : '-'}
+                    </p>
                   </div>
                 </div>
+              </div>
                 
-                <div className="border-l pl-4">
-                  {/* AL 진행률 */}
-                  <div className="space-y-3">
-                    <h4 className="text-sm font-medium text-slate-700">A.L. 진행속도</h4>
-                    <div className="space-y-2">
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-sm text-slate-600">우안:</span>
-                        <span className={`${
-                          (progression.al_od || 0) >= (thresholdSettings?.al_red_threshold || 0.60) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                          (progression.al_od || 0) >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
-                          'text-green-600'
-                        }`}>
-                          <span className="font-bold text-xl">{progression.al_od !== undefined ? progression.al_od.toFixed(2) : '-'}</span>
-                          <span className="text-sm ml-1">mm/yr</span>
-                        </span>
-                      </div>
-                      <div className="flex items-baseline justify-between">
-                        <span className="text-sm text-slate-600">좌안:</span>
-                        <span className={`${
-                          (progression.al_os || 0) >= (thresholdSettings?.al_red_threshold || 0.60) ? 'bg-red-50 text-red-600 px-2 py-1 rounded' :
-                          (progression.al_os || 0) >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'bg-yellow-50 text-yellow-600 px-2 py-1 rounded' : 
-                          'text-green-600'
-                        }`}>
-                          <span className="font-bold text-xl">{progression.al_os !== undefined ? progression.al_os.toFixed(2) : '-'}</span>
-                          <span className="text-sm ml-1">mm/yr</span>
-                        </span>
-                      </div>
-                    </div>
+              {/* AL 진행률 */}
+              <div className="bg-gradient-to-br from-purple-50 to-pink-50/50 rounded px-0.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-0.5">
+                    <div className="w-1.5 h-1.5 bg-purple-500 rounded-full"></div>
+                    <span className="text-xs font-medium text-slate-700">AL 진행</span>
+                  </div>
+                  <span className="text-[10px] text-slate-500">mm/yr</span>
+                </div>
+                <div className="grid grid-cols-2 text-center">
+                  <div>
+                    <p className="text-[9px] text-slate-500">OD</p>
+                    <p className={`font-bold text-xl ${
+                      (progression.al_od || 0) >= (thresholdSettings?.al_red_threshold || 0.60) ? 'text-red-600' :
+                      (progression.al_od || 0) >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'text-yellow-600' : 
+                      'text-green-600'
+                    }`}>
+                      {progression.al_od !== undefined ? progression.al_od.toFixed(2) : '-'}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-[9px] text-slate-500">OS</p>
+                    <p className={`font-bold text-xl ${
+                      (progression.al_os || 0) >= (thresholdSettings?.al_red_threshold || 0.60) ? 'text-red-600' :
+                      (progression.al_os || 0) >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'text-yellow-600' : 
+                      'text-green-600'
+                    }`}>
+                      {progression.al_os !== undefined ? progression.al_os.toFixed(2) : '-'}
+                    </p>
                   </div>
                 </div>
               </div>
             </div>
-            <div>
-              <p className="text-sm text-slate-600">총 검사 횟수</p>
-              <p className="font-semibold">{visitsCount}회</p>
-            </div>
           </div>
         ) : (
-          <div className="text-center py-8">
-            <p className="text-slate-500">진행 분석을 위해서는</p>
-            <p className="text-slate-500">1개월 이상 간격의 2회 이상 검사가 필요합니다</p>
-            <p className="text-xs text-slate-400 mt-2">
-              (3개월 이상 간격을 권장합니다)
+          <div className="text-center py-0.5">
+            <div className="w-6 h-6 bg-slate-100 rounded-full flex items-center justify-center mx-auto">
+              <div className="w-1.5 h-1.5 bg-slate-400 rounded-full"></div>
+            </div>
+            <p className="text-xs text-slate-500">진행 분석을 위해</p>
+            <p className="text-xs text-slate-500">2회 이상 검사 필요</p>
+            <p className="text-[10px] text-slate-400">
+              (3개월 이상 간격 권장)
             </p>
           </div>
         )}

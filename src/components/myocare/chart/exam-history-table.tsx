@@ -152,32 +152,19 @@ export function ExamHistoryTable({
           <table className="w-full">
             <thead className="sticky top-0 z-10 bg-white shadow-sm">
               <tr className="border-b border-slate-200 bg-slate-100">
-                <th className="text-left p-3 font-bold text-sm text-slate-700 w-6">#</th>
-                <th className="text-left p-3 font-bold text-sm text-slate-700 min-w-[90px]">검사일</th>
-                <th className="text-center p-3 font-bold text-sm text-slate-700" colSpan={2}>우안 (OD)</th>
-                <th className="text-center p-3 font-bold text-sm text-slate-700" colSpan={2}>좌안 (OS)</th>
-                <th className="text-center p-3 font-bold text-sm text-slate-700 w-16">우안<br/>AL</th>
-                <th className="text-center p-3 font-bold text-sm text-slate-700 w-16">좌안<br/>AL</th>
-                <th className="text-center p-3 font-bold text-sm text-slate-700 min-w-[120px]">SE 진행<br/>(D/yr)</th>
-                <th className="text-center p-3 font-bold text-sm text-slate-700 min-w-[120px]">AL 진행<br/>(mm/yr)</th>
-                <th className="text-center p-3 font-bold text-sm text-slate-700 w-14">안경</th>
-                <th className="text-left p-3 font-bold text-sm text-slate-700 min-w-[100px]">치료</th>
-                <th className="text-center p-3 font-bold text-sm text-slate-700 w-16 print:hidden">관리</th>
-              </tr>
-              <tr className="border-b border-slate-200 bg-slate-100">
-                <th className="p-1"></th>
-                <th className="p-1"></th>
-                <th className="text-center p-1 text-xs text-slate-600 font-medium">SPH/CYL</th>
-                <th className="text-center p-1 text-xs text-slate-600 font-medium">S.E.</th>
-                <th className="text-center p-1 text-xs text-slate-600 font-medium">SPH/CYL</th>
-                <th className="text-center p-1 text-xs text-slate-600 font-medium">S.E.</th>
-                <th className="text-center p-1 text-xs text-slate-600 font-medium">(mm)</th>
-                <th className="text-center p-1 text-xs text-slate-600 font-medium">(mm)</th>
-                <th className="text-center p-1 text-xs text-slate-600 font-medium">OD / OS</th>
-                <th className="text-center p-1 text-xs text-slate-600 font-medium">OD / OS</th>
-                <th className="p-1"></th>
-                <th className="p-1"></th>
-                <th className="p-1 print:hidden"></th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">#</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">검사일</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700">우안<br/>SPH/CYL</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700">우안<br/>SE</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700">좌안<br/>SPH/CYL</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700">좌안<br/>SE</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700">우안<br/>AL</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700">좌안<br/>AL</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700">SE 진행<br/>(D/yr)</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700">AL 진행<br/>(mm/yr)</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">안경</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">치료</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:hidden">관리</th>
               </tr>
             </thead>
             <tbody>
@@ -226,7 +213,7 @@ export function ExamHistoryTable({
                                 });
                               }
                             }}
-                            className="w-12 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-16 text-sm text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0.00"
                           />
                           <span>/</span>
@@ -242,7 +229,7 @@ export function ExamHistoryTable({
                                 });
                               }
                             }}
-                            className="w-12 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-16 text-sm text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0.00"
                           />
                         </div>
@@ -273,7 +260,7 @@ export function ExamHistoryTable({
                                 });
                               }
                             }}
-                            className="w-12 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-16 text-sm text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0.00"
                           />
                           <span>/</span>
@@ -289,7 +276,7 @@ export function ExamHistoryTable({
                                 });
                               }
                             }}
-                            className="w-12 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                            className="w-16 text-sm text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                             placeholder="0.00"
                           />
                         </div>
@@ -319,7 +306,7 @@ export function ExamHistoryTable({
                               });
                             }
                           }}
-                          className="w-14 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-16 text-sm text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           placeholder="0.00"
                         />
                       ) : (
@@ -342,7 +329,7 @@ export function ExamHistoryTable({
                               });
                             }
                           }}
-                          className="w-14 text-xs text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-16 text-sm text-center [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           placeholder="0.00"
                         />
                       ) : (
@@ -433,13 +420,13 @@ export function ExamHistoryTable({
                         )
                       )}
                     </td>
-                    <td className="p-3">
+                    <td className="p-3 text-center">
                       {isEditing ? (
                         <Select
                           value={editingData.treatment_method || treatment?.treatment_method || ''}
                           onValueChange={(value) => setEditingData({ ...editingData, treatment_method: value as TreatmentMethod })}
                         >
-                          <SelectTrigger className="w-28 text-xs h-7">
+                          <SelectTrigger className="w-32 text-sm h-8">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
@@ -452,7 +439,7 @@ export function ExamHistoryTable({
                         </Select>
                       ) : (
                         treatment?.treatment_method && (
-                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 font-semibold text-xs border border-blue-200">
+                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 font-semibold text-sm border border-blue-200">
                             {TREATMENT_METHOD_LABELS[treatment.treatment_method as TreatmentMethod]}
                           </span>
                         )

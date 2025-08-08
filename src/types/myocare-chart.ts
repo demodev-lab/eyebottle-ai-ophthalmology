@@ -101,7 +101,7 @@ export interface ProgressionCalculationResult {
  */
 export type EMRTemplateVariable = 
   | '[치료방법]'
-  | '[구면상당치]'
+  | '[등가구면 굴절력]'
   | '[안축장]'
   | '[SE 진행속도]'
   | '[AL 진행속도]'

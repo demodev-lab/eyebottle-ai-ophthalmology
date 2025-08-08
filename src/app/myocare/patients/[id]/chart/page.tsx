@@ -29,7 +29,7 @@ import {
   calculateProgressionRateSupabase, 
   calculateSE
 } from '@/lib/calculations';
-import { ArrowLeft, Printer, FileText, Plus } from 'lucide-react';
+import { ArrowLeft, Printer, FileText, Plus, Glasses } from 'lucide-react';
 import { toast } from 'sonner';
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
 import { PrintFooter } from '@/components/print';
@@ -345,7 +345,7 @@ export default function PatientChartPage() {
     }
     
     // SE 정보
-    if (variables.includes('[구면상당치]')) {
+    if (variables.includes('[등가구면 굴절력]')) {
       let odSE: number | undefined = undefined;
       let osSE: number | undefined = undefined;
 
@@ -870,75 +870,88 @@ export default function PatientChartPage() {
         </div>
       </div>
 
-      {/* 환자 정보 카드 */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+      {/* 환자 정보 및 진행 상태 카드 */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+        {/* 통합된 환자 정보 카드 - 가독성 강화 */}
         <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">환자 정보</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div>
-                <p className="text-sm text-slate-600">이름</p>
-                <p className="font-semibold text-lg">{patient.patient_name}</p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-600">생년월일 (나이)</p>
-                <p className="font-semibold">{patient.birth_date} ({age}세)</p>
-              </div>
-              <div>
-                <p className="text-sm text-slate-600">차트번호</p>
-                <p className="font-semibold">{patient.chart_number || '-'}</p>
-              </div>
+          <CardHeader className="py-0 px-3">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-base font-semibold">환자 정보</CardTitle>
+              <span className="text-xs text-slate-600 font-medium">{latestVisit?.exam_date || '검사 기록 없음'}</span>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-lg">최근 검사 결과</CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              <div>
-                <p className="text-sm text-slate-600">검사일</p>
-                <p className="font-semibold text-lg">{latestVisit?.exam_date || '-'}</p>
-              </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-slate-600">우안 S.E.</p>
-                  <p className="font-bold text-blue-600">
-                    {odSE !== undefined ? `${odSE.toFixed(2)}D` : '-'}
-                  </p>
+          <CardContent className="px-3 pb-0 pt-0">
+            <div className="">
+              {/* 환자 기본 정보 - 한 줄로 배치 */}
+              <div className="flex items-center justify-between px-1 bg-gradient-to-r from-slate-50 to-slate-50/50 rounded">
+                <div className="flex items-center gap-2">
+                  <p className="font-bold text-4xl">{patient.patient_name}</p>
+                  <p className="text-sm text-slate-600">{patient.birth_date} ({age}세)</p>
                 </div>
-                <div>
-                  <p className="text-sm text-slate-600">좌안 S.E.</p>
-                  <p className="font-bold text-blue-600">
-                    {osSE !== undefined ? `${osSE.toFixed(2)}D` : '-'}
-                  </p>
+                <div className="text-right">
+                  <p className="text-[10px] text-slate-500">차트번호</p>
+                  <p className="font-semibold text-sm">{patient.chart_number || '-'}</p>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <p className="text-sm text-slate-600">우안 안축장</p>
-                  <p className="font-bold text-blue-600">
-                    {latestOdData?.axial_length !== undefined && latestOdData.axial_length !== null ? `${latestOdData.axial_length.toFixed(2)}mm` : '-'}
+              
+              {/* 최근 검사 결과 */}
+              <div className="grid grid-cols-3 gap-0.5 mt-0.5">
+                {/* SE 데이터 */}
+                <div className="bg-gradient-to-br from-blue-50 to-indigo-50/50 rounded px-0.5">
+                  <div className="flex items-center gap-0.5">
+                    <div className="w-1.5 h-1.5 bg-blue-500 rounded-full"></div>
+                    <p className="text-xs font-medium text-slate-700">SE</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-0.5 text-center">
+                    <div>
+                      <p className="text-[10px] text-slate-500">OD</p>
+                      <p className="font-bold text-xl text-blue-600">
+                        {odSE !== undefined ? `${odSE.toFixed(1)}` : '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-500">OS</p>
+                      <p className="font-bold text-xl text-blue-600">
+                        {osSE !== undefined ? `${osSE.toFixed(1)}` : '-'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* AL 데이터 */}
+                <div className="bg-gradient-to-br from-purple-50 to-pink-50/50 rounded px-0.5">
+                  <div className="flex items-center gap-0.5">
+                    <div className="w-1.5 h-1.5 bg-purple-500 rounded-full"></div>
+                    <p className="text-xs font-medium text-slate-700">AL</p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-0.5 text-center">
+                    <div>
+                      <p className="text-[10px] text-slate-500">OD</p>
+                      <p className="font-bold text-xl text-purple-600">
+                        {latestOdData?.axial_length !== undefined && latestOdData.axial_length !== null ? latestOdData.axial_length.toFixed(1) : '-'}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-500">OS</p>
+                      <p className="font-bold text-xl text-purple-600">
+                        {latestOsData?.axial_length !== undefined && latestOsData.axial_length !== null ? latestOsData.axial_length.toFixed(1) : '-'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                
+                {/* 치료 방법 */}
+                <div className="bg-gradient-to-br from-emerald-50 to-teal-50/50 rounded px-0.5">
+                  <div className="flex items-center gap-0.5">
+                    <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
+                    <p className="text-xs font-medium text-slate-700">치료</p>
+                  </div>
+                  <p className="font-bold text-xl text-emerald-700 text-center">
+                    {latestTreatment?.treatment_method 
+                      ? TREATMENT_METHOD_LABELS[latestTreatment.treatment_method as keyof typeof TREATMENT_METHOD_LABELS].split(' ')[0]
+                      : '없음'}
                   </p>
                 </div>
-                <div>
-                  <p className="text-sm text-slate-600">좌안 안축장</p>
-                  <p className="font-bold text-blue-600">
-                    {latestOsData?.axial_length !== undefined && latestOsData.axial_length !== null ? `${latestOsData.axial_length.toFixed(2)}mm` : '-'}
-                  </p>
-                </div>
-              </div>
-              <div>
-                <p className="text-sm text-slate-600">치료방법</p>
-                <p className="font-semibold">
-                  {latestTreatment?.treatment_method 
-                    ? TREATMENT_METHOD_LABELS[latestTreatment.treatment_method as keyof typeof TREATMENT_METHOD_LABELS]
-                    : '-'}
-                </p>
               </div>
             </div>
           </CardContent>
@@ -957,7 +970,7 @@ export default function PatientChartPage() {
         <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow print:break-inside-avoid">
           <CardHeader>
             <div className="flex items-center justify-between">
-              <CardTitle className="text-xl">S.E. (구면대응치) 진행 그래프</CardTitle>
+              <CardTitle className="text-xl">등가구면 굴절력(S.E.) 진행 그래프</CardTitle>
               <Select value={selectedEye} onValueChange={(value) => setSelectedEye(value as 'both' | 'od' | 'os')}>
                 <SelectTrigger className="w-32">
                   <SelectValue />
@@ -1034,7 +1047,7 @@ export default function PatientChartPage() {
                   <span className="text-slate-600">중등도근시 기준 (-3D)</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-xl">👓</span>
+                  <Glasses className="w-4 h-4 text-blue-600" />
                   <span className="text-slate-600">안경처방</span>
                 </div>
               </div>
@@ -1129,6 +1142,10 @@ export default function PatientChartPage() {
                 <div className="flex items-center space-x-2">
                   <div className="w-4 h-0.5 border-t-2 border-dashed border-yellow-500"></div>
                   <span className="text-slate-600">중등도근시 기준 (24.5mm)</span>
+                </div>
+                <div className="flex items-center space-x-2">
+                  <Glasses className="w-4 h-4 text-blue-600" />
+                  <span className="text-slate-600">안경처방</span>
                 </div>
               </div>
               

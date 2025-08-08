@@ -76,13 +76,13 @@ export function PatientInfoCards({
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <p className="text-sm text-slate-600">우안 S.E.</p>
+                <p className="text-sm text-slate-600">우안 등가구면 굴절력</p>
                 <p className="font-bold text-blue-600">
                   {odSE !== undefined ? `${odSE.toFixed(2)}D` : '-'}
                 </p>
               </div>
               <div>
-                <p className="text-sm text-slate-600">좌안 S.E.</p>
+                <p className="text-sm text-slate-600">좌안 등가구면 굴절력</p>
                 <p className="font-bold text-blue-600">
                   {osSE !== undefined ? `${osSE.toFixed(2)}D` : '-'}
                 </p>

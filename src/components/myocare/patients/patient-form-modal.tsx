@@ -218,7 +218,19 @@ export function PatientFormModal({
                       id="birth_date"
                       type="date"
                       value={formData.birth_date}
-                      onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}
+                      onChange={(e) => {
+                        const value = e.target.value;
+                        // 연도가 4자리를 넘지 않도록 제한
+                        if (value) {
+                          const year = value.split('-')[0];
+                          if (year.length > 4) {
+                            return;
+                          }
+                        }
+                        setFormData({ ...formData, birth_date: value });
+                      }}
+                      max="9999-12-31"
+                      min="1900-01-01"
                       className={`${errors.birth_date ? 'border-red-500' : 'border-slate-200'} focus:border-blue-500`}
                     />
                     {errors.birth_date && (

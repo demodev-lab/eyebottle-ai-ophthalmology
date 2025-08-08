@@ -180,7 +180,7 @@ export const DEFAULT_SETTINGS: Omit<UserSettings, 'id' | 'user_id' | 'created_at
   emrTemplate: '', // 빈 템플릿으로 설정 (generateTemplate으로 동적 생성)
   emrTemplateVariables: [
     '[치료방법]',
-    '[구면상당치]',
+    '[등가구면 굴절력]',
     '[안축장]',
     '[SE 진행속도]',
     '[AL 진행속도]',

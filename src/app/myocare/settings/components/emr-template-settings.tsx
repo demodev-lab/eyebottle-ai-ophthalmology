@@ -21,10 +21,10 @@ interface EMRTemplateSettingsProps {
 
 const EMR_VARIABLES = [
   { var: '[치료방법]', desc: '현재 치료방법', icon: Pill },
-  { var: '[등가구면굴절력]', desc: '우안/좌안 S.E.', icon: Eye },
+  { var: '[등가구면 굴절력]', desc: '우안/좌안 등가구면 굴절력', icon: Eye },
   { var: '[안축장]', desc: '우안/좌안 안축장', icon: Ruler },
-  { var: '[SE 진행속도]', desc: 'S.E. 진행속도', icon: TrendingUp },
-  { var: '[AL 진행속도]', desc: 'A.L. 진행속도', icon: TrendingUp },
+  { var: '[SE 진행속도]', desc: '등가구면 굴절력 진행속도', icon: TrendingUp },
+  { var: '[AL 진행속도]', desc: '안축장 진행속도', icon: TrendingUp },
   { var: '[안경처방]', desc: '당일 안경처방', icon: Glasses },
   { var: '[사용자 경과 문구]', desc: '사용자 정의', icon: MessageSquare },
 ];
