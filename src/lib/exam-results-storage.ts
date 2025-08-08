@@ -274,7 +274,7 @@ export async function saveExamResultToSupabase(
     } else {
       // 환자 정보가 없으면 새로 생성
       // 이름과 생년월일은 이미 상위에서 검증됨
-      const patientData: any = {
+      const patientData = {
         user_id: userId,
         patient_name: patientName,
         birth_date: birthDate,
@@ -296,7 +296,7 @@ export async function saveExamResultToSupabase(
     }
 
     // 2. 데이터 변환
-    const commonData: any = {}
+    const commonData: Record<string, string | number | undefined> = {}
     
     // 시력 데이터
     if ('vision' in examData) {
@@ -313,7 +313,7 @@ export async function saveExamResultToSupabase(
     }
 
     // 3. 검진 타입별 특화 데이터 준비
-    let specificData: any = {}
+    let specificData: Record<string, string | boolean | undefined> = {}
     
     switch (examType) {
       case 'diabetic':

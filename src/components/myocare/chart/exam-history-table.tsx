@@ -14,7 +14,7 @@ import {
 import { Save, X, Edit2, Trash2 } from 'lucide-react';
 import { Tables } from '@/types/supabase';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
-import { calculateSE, calculateAge } from '@/lib/calculations';
+import { calculateSE } from '@/lib/calculations';
 import { differenceInDays } from 'date-fns';
 import { DATE_CONSTANTS } from '@/constants';
 
@@ -190,7 +190,6 @@ export function ExamHistoryTable({
                 const treatment = visit.myopia_treatments[0];
                 const odSE = calculateSE(odData?.sphere ?? 0, odData?.cylinder ?? 0);
                 const osSE = calculateSE(osData?.sphere ?? 0, osData?.cylinder ?? 0);
-                const age = calculateAge(patient.birth_date, visit.exam_date);
                 const isEditing = editingVisitId === visit.id;
                 
                 // 진행 속도 계산 (이전 검사와 비교)

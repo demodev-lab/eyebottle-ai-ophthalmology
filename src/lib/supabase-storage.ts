@@ -215,7 +215,7 @@ async function getCurrentUserId(): Promise<string | null> {
   console.warn('[getCurrentUserId] This function is deprecated. Please use getCurrentUserIdWithClerkInfo with useClerkUser hook.');
   
   // Clerk의 user 정보 가져오기 - window.Clerk는 Clerk SDK가 로드되면 사용 가능
-  const clerkUser = (window as any).Clerk?.user;
+  const clerkUser = (window as Window & { Clerk?: { user?: unknown } })?.Clerk?.user as Parameters<typeof getCurrentUserIdWithClerkInfo>[0];
   
   return getCurrentUserIdWithClerkInfo(clerkUser);
 }
@@ -898,6 +898,31 @@ export async function getExamResults(patientId?: string) {
   return data || [];
 }
 
+type DiabetesExamData = {
+  od_grade?: string;
+  os_grade?: string;
+  macular_edema?: boolean;
+  notes?: string;
+};
+
+type HypertensionExamData = {
+  od_grade?: string;
+  os_grade?: string;
+  hemorrhage?: boolean;
+  exudate?: boolean;
+  notes?: string;
+};
+
+type ComprehensiveExamData = {
+  od_cataract?: string;
+  os_cataract?: string;
+  od_glaucoma?: string;
+  os_glaucoma?: string;
+  od_amd?: string;
+  os_amd?: string;
+  notes?: string;
+};
+
 export async function saveExamResult(exam: {
   patient_id: string;
   exam_date: string;
@@ -912,7 +937,7 @@ export async function saveExamResult(exam: {
     comment?: string;
     recommendation?: string;
   };
-  specific_data: any; // 검사 타입별 특화 데이터
+  specific_data: DiabetesExamData | HypertensionExamData | ComprehensiveExamData;
 }) {
   console.log('[Supabase Storage] Saving exam result');
   const supabase = createClient();
@@ -1103,8 +1128,8 @@ export async function getDisplaySettings() {
 // 디스플레이 설정 저장
 export async function saveDisplaySettings(settings: {
   treatment_colors?: Record<string, string>;
-  chart_display_options?: any;
-  dashboard_layout?: any;
+  chart_display_options?: Record<string, unknown>;
+  dashboard_layout?: Record<string, unknown>;
 }) {
   console.log('[Supabase Storage] Saving display settings');
   const supabase = createClient();

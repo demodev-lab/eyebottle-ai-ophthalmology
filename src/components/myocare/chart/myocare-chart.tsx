@@ -126,7 +126,7 @@ export function MyoCareChart({
               dataKey="od"
               stroke="#3b82f6"
               strokeWidth={2}
-              dot={(props: any) => {
+              dot={(props: CustomDotProps & { key?: React.Key }) => {
                 const { key, ...restProps } = props;
                 return <CustomDot key={key} {...restProps} />;
               }}
@@ -141,7 +141,7 @@ export function MyoCareChart({
               dataKey="os"
               stroke="#f97316"
               strokeWidth={2}
-              dot={(props: any) => {
+              dot={(props: CustomDotProps & { key?: React.Key }) => {
                 const { key, ...restProps } = props;
                 return <CustomDot key={key} {...restProps} />;
               }}
