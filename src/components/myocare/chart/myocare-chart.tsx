@@ -126,7 +126,10 @@ export function MyoCareChart({
               dataKey="od"
               stroke="#3b82f6"
               strokeWidth={2}
-              dot={(props: any) => <CustomDot {...props} />}
+              dot={(props: any) => {
+                const { key, ...restProps } = props;
+                return <CustomDot key={key} {...restProps} />;
+              }}
               connectNulls
               isAnimationActive={false}
             />
@@ -138,7 +141,10 @@ export function MyoCareChart({
               dataKey="os"
               stroke="#f97316"
               strokeWidth={2}
-              dot={(props: any) => <CustomDot {...props} />}
+              dot={(props: any) => {
+                const { key, ...restProps } = props;
+                return <CustomDot key={key} {...restProps} />;
+              }}
               connectNulls
               isAnimationActive={false}
             />

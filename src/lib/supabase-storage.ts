@@ -40,7 +40,7 @@ async function ensureUserExists(userInfo: ClerkUserInfo): Promise<string> {
     console.log('[ensureUserExists] Found existing user:', existingUser);
     
     // 사용자 정보 업데이트 (이메일 업데이트 시 중복 체크)
-    const updateData: any = {
+    const updateData: Partial<Tables<'users'>> = {
       user_name: userName,
       updated_at: new Date().toISOString()
     };
@@ -123,7 +123,7 @@ async function ensureUserExists(userInfo: ClerkUserInfo): Promise<string> {
   }
   
   // 새 사용자 생성을 위한 데이터 준비
-  const insertData: any = {
+  const insertData: Omit<Tables<'users'>, 'id' | 'created_at' | 'updated_at'> = {
     clerk_user_id: clerkUserId,
     user_name: userName,
     is_approved: false,

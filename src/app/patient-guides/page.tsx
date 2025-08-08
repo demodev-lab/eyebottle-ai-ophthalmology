@@ -33,7 +33,6 @@ export default function PatientGuidesPage() {
   useEffect(() => {
     // 샘플 데이터 생성
     createSampleGuides();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   
   useEffect(() => {

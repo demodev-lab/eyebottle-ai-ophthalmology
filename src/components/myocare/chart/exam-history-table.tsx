@@ -150,35 +150,33 @@ export function ExamHistoryTable({
         <CardTitle className="text-xl">검사 이력</CardTitle>
       </CardHeader>
       <CardContent className="p-0">
-        <div className="overflow-x-auto max-h-[500px] overflow-y-auto relative">
+        <div className="overflow-x-auto max-h-[600px] overflow-y-auto relative">
           <table className="w-full">
-            <thead className="sticky top-0 z-10 bg-white">
-              <tr className="border-b border-slate-200 bg-slate-50">
-                <th className="text-left p-2 font-semibold text-xs text-slate-700 w-8">#</th>
-                <th className="text-left p-2 font-semibold text-xs text-slate-700 min-w-[80px]">검사일</th>
-                <th className="text-left p-2 font-semibold text-xs text-slate-700 w-12">나이</th>
-                <th className="text-center p-2 font-semibold text-xs text-slate-700" colSpan={2}>우안 (OD)</th>
-                <th className="text-center p-2 font-semibold text-xs text-slate-700" colSpan={2}>좌안 (OS)</th>
-                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-14">우안<br/>AL</th>
-                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-14">좌안<br/>AL</th>
-                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-16">SE<br/>진행</th>
-                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-16">AL<br/>진행</th>
-                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-12">안경</th>
-                <th className="text-left p-2 font-semibold text-xs text-slate-700 min-w-[100px]">치료</th>
-                <th className="text-center p-2 font-semibold text-xs text-slate-700 w-16 print:hidden">관리</th>
+            <thead className="sticky top-0 z-10 bg-white shadow-sm">
+              <tr className="border-b border-slate-200 bg-slate-100">
+                <th className="text-left p-3 font-bold text-sm text-slate-700 w-6">#</th>
+                <th className="text-left p-3 font-bold text-sm text-slate-700 min-w-[90px]">검사일</th>
+                <th className="text-center p-3 font-bold text-sm text-slate-700" colSpan={2}>우안 (OD)</th>
+                <th className="text-center p-3 font-bold text-sm text-slate-700" colSpan={2}>좌안 (OS)</th>
+                <th className="text-center p-3 font-bold text-sm text-slate-700 w-16">우안<br/>AL</th>
+                <th className="text-center p-3 font-bold text-sm text-slate-700 w-16">좌안<br/>AL</th>
+                <th className="text-center p-3 font-bold text-sm text-slate-700 min-w-[120px]">SE 진행<br/>(D/yr)</th>
+                <th className="text-center p-3 font-bold text-sm text-slate-700 min-w-[120px]">AL 진행<br/>(mm/yr)</th>
+                <th className="text-center p-3 font-bold text-sm text-slate-700 w-14">안경</th>
+                <th className="text-left p-3 font-bold text-sm text-slate-700 min-w-[100px]">치료</th>
+                <th className="text-center p-3 font-bold text-sm text-slate-700 w-16 print:hidden">관리</th>
               </tr>
-              <tr className="border-b border-slate-200 bg-slate-50">
+              <tr className="border-b border-slate-200 bg-slate-100">
                 <th className="p-1"></th>
                 <th className="p-1"></th>
-                <th className="p-1"></th>
-                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">SPH/CYL</th>
-                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">S.E.</th>
-                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">SPH/CYL</th>
-                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">S.E.</th>
-                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">(mm)</th>
-                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">(mm)</th>
-                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">(D/yr)</th>
-                <th className="text-center p-1 text-[10px] text-slate-600 font-medium">(mm/yr)</th>
+                <th className="text-center p-1 text-xs text-slate-600 font-medium">SPH/CYL</th>
+                <th className="text-center p-1 text-xs text-slate-600 font-medium">S.E.</th>
+                <th className="text-center p-1 text-xs text-slate-600 font-medium">SPH/CYL</th>
+                <th className="text-center p-1 text-xs text-slate-600 font-medium">S.E.</th>
+                <th className="text-center p-1 text-xs text-slate-600 font-medium">(mm)</th>
+                <th className="text-center p-1 text-xs text-slate-600 font-medium">(mm)</th>
+                <th className="text-center p-1 text-xs text-slate-600 font-medium">OD / OS</th>
+                <th className="text-center p-1 text-xs text-slate-600 font-medium">OD / OS</th>
                 <th className="p-1"></th>
                 <th className="p-1"></th>
                 <th className="p-1 print:hidden"></th>
@@ -202,9 +200,9 @@ export function ExamHistoryTable({
                 }
                 
                 return (
-                  <tr key={visit.id} className="border-b border-slate-100 hover:bg-slate-50">
-                    <td className="p-4 text-sm text-slate-600">{visits.length - index}</td>
-                    <td className="p-4 font-medium">
+                  <tr key={visit.id} className="border-b border-slate-100 hover:bg-blue-50 transition-colors">
+                    <td className="p-3 text-sm text-slate-600 font-medium">{visits.length - index}</td>
+                    <td className="p-3 font-medium text-sm">
                       {isEditing ? (
                         <Input
                           type="date"
@@ -216,8 +214,7 @@ export function ExamHistoryTable({
                         visit.exam_date
                       )}
                     </td>
-                    <td className="p-4 text-sm">{age !== undefined && age !== null ? `${age.toFixed(1)}세` : '-'}</td>
-                    <td className="p-2 text-center text-xs">
+                    <td className="p-3 text-center text-sm">
                       {isEditing ? (
                         <div className="flex gap-1">
                           <Input
@@ -261,10 +258,10 @@ export function ExamHistoryTable({
                         ) : '-'
                       )}
                     </td>
-                    <td className="p-2 text-center text-xs font-bold text-blue-600">
-                      {odSE !== undefined ? `${odSE.toFixed(2)}` : '-'}
+                    <td className="p-3 text-center text-sm font-bold text-blue-700">
+                      {odSE !== undefined ? odSE.toFixed(2) : '-'}
                     </td>
-                    <td className="p-2 text-center text-xs">
+                    <td className="p-3 text-center text-sm">
                       {isEditing ? (
                         <div className="flex gap-1">
                           <Input
@@ -308,10 +305,10 @@ export function ExamHistoryTable({
                         ) : '-'
                       )}
                     </td>
-                    <td className="p-2 text-center text-xs font-bold text-blue-600">
-                      {osSE !== undefined ? `${osSE.toFixed(2)}` : '-'}
+                    <td className="p-3 text-center text-sm font-bold text-blue-700">
+                      {osSE !== undefined ? osSE.toFixed(2) : '-'}
                     </td>
-                    <td className="p-2 text-center text-xs">
+                    <td className="p-3 text-center text-sm">
                       {isEditing ? (
                         <Input
                           type="text"
@@ -329,12 +326,12 @@ export function ExamHistoryTable({
                           placeholder="0.00"
                         />
                       ) : (
-                        <span className="font-bold text-blue-600">
+                        <span className="font-bold text-blue-700 text-sm">
                           {odData?.axial_length !== undefined && odData.axial_length !== null ? odData.axial_length.toFixed(2) : '-'}
                         </span>
                       )}
                     </td>
-                    <td className="p-2 text-center text-xs">
+                    <td className="p-3 text-center text-sm">
                       {isEditing ? (
                         <Input
                           type="text"
@@ -352,76 +349,76 @@ export function ExamHistoryTable({
                           placeholder="0.00"
                         />
                       ) : (
-                        <span className="font-bold text-blue-600">
+                        <span className="font-bold text-blue-700 text-sm">
                           {osData?.axial_length !== undefined && osData.axial_length !== null ? osData.axial_length.toFixed(2) : '-'}
                         </span>
                       )}
                     </td>
-                    <td className="p-1 text-center text-xs">
-                      <div className="space-y-1">
-                        {actualIndex === 0 ? (
-                          <span className="text-slate-400">-</span>
-                        ) : (
-                          <>
-                            {progression.se_od !== undefined && (
-                              <div className="text-xs">
-                                OD: <span className={`font-bold ${
-                                  Math.abs(progression.se_od) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'text-red-600' :
-                                  Math.abs(progression.se_od) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'text-yellow-600' : 
-                                  'text-green-600'
-                                }`}>
-                                  {progression.se_od.toFixed(2)}
-                                </span>
-                              </div>
-                            )}
-                            {progression.se_os !== undefined && (
-                              <div className="text-xs">
-                                OS: <span className={`font-bold ${
-                                  Math.abs(progression.se_os) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'text-red-600' :
-                                  Math.abs(progression.se_os) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'text-yellow-600' : 
-                                  'text-green-600'
-                                }`}>
-                                  {progression.se_os.toFixed(2)}
-                                </span>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
+                    <td className="p-3 text-center">
+                      {actualIndex === 0 ? (
+                        <span className="text-slate-400 text-sm">-</span>
+                      ) : (
+                        <div className="flex justify-center items-center gap-1">
+                          {progression.se_od !== undefined && (
+                            <span className={`font-bold text-sm ${
+                              Math.abs(progression.se_od) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'text-red-700' :
+                              Math.abs(progression.se_od) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'text-amber-600' : 
+                              'text-emerald-600'
+                            }`}>
+                              {progression.se_od.toFixed(2)}
+                            </span>
+                          )}
+                          {progression.se_od !== undefined && progression.se_os !== undefined && (
+                            <span className="text-slate-400 text-sm">/</span>
+                          )}
+                          {progression.se_os !== undefined && (
+                            <span className={`font-bold text-sm ${
+                              Math.abs(progression.se_os) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'text-red-700' :
+                              Math.abs(progression.se_os) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'text-amber-600' : 
+                              'text-emerald-600'
+                            }`}>
+                              {progression.se_os.toFixed(2)}
+                            </span>
+                          )}
+                          {!progression.se_od && !progression.se_os && (
+                            <span className="text-slate-400 text-sm">-</span>
+                          )}
+                        </div>
+                      )}
                     </td>
-                    <td className="p-1 text-center text-xs">
-                      <div className="space-y-1">
-                        {actualIndex === 0 ? (
-                          <span className="text-slate-400">-</span>
-                        ) : (
-                          <>
-                            {progression.al_od !== undefined && (
-                              <div className="text-xs">
-                                OD: <span className={`font-bold ${
-                                  progression.al_od >= (thresholdSettings?.al_red_threshold || 0.60) ? 'text-red-600' :
-                                  progression.al_od >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'text-yellow-600' : 
-                                  'text-green-600'
-                                }`}>
-                                  {progression.al_od.toFixed(2)}
-                                </span>
-                              </div>
-                            )}
-                            {progression.al_os !== undefined && (
-                              <div className="text-xs">
-                                OS: <span className={`font-bold ${
-                                  progression.al_os >= (thresholdSettings?.al_red_threshold || 0.60) ? 'text-red-600' :
-                                  progression.al_os >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'text-yellow-600' : 
-                                  'text-green-600'
-                                }`}>
-                                  {progression.al_os.toFixed(2)}
-                                </span>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </div>
+                    <td className="p-3 text-center">
+                      {actualIndex === 0 ? (
+                        <span className="text-slate-400 text-sm">-</span>
+                      ) : (
+                        <div className="flex justify-center items-center gap-1">
+                          {progression.al_od !== undefined && (
+                            <span className={`font-bold text-sm ${
+                              progression.al_od >= (thresholdSettings?.al_red_threshold || 0.60) ? 'text-red-700' :
+                              progression.al_od >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'text-amber-600' : 
+                              'text-emerald-600'
+                            }`}>
+                              {progression.al_od.toFixed(2)}
+                            </span>
+                          )}
+                          {progression.al_od !== undefined && progression.al_os !== undefined && (
+                            <span className="text-slate-400 text-sm">/</span>
+                          )}
+                          {progression.al_os !== undefined && (
+                            <span className={`font-bold text-sm ${
+                              progression.al_os >= (thresholdSettings?.al_red_threshold || 0.60) ? 'text-red-700' :
+                              progression.al_os >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'text-amber-600' : 
+                              'text-emerald-600'
+                            }`}>
+                              {progression.al_os.toFixed(2)}
+                            </span>
+                          )}
+                          {!progression.al_od && !progression.al_os && (
+                            <span className="text-slate-400 text-sm">-</span>
+                          )}
+                        </div>
+                      )}
                     </td>
-                    <td className="p-2 text-center">
+                    <td className="p-3 text-center">
                       {isEditing ? (
                         <input
                           type="checkbox"
@@ -431,15 +428,15 @@ export function ExamHistoryTable({
                         />
                       ) : (
                         treatment?.new_prescription ? (
-                          <span className="inline-flex items-center justify-center w-6 h-6 bg-green-100 text-green-600 rounded-full">
+                          <span className="inline-flex items-center justify-center w-7 h-7 bg-emerald-100 text-emerald-700 rounded-full font-bold text-sm">
                             ✓
                           </span>
                         ) : (
-                          <span className="text-slate-300">-</span>
+                          <span className="text-slate-400 text-sm">-</span>
                         )
                       )}
                     </td>
-                    <td className="p-2">
+                    <td className="p-3">
                       {isEditing ? (
                         <Select
                           value={editingData.treatment_method || treatment?.treatment_method || ''}
@@ -458,30 +455,30 @@ export function ExamHistoryTable({
                         </Select>
                       ) : (
                         treatment?.treatment_method && (
-                          <span className="inline-flex items-center px-2 py-1 rounded-md bg-blue-50 text-blue-700 font-medium text-xs">
+                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 font-semibold text-xs border border-blue-200">
                             {TREATMENT_METHOD_LABELS[treatment.treatment_method as TreatmentMethod]}
                           </span>
                         )
                       )}
                     </td>
-                    <td className="p-2 text-center">
+                    <td className="p-3 text-center">
                       {isEditing ? (
                         <div className="flex justify-center gap-1 print:hidden">
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-6 w-6 text-green-600 hover:bg-green-50"
+                            className="h-7 w-7 text-green-600 hover:bg-green-50"
                             onClick={() => handleSave(visit.id)}
                           >
-                            <Save className="h-3 w-3" />
+                            <Save className="h-4 w-4" />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-6 w-6 text-slate-600 hover:bg-slate-100"
+                            className="h-7 w-7 text-slate-600 hover:bg-slate-100"
                             onClick={handleCancel}
                           >
-                            <X className="h-3 w-3" />
+                            <X className="h-4 w-4" />
                           </Button>
                         </div>
                       ) : (
@@ -489,18 +486,18 @@ export function ExamHistoryTable({
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-6 w-6 text-blue-600 hover:bg-blue-50"
+                            className="h-7 w-7 text-blue-600 hover:bg-blue-50"
                             onClick={() => handleStartEdit(visit)}
                           >
-                            <Edit2 className="h-3 w-3" />
+                            <Edit2 className="h-4 w-4" />
                           </Button>
                           <Button
                             size="icon"
                             variant="ghost"
-                            className="h-6 w-6 text-red-600 hover:bg-red-50"
+                            className="h-7 w-7 text-red-600 hover:bg-red-50"
                             onClick={() => handleDelete(visit.id)}
                           >
-                            <Trash2 className="h-3 w-3" />
+                            <Trash2 className="h-4 w-4" />
                           </Button>
                         </div>
                       )}

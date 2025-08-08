@@ -575,7 +575,7 @@ export default function PatientChartPage() {
     });
     
     return areas;
-  }, [visits, patient]);
+  }, [visits, patient, treatmentColors]);
 
 
   // 두 검사 간의 진행 속도 계산 (차트용 간단 버전)
