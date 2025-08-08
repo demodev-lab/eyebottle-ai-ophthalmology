@@ -37,7 +37,6 @@ interface EditingData {
 
 interface ExamHistoryTableProps {
   visits: MyopiaRecordWithData[];
-  patient: Tables<'patients'>;
   thresholdSettings: Tables<'myopia_threshold_settings'> | null;
   onSave: (visitId: string, data: EditingData) => Promise<void>;
   onDelete: (visitId: string) => Promise<void>;
@@ -46,7 +45,6 @@ interface ExamHistoryTableProps {
 
 export function ExamHistoryTable({ 
   visits, 
-  patient, 
   thresholdSettings,
   onSave,
   onDelete,

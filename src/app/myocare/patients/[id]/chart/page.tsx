@@ -1159,7 +1159,6 @@ export default function PatientChartPage() {
       {/* 검사 이력 */}
       <ExamHistoryTable
         visits={visits}
-        patient={patient as Tables<'patients'>}
         thresholdSettings={thresholdSettings}
         onSave={handleSave}
         onDelete={handleDelete}
