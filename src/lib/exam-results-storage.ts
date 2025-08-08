@@ -4,6 +4,7 @@
 import { 
   getCurrentUserIdWithClerkInfo
 } from './supabase-storage'
+import { findOrCreatePatient } from './supabase/patients-context'
 
 // 검진 데이터 타입 정의
 export type ExamData = DiabeticData | HypertensionData | ComprehensiveData
@@ -90,7 +91,7 @@ interface ComprehensiveData {
 
 export interface SavedExamResult {
   id: string
-  examType: 'diabetic' | 'hypertension' | 'comprehensive'
+  examType: 'diabetes' | 'hypertension' | 'comprehensive'
   patientName: string
   examDate: string
   doctorName: string
@@ -196,8 +197,8 @@ export async function deleteExamResult(examId: string): Promise<void> {
  */
 export function getExamTypeLabel(examType: SavedExamResult['examType']): string {
   const labels: Record<SavedExamResult['examType'], string> = {
-    diabetic: '당뇨망막병증',
-    hypertension: '고혈압망막병증',
+    diabetes: '당뇨망막병증',
+    hypertension: '고혈쑕망막병증',
     comprehensive: '눈종합검진'
   }
   
@@ -256,57 +257,36 @@ export async function saveExamResultToSupabase(
       throw new Error('Failed to get user ID')
     }
 
-    // 1. 환자 조회 또는 생성
-    let patientId: string | null = null
+    // 1. 환자 조회 또는 생성 (컨텍스트 기반)
     const birthDate = 'birthDate' in examData && examData.birthDate ? examData.birthDate : null
     
+    if (!birthDate) {
+      console.error('[saveExamResultToSupabase] Birth date is required');
+      throw new Error('Birth date is required for patient creation');
+    }
+    
+    console.log('[saveExamResultToSupabase] Finding or creating patient with context: exam');
+    const patient = await findOrCreatePatient(
+      patientName,
+      birthDate,
+      'exam', // 검진 컨텍스트로 환자 생성/조회
+      {
+        // 추가 정보가 있으면 여기에 포함
+      }
+    );
+    
+    if (!patient || !patient.id) {
+      console.error('[saveExamResultToSupabase] Failed to find or create patient');
+      throw new Error('Failed to find or create patient');
+    }
+    
+    const patientId = patient.id;
+    console.log('[saveExamResultToSupabase] Using patient ID:', patientId);
+
     // Supabase 클라이언트 생성
     const { createClient } = await import('../utils/supabase/client')
     const supabase = createClient()
     
-    // 기존 환자 조회 (이름과 생년월일로)
-    let query = supabase.from('patients').select('*').eq('user_id', userId)
-    
-    if (patientName) {
-      query = query.eq('patient_name', patientName)
-    }
-    if (birthDate) {
-      query = query.eq('birth_date', birthDate)
-    }
-    
-    const { data: existingPatients, error: patientsError } = await query.maybeSingle()
-    
-    if (patientsError && patientsError.code !== 'PGRST116') {
-      console.error('[saveExamResultToSupabase] Error checking existing patient:', patientsError)
-      throw patientsError
-    }
-    
-    if (existingPatients) {
-      patientId = existingPatients.id
-    } else {
-      // 환자 정보가 없으면 새로 생성
-      // 이름과 생년월일은 이미 상위에서 검증됨
-      const patientData = {
-        user_id: userId,
-        patient_name: patientName,
-        birth_date: birthDate,
-        gender: 'M' as const, // 기본값, 추후 개선 필요
-      }
-      
-      const { data: newPatient, error: createError } = await supabase
-        .from('patients')
-        .insert(patientData)
-        .select()
-        .single()
-      
-      if (createError) {
-        console.error('[saveExamResultToSupabase] Error creating patient:', createError)
-        throw createError
-      }
-      
-      patientId = newPatient.id
-    }
-
     // 2. 데이터 변환
     const commonData: Record<string, string | number | undefined> = {}
     
@@ -328,7 +308,7 @@ export async function saveExamResultToSupabase(
     let specificData: Record<string, string | boolean | undefined> = {}
     
     switch (examType) {
-      case 'diabetic':
+      case 'diabetes':
         const diabeticData = examData as DiabeticData
         // additional 필드에서 황반부종 여부 확인
         const odMacularEdema = diabeticData.fundus.od.additional?.includes('황반부종') || false
@@ -379,11 +359,6 @@ export async function saveExamResultToSupabase(
     }
 
     // 4. Supabase에 저장
-    const examTypeMap = {
-      'diabetic': 'diabetes',
-      'hypertension': 'hypertension', 
-      'comprehensive': 'comprehensive'
-    } as const
     
     // Supabase 클라이언트 사용하여 직접 저장
     // 1. 공통 검진 데이터 저장
@@ -391,7 +366,7 @@ export async function saveExamResultToSupabase(
       patient_id: patientId,
       created_by: userId,
       exam_date: examDate,
-      exam_type: examTypeMap[examType],
+      exam_type: examType,
       commonData
     });
     
@@ -401,7 +376,7 @@ export async function saveExamResultToSupabase(
         patient_id: patientId,
         created_by: userId,
         exam_date: examDate,
-        exam_type: examTypeMap[examType],
+        exam_type: examType,
         ...commonData,
         status: 'draft',
       })
@@ -418,7 +393,7 @@ export async function saveExamResultToSupabase(
     console.log('[saveExamResultToSupabase] Specific data:', specificData);
     
     switch (examType) {
-      case 'diabetic':
+      case 'diabetes':
         const { error: diabetesError } = await supabase
           .from('diabetic_retinopathy_exam')
           .insert({

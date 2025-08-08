@@ -2,7 +2,7 @@
 
 import { cn } from '@/lib/utils';
 
-type ExamType = 'diabetic' | 'hypertension' | 'comprehensive' | null;
+type ExamType = 'diabetes' | 'hypertension' | 'comprehensive' | null;
 
 interface ExamTabNavigationProps {
   selectedType: ExamType;
@@ -11,7 +11,7 @@ interface ExamTabNavigationProps {
 
 const navigation = [
   { name: '전체보기', type: null as ExamType },
-  { name: '당뇨망막병증', type: 'diabetic' as ExamType },
+  { name: '당뇨망막병증', type: 'diabetes' as ExamType },
   { name: '고혈압망막병증', type: 'hypertension' as ExamType },
   { name: '눈종합검진', type: 'comprehensive' as ExamType },
 ];

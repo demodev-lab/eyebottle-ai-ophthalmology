@@ -10,6 +10,9 @@ export interface User {
   updated_at: string;
 }
 
+// 환자 컨텍스트 타입
+export type PatientContext = 'myopia' | 'exam' | 'all';
+
 // 환자 정보 타입
 export interface Patient {
   id: string; // UUID
@@ -21,6 +24,19 @@ export interface Patient {
   notes?: string;
   created_at: string;
   updated_at: string;
+}
+
+// 환자 통계 정보가 포함된 확장 타입
+export interface PatientWithStats extends Patient {
+  myopia_exam_count?: number;
+  general_exam_count?: number;
+  last_myopia_exam?: string;
+  last_general_exam?: string;
+  lastVisitDate?: string;
+  visitCount?: number;
+  riskLevel?: RiskLevel;
+  progressionRate?: number;
+  daysSinceVisit?: number;
 }
 
 // 검사 기록 타입

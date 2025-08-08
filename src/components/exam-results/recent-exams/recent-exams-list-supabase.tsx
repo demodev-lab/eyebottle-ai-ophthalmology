@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState, useCallback } from 'react'
 import { Trash2, Clock, FileText } from 'lucide-react'
-import { getRecentExams, deleteExamResult, getCurrentUserIdWithClerkInfo } from '@/lib/supabase-storage'
+import { deleteExamResult, getCurrentUserIdWithClerkInfo } from '@/lib/supabase-storage'
+import { getRecentExamsWithContext } from '@/lib/supabase/patients-context'
 import { useUser } from '@clerk/nextjs'
 import type { Tables } from '@/types/supabase'
 
@@ -50,7 +51,7 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
 
     try {
       setLoading(true)
-      const exams = await getRecentExams(10) as ExamWithPatient[]
+      const exams = await getRecentExamsWithContext(10) as ExamWithPatient[]
       setRecentExams(exams)
     } catch (error) {
       console.error('[RecentExamsList] Failed to load recent exams:', error)

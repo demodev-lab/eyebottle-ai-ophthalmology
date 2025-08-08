@@ -14,13 +14,16 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { 
-  getPatients,
-  savePatient,
-  updatePatient,
-  deletePatient,
   getMyopiaRecords,
   getMyopiaThresholdSettings
 } from '@/lib/supabase-storage';
+import {
+  getMyopiaPatients,
+  createPatient,
+  updatePatient,
+  deletePatient,
+  searchPatients
+} from '@/lib/supabase/patient-service';
 import { 
   calculateProgressionRateSupabase,
   calculateAge,
@@ -38,14 +41,7 @@ import { PatientFormModal } from '@/components/myocare/patients/patient-form-mod
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
 
-// Type for patient with additional computed fields
-type PatientWithStats = Tables<'patients'> & {
-  lastVisitDate?: string;
-  visitCount?: number;
-  riskLevel?: RiskLevel;
-  progressionRate?: number;
-  daysSinceVisit?: number;
-};
+import { PatientWithStats } from '@/types/database';
 
 export default function PatientsPage() {
   const router = useRouter();
@@ -59,17 +55,14 @@ export default function PatientsPage() {
   const [editingPatient, setEditingPatient] = useState<Tables<'patients'> | null>(null);
   const [_thresholdSettings, setThresholdSettings] = useState<Tables<'myopia_threshold_settings'> | null>(null);
 
-  const filterPatients = useCallback(() => {
+  const filterPatients = useCallback(async () => {
     console.group('[PatientsPage] Filtering patients');
     console.log('Search term:', searchTerm);
     
     if (!searchTerm.trim()) {
       setFilteredPatients(patients);
     } else {
-      const filtered = patients.filter(patient => 
-        patient.patient_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        patient.chart_number?.toLowerCase().includes(searchTerm.toLowerCase())
-      );
+      const filtered = await searchPatients(searchTerm, 'myopia');
       setFilteredPatients(filtered);
     }
     console.log(`Filtered patients count`);
@@ -96,13 +89,13 @@ export default function PatientsPage() {
       const settings = await getMyopiaThresholdSettings();
       setThresholdSettings(settings);
       
-      // Load patients
-      const loadedPatients = await getPatients();
-      console.log(`Loaded ${loadedPatients.length} patients`);
+      // Load patients with myopia context - only patients with myopia records
+      const loadedPatients = await getMyopiaPatients();
+      console.log(`Loaded ${loadedPatients.length} patients with myopia records`);
       
       // Load additional stats for each patient
       const patientsWithStats = await Promise.all(
-        loadedPatients.map(async (patient) => {
+        loadedPatients.map(async (patient: any) => {
           try {
             const visits = await getMyopiaRecords(patient.id);
             const sortedVisits = visits.sort((a, b) => 
@@ -115,6 +108,8 @@ export default function PatientsPage() {
               visitCount: visits.length,
               lastVisitDate: lastVisit?.exam_date,
               daysSinceVisit: lastVisit ? daysSinceLastVisit(lastVisit.exam_date) : undefined,
+              myopia_exam_count: patient.myopia_exam_count || visits.length,
+              general_exam_count: patient.general_exam_count || 0,
             };
 
             // Calculate progression rate if we have enough visits
@@ -182,7 +177,7 @@ export default function PatientsPage() {
     console.group('[PatientsPage] Creating new patient');
     
     try {
-      await savePatient({
+      await createPatient({
         patient_name: patientData.patient_name,
         birth_date: patientData.birth_date,
         gender: patientData.gender as 'M' | 'F',
@@ -309,7 +304,21 @@ export default function PatientsPage() {
                 {filteredPatients.map((patient) => (
                   <TableRow key={patient.id} className="hover:bg-blue-50 transition-colors">
                     <TableCell className="font-medium p-4">
-                      <span className="text-lg font-bold text-slate-900">{patient.patient_name}</span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-lg font-bold text-slate-900">{patient.name || patient.patient_name}</span>
+                        <div className="flex gap-1">
+                          {patient.myopia_exam_count > 0 && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                              🔬 {patient.myopia_exam_count}
+                            </span>
+                          )}
+                          {patient.general_exam_count > 0 && (
+                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                              📋 {patient.general_exam_count}
+                            </span>
+                          )}
+                        </div>
+                      </div>
                     </TableCell>
                     <TableCell className="p-4">
                       <div className="space-y-1">

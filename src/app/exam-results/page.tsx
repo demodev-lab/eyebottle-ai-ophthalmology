@@ -34,8 +34,8 @@ type ExamWithPatient = Tables<'exam_common'> & {
   comprehensive_eye_exam?: Tables<'comprehensive_eye_exam'>[]
 }
 
-// 검진 타입 정의
-type ExamType = 'diabetic' | 'hypertension' | 'comprehensive' | null
+// 검진 타입 정의 (DB와 일치)
+type ExamType = 'diabetes' | 'hypertension' | 'comprehensive' | null
 
 // 공통 환자 정보 타입
 interface PatientInfo {
@@ -247,7 +247,7 @@ export default function ExamResultsPage() {
     let fileName;
     
     switch (type) {
-      case 'diabetic':
+      case 'diabetes':
         data = diabeticData;
         fileName = `당뇨망막병증_${diabeticData.name}_${diabeticData.examDate}.pdf`;
         break;
@@ -278,7 +278,7 @@ export default function ExamResultsPage() {
       
       let doc;
       switch (type) {
-        case 'diabetic':
+        case 'diabetes':
           doc = <DiabeticReportPDF data={data} />;
           break;
         case 'hypertension':
@@ -312,7 +312,7 @@ export default function ExamResultsPage() {
     // 검진 타입별 데이터 가져오기
     let data;
     switch (type) {
-      case 'diabetic':
+      case 'diabetes':
         data = diabeticData;
         break;
       case 'hypertension':
@@ -365,7 +365,7 @@ export default function ExamResultsPage() {
     // 미리보기 UI만 인쇄하도록 수정
     let previewSelector;
     switch (type) {
-      case 'diabetic':
+      case 'diabetes':
         previewSelector = '#diabetic-preview';
         break;
       case 'hypertension':
@@ -499,7 +499,7 @@ export default function ExamResultsPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* 당뇨망막병증 */}
         <button
-          onClick={() => setSelectedType('diabetic')}
+          onClick={() => setSelectedType('diabetes')}
           className="group relative p-6 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-red-50 to-orange-50 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -648,7 +648,7 @@ export default function ExamResultsPage() {
       <main className="container mx-auto px-6 lg:px-8 py-8">
         {!selectedType && renderTemplateSelector()}
         
-        {selectedType === 'diabetic' && renderDiabeticForm()}
+        {selectedType === 'diabetes' && renderDiabeticForm()}
         {selectedType === 'hypertension' && renderHypertensionForm()}
         {selectedType === 'comprehensive' && renderComprehensiveForm()}
       </main>

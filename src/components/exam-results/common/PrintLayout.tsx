@@ -3,7 +3,7 @@
 import React from 'react'
 import styles from '@/styles/print-exam-results.module.css'
 
-export type ExamType = 'diabetic' | 'hypertension' | 'comprehensive'
+export type ExamType = 'diabetes' | 'hypertension' | 'comprehensive'
 
 interface PrintLayoutProps {
   type: ExamType

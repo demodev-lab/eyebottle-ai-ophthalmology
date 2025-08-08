@@ -1,5 +1,5 @@
-// 검진 타입 정의
-export type ExamType = 'diabetic' | 'hypertension' | 'comprehensive' | null
+// 검진 타입 정의 (DB와 일치)
+export type ExamType = 'diabetes' | 'hypertension' | 'comprehensive' | null
 
 // 공통 환자 정보 타입
 export interface PatientInfo {
