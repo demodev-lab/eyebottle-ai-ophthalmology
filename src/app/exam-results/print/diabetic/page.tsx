@@ -82,7 +82,8 @@ function DiabeticPrintContent() {
       examDate={data.examDate}
     >
       {/* Executive Summary */}
-      <PrintSummary
+      <div className="print:mt-2">
+        <PrintSummary
         type="diabetic"
         title="당뇨망막병증 검진 결과"
         items={[
@@ -90,7 +91,8 @@ function DiabeticPrintContent() {
           { text: '혈당·혈압·지질을 꾸준히 관리하시면 진행을 늦출 수 있습니다' },
           { text: `${examInfo.followUp} 후 안저 검사를 통해 변화 여부를 다시 확인하세요`, highlight: false }
         ]}
-      />
+        />
+      </div>
 
       {/* Patient Info */}
       <PatientInfo

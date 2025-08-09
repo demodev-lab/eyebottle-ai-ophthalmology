@@ -21,9 +21,9 @@ export function PrintLayout({ type, title, examDate, children }: PrintLayoutProp
 
   return (
     <div className={styles.container}>
-      <div className={styles.wrapper}>
+      <div className={`${styles.wrapper} ${styles.page}`}>
         {/* Header with gradient background */}
-        <header className={`${styles.header} ${headerStyles[type]}`}>
+        <header className={`${styles.header} ${headerStyles[type]} print:pb-6`}>
           <div className={styles.headerContent}>
             <div>
               <h1 className={styles.headerTitle}>{title}</h1>
@@ -32,8 +32,13 @@ export function PrintLayout({ type, title, examDate, children }: PrintLayoutProp
           </div>
         </header>
 
+        {/* 화면 미리보기 전용 간격 확보 (인쇄에는 영향 없음) */}
+        <div className="h-4 sm:h-5 print:hidden" />
+
         {/* Main content */}
-        {children}
+        <div className="mt-6 print:mt-4">
+          {children}
+        </div>
       </div>
     </div>
   )

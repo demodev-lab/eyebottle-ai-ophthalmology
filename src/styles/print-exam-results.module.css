@@ -7,17 +7,39 @@
   min-height: 100vh;
 }
 
+.page {
+  width: 210mm;
+  min-height: 297mm;
+  margin: 0 auto;
+  padding: 12mm; /* 화면/인쇄 공통 기본 패딩 */
+  box-sizing: border-box;
+  background-color: white;
+}
+
+:root {
+  --print-scale: 1;
+}
+
+.scaledContent {
+  transform: scale(var(--print-scale));
+  transform-origin: top left;
+  width: calc(100% / var(--print-scale));
+}
+
 .wrapper {
   max-width: 18cm;
   margin: 0 auto;
   background-color: white;
+  display: flex;              /* 겹침 방지: 요소 간 간격을 gap으로 관리 */
+  flex-direction: column;
+  gap: 1rem;                  /* 헤더-첫 섹션 사이 안정적 간격 */
 }
 
 /* 헤더 스타일 */
 .header {
   padding: 1.5rem;
   border-radius: 0.75rem 0.75rem 0 0;
-  margin-bottom: 2rem;
+  margin-bottom: 0;           /* gap으로 간격 관리 */
   border-bottom-width: 2px;
 }
 
@@ -57,6 +79,7 @@
 
 /* 요약 섹션 */
 .summarySection {
+  margin-top: 1.25rem; /* 화면 미리보기에서 겹침 방지 여백 증가 */
   margin-bottom: 2rem;
 }
 
@@ -317,9 +340,8 @@
     margin: 0;
   }
 
-  .wrapper {
-    max-width: 100%;
-  }
+  .wrapper { max-width: 100%; }
+  .page { width: 210mm; min-height: 297mm; padding: 10mm 12mm 14mm; }
 
   .header {
     break-inside: avoid;
@@ -343,4 +365,10 @@
   .noBreak {
     page-break-inside: avoid;
   }
+}
+
+/* Paged media 설정 - 브라우저별 지원 범위 고려 */
+@page {
+  size: A4;
+  margin: 10mm 12mm 14mm;
 }

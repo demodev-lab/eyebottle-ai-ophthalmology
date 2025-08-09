@@ -403,10 +403,10 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="space-y-4">
       {/* 헤더 섹션 - 대시보드/환자관리와 일관된 디자인 */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-        <div className="space-y-1">
+        <div className="space-y-2">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
               <Settings className="h-6 w-6 text-white" />
@@ -425,7 +425,7 @@ export default function SettingsPage() {
       </div>
 
       {/* 탭 컨텐츠 */}
-      <div className="mt-6">
+      <div className="mt-4">
           {activeTab === 'threshold' && (
             <ThresholdSettings
               thresholdSettings={thresholdSettings}

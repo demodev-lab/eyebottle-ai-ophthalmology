@@ -86,7 +86,8 @@ function HypertensionPrintContent() {
       examDate={data.examDate}
     >
       {/* Executive Summary */}
-      <PrintSummary
+      <div className="print:mt-2">
+        <PrintSummary
         type="hypertension"
         title="고혈압망막병증 검진 결과"
         items={[
@@ -94,7 +95,8 @@ function HypertensionPrintContent() {
           { text: `목표 혈압: ${data.summary.bloodPressureTarget}`, highlight: false },
           { text: `${examInfo.followUp} 후 정기 검진이 필요합니다`, highlight: false }
         ]}
-      />
+        />
+      </div>
 
       {/* Patient Info */}
       <PatientInfo

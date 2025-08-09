@@ -629,7 +629,7 @@ export default function ExamResultsPage() {
     <div id="diabetic-preview" className="bg-white p-8 space-y-6">
       <div className="max-w-[18cm] mx-auto bg-white">
         {/* Header with gradient background */}
-        <header className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2 border-blue-200 p-6 rounded-t-xl mb-8">
+        <header className="bg-gradient-to-r from-blue-50 to-indigo-50 border-b-2 border-blue-200 p-6 pb-8 rounded-t-xl mb-8">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-5xl font-bold text-gray-800 mb-1">당뇨망막병증 검진 결과</h1>
@@ -642,7 +642,7 @@ export default function ExamResultsPage() {
         </header>
 
         {/* Executive Summary with visual enhancement */}
-        <section className="mb-8">
+        <section className="mt-4 mb-8">
           <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 rounded-r-lg p-6 shadow-sm">
             <div className="flex items-start">
               <div className="flex-shrink-0 mr-4">
@@ -855,7 +855,7 @@ export default function ExamResultsPage() {
     <div id="hypertension-preview" className="bg-white p-8 space-y-6">
       <div className="max-w-[18cm] mx-auto bg-white">
         {/* Header with gradient background */}
-        <header className="bg-gradient-to-r from-purple-50 to-pink-50 border-b-2 border-purple-200 p-6 rounded-t-xl mb-8 pt-6">
+        <header className="bg-gradient-to-r from-purple-50 to-pink-50 border-b-2 border-purple-200 p-6 pb-8 rounded-t-xl mb-8 pt-6">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-5xl font-bold text-gray-800 mb-1">고혈압망막병증 검진 결과</h1>
@@ -868,7 +868,7 @@ export default function ExamResultsPage() {
         </header>
 
         {/* Executive Summary with visual enhancement */}
-        <section className="mb-8">
+        <section className="mt-4 mb-8">
           <div className="bg-gradient-to-r from-green-50 to-emerald-50 border-l-4 border-green-500 rounded-r-lg p-6 shadow-sm">
             <div className="flex items-start">
               <div className="flex-shrink-0 mr-4">
@@ -1066,7 +1066,7 @@ export default function ExamResultsPage() {
   const renderComprehensivePreview = () => (
     <div id="comprehensive-preview" className="bg-white p-8 space-y-6">
       <div className="max-w-[18cm] mx-auto bg-white">
-        <header className="bg-gradient-to-r from-teal-50 to-cyan-50 border-b-2 border-teal-200 p-6 rounded-t-xl mb-8">
+        <header className="bg-gradient-to-r from-teal-50 to-cyan-50 border-b-2 border-teal-200 p-6 pb-8 rounded-t-xl mb-8">
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-5xl font-bold text-gray-800 mb-1">눈 종합검사 결과</h1>
@@ -1079,7 +1079,7 @@ export default function ExamResultsPage() {
         </header>
 
         {/* Executive Summary with visual enhancement */}
-        <section className="mb-8">
+        <section className="mt-4 mb-8">
           <div className="bg-gradient-to-r from-teal-50 to-cyan-50 border-l-4 border-teal-500 rounded-r-lg p-6 shadow-sm">
             <div className="flex items-start">
               <div className="flex-shrink-0 mr-4">

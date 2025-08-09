@@ -234,10 +234,10 @@ export default function PatientsPage() {
 
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
+    <div className="space-y-4">
       {/* 헤더 섹션 */}
       <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-        <div className="space-y-1">
+        <div className="space-y-2">
           <div className="flex items-center space-x-3">
             <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
               <Users className="h-6 w-6 text-white" />
@@ -256,7 +256,6 @@ export default function PatientsPage() {
           새 환자 등록
         </Button>
       </div>
-
 
       {/* 검색 섹션 */}
       <Card className="bg-white border border-slate-200 shadow-md">
