@@ -57,11 +57,12 @@ export function PrintPreviewWrapper({
         <div 
           className="screen-only-scale"
           style={{
-            transform: `scale(${scale})`, 
-            transformOrigin: 'top left', 
-            width: `${100 / scale}%`, 
+            transform: `scale(${scale})`,
+            transformOrigin: 'top left',
+            width: `${100 / scale}%`,
             height: 'auto'
           }}
+          data-scale={scale}
         >
           {children}
         </div>
@@ -77,6 +78,20 @@ export function PrintPreviewWrapper({
           }
         }
       `}</style>
+
+      {/* 동기화: 프린트 DOM에 CSS 변수로 스케일 전달 (추후 자동 조정용) */}
+      <script dangerouslySetInnerHTML={{
+        __html: `
+          try {
+            const root = document.getElementById('print-page-root');
+            const preview = document.getElementById('${previewId}')?.querySelector('.screen-only-scale');
+            const s = preview?.getAttribute('data-scale');
+            if (root && s) {
+              root.style.setProperty('--print-scale', s);
+            }
+          } catch {}
+        `
+      }} />
     </div>
   )
 }

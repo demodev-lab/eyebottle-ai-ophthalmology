@@ -21,7 +21,7 @@ export function PrintLayout({ type, title, examDate, children }: PrintLayoutProp
 
   return (
     <div className={styles.container}>
-      <div className={`${styles.wrapper} ${styles.page}`}>
+      <div id="print-page-root" className={`${styles.wrapper} ${styles.page} ${styles.scaledContent} ${styles.printRoot}`}>
         {/* Header with gradient background */}
         <header className={`${styles.header} ${headerStyles[type]} print:pb-6`}>
           <div className={styles.headerContent}>

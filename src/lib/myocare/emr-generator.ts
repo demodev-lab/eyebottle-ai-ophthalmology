@@ -1,5 +1,5 @@
 import { calculateAge } from '@/lib/utils';
-import { calculateProgressionRateSupabase, calculateSE } from '@/lib/calculations';
+import { calculateSE } from '@/lib/calculations';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
 import type { Tables } from '@/types/supabase';
 import { differenceInDays } from 'date-fns';
@@ -31,7 +31,8 @@ export function generateEMRText({
   patient,
   visits,
   emrSettings,
-  thresholdSettings
+  // thresholdSettings는 향후 템플릿 확장 시 사용 예정
+  thresholdSettings: _thresholdSettings
 }: EMRGeneratorParams): string {
   console.log('[EMR Generator] Starting EMR text generation');
   console.log('[EMR Generator] EMR Settings:', emrSettings);
@@ -97,7 +98,7 @@ export function generateEMRText({
   const latestOsData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
 
   // 진행률 계산 - 테이블과 동일한 로직 사용
-  let progressionData: {
+  const progressionData: {
     od_se_rate?: number;
     os_se_rate?: number;
     od_al_rate?: number;

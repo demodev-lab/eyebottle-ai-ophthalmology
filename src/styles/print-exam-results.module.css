@@ -16,7 +16,7 @@
   background-color: white;
 }
 
-:root {
+.printRoot {
   --print-scale: 1;
 }
 
