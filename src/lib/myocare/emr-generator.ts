@@ -1,9 +1,7 @@
 import { calculateAge } from '@/lib/utils';
-import { calculateSE } from '@/lib/calculations';
 import { calculateRecentProgression } from '@/lib/myocare/progression-calculator';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
-import type { Tables } from '@/types/supabase';
-import type { MyopiaRecordWithData, PatientWithTreatment, EMRGeneratorParams } from '@/types/myopia';
+import type { EMRGeneratorParams } from '@/types/myopia';
 
 /**
  * EMR 텍스트 생성 함수
