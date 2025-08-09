@@ -4,11 +4,7 @@ import { differenceInYears, differenceInDays, parseISO } from 'date-fns';
 import { MyoCareVisit, RiskLevel, UserSettings, ProgressionRate } from '@/types/database';
 import { DATE_CONSTANTS, RISK_COLORS, RISK_TEXT, PROGRESSION_CONSTANTS } from '@/constants';
 import type { Tables } from '@/types/supabase';
-
-type MyopiaRecordWithData = Tables<'myopia_records'> & {
-  myopia_eye_data: Tables<'myopia_eye_data'>[];
-  myopia_treatments: Tables<'myopia_treatments'>[];
-};
+import type { MyopiaRecordWithData } from '@/types/myopia';
 
 // 연간 진행 속도 계산 (기존 LocalStorage 형식)
 export const calculateProgressionRate = (

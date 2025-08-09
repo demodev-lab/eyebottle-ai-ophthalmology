@@ -26,7 +26,6 @@ import {
   getDiabeticRetinopathyPlan,
   getHypertensionRetinopathyInfo,
   getHypertensionRetinopathyPlan,
-  getHypertensionFundusFindings,
   getComprehensiveRiskInfo
 } from '@/lib/exam-results-utils'
 import { saveExamResult, getExamResultById } from '@/lib/supabase-storage'
@@ -773,22 +772,18 @@ export default function ExamResultsPage() {
               </svg>
               <h3 className="text-2xl font-bold text-gray-800">안저 검사 결과</h3>
             </div>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-xl font-medium text-gray-700 mr-3">우안</span>
-                  <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xl font-semibold">
-                    {diabeticData.fundus.od.stage}
-                  </span>
-                </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 bg-gray-50 rounded-lg flex items-center justify-between">
+                <span className="text-xl font-medium text-gray-700">우안</span>
+                <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xl font-semibold">
+                  {diabeticData.fundus.od.stage}
+                </span>
               </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-xl font-medium text-gray-700 mr-3">좌안</span>
-                  <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xl font-semibold">
-                    {diabeticData.fundus.os.stage}
-                  </span>
-                </div>
+              <div className="p-3 bg-gray-50 rounded-lg flex items-center justify-between">
+                <span className="text-xl font-medium text-gray-700">좌안</span>
+                <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-xl font-semibold">
+                  {diabeticData.fundus.os.stage}
+                </span>
               </div>
             </div>
           </div>
@@ -923,7 +918,7 @@ export default function ExamResultsPage() {
           </div>
         </section>
 
-        {/* Fundus Result with Stage Visualization */}
+        {/* Fundus Result with Stage Visualization (추가 소견 제거, 좌/우 수평 배치) */}
         <section className="mb-8">
           <div className="bg-white border border-gray-200 rounded-lg p-5 shadow-sm">
             <div className="flex items-center mb-4">
@@ -932,28 +927,19 @@ export default function ExamResultsPage() {
               </svg>
               <h3 className="text-2xl font-bold text-gray-800">안저 검사 결과</h3>
             </div>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-lg font-medium text-gray-700 mr-3">우안</span>
-                  <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xl font-semibold">
-                    {hypertensionData.fundus.od.stage}
-                  </span>
-                </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div className="p-3 bg-gray-50 rounded-lg flex items-center justify-between">
+                <span className="text-lg font-medium text-gray-700">우안</span>
+                <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xl font-semibold">
+                  {hypertensionData.fundus.od.stage}
+                </span>
               </div>
-              <div className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
-                <div className="flex items-center">
-                  <span className="text-lg font-medium text-gray-700 mr-3">좌안</span>
-                  <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xl font-semibold">
-                    {hypertensionData.fundus.os.stage}
-                  </span>
-                </div>
+              <div className="p-3 bg-gray-50 rounded-lg flex items-center justify-between">
+                <span className="text-lg font-medium text-gray-700">좌안</span>
+                <span className="px-3 py-1 bg-red-100 text-red-800 rounded-full text-xl font-semibold">
+                  {hypertensionData.fundus.os.stage}
+                </span>
               </div>
-            </div>
-            <div className="mt-4 p-3 bg-purple-50 rounded-lg">
-              <p className="text-xl text-gray-700">
-                <span className="font-medium">소견:</span> {getHypertensionFundusFindings(hypertensionData.fundus.od.stage, hypertensionData.fundus.os.stage)}
-              </p>
             </div>
           </div>
         </section>

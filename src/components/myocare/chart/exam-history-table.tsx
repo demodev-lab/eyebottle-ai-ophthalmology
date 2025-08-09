@@ -14,26 +14,10 @@ import {
 import { Save, X, Edit2, Trash2 } from 'lucide-react';
 import { Tables } from '@/types/supabase';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
+import type { MyopiaRecordWithData, EditingData } from '@/types/myopia';
 import { calculateSE } from '@/lib/calculations';
-import { differenceInDays } from 'date-fns';
-import { DATE_CONSTANTS } from '@/constants';
-
-type MyopiaRecordWithData = Tables<'myopia_records'> & {
-  myopia_eye_data: Tables<'myopia_eye_data'>[];
-  myopia_treatments: Tables<'myopia_treatments'>[];
-};
-
-interface EditingData {
-  visit_date?: string;
-  od_sphere?: string;
-  od_cylinder?: string;
-  od_axial_length?: string;
-  os_sphere?: string;
-  os_cylinder?: string;
-  os_axial_length?: string;
-  treatment_method?: TreatmentMethod;
-  new_prescription?: boolean;
-}
+import { calculateProgressionBetween } from '@/lib/myocare/progression-calculator';
+import { getProgressionColorClass } from '@/lib/myocare/risk-assessment';
 
 interface ExamHistoryTableProps {
   visits: MyopiaRecordWithData[];
@@ -53,64 +37,6 @@ export function ExamHistoryTable({
   const [editingVisitId, setEditingVisitId] = useState<string | null>(null);
   const [editingData, setEditingData] = useState<EditingData>({});
 
-  // 두 검사 간의 진행 속도 계산
-  const calculateProgressionBetweenVisits = (prevVisit: MyopiaRecordWithData, currentVisit: MyopiaRecordWithData) => {
-    const prevDate = new Date(prevVisit.exam_date);
-    const currentDate = new Date(currentVisit.exam_date);
-    const daysDiff = differenceInDays(currentDate, prevDate);
-    
-    console.log('[진행률 계산]', {
-      prevDate: prevVisit.exam_date,
-      currentDate: currentVisit.exam_date,
-      daysDiff,
-      minRequired: DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS
-    });
-    
-    if (daysDiff < DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS) {
-      console.log('[진행률 계산] 검사 간격이 너무 짧음');
-      return { se_od: undefined, se_os: undefined, al_od: undefined, al_os: undefined };
-    }
-    
-    const yearsDiff = daysDiff / DATE_CONSTANTS.DAYS_IN_YEAR;
-    
-    const prevOdData = prevVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
-    const prevOsData = prevVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
-    const currentOdData = currentVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
-    const currentOsData = currentVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
-    
-    // SE 진행 속도 계산
-    let se_od: number | undefined;
-    let se_os: number | undefined;
-    
-    const prevOdSE = calculateSE(prevOdData?.sphere ?? 0, prevOdData?.cylinder ?? 0);
-    const currentOdSE = calculateSE(currentOdData?.sphere ?? 0, currentOdData?.cylinder ?? 0);
-    const prevOsSE = calculateSE(prevOsData?.sphere ?? 0, prevOsData?.cylinder ?? 0);
-    const currentOsSE = calculateSE(currentOsData?.sphere ?? 0, currentOsData?.cylinder ?? 0);
-    
-    if (prevOdSE !== undefined && currentOdSE !== undefined) {
-      se_od = (currentOdSE - prevOdSE) / yearsDiff;
-    }
-    
-    if (prevOsSE !== undefined && currentOsSE !== undefined) {
-      se_os = (currentOsSE - prevOsSE) / yearsDiff;
-    }
-    
-    // AL 진행 속도 계산
-    let al_od: number | undefined;
-    let al_os: number | undefined;
-    
-    if (prevOdData?.axial_length !== undefined && prevOdData.axial_length !== null && 
-        currentOdData?.axial_length !== undefined && currentOdData.axial_length !== null) {
-      al_od = (currentOdData.axial_length - prevOdData.axial_length) / yearsDiff;
-    }
-    
-    if (prevOsData?.axial_length !== undefined && prevOsData.axial_length !== null && 
-        currentOsData?.axial_length !== undefined && currentOsData.axial_length !== null) {
-      al_os = (currentOsData.axial_length - prevOsData.axial_length) / yearsDiff;
-    }
-    
-    return { se_od, se_os, al_od, al_os };
-  };
 
   const handleStartEdit = (visit: MyopiaRecordWithData) => {
     const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
@@ -190,7 +116,7 @@ export function ExamHistoryTable({
                 
                 if (index < visits.length - 1) {
                   // 다음 검사(더 오래된, index+1)에서 현재 검사(index)로의 진행률 계산
-                  progression = calculateProgressionBetweenVisits(visits[index + 1], visits[index]);
+                  progression = calculateProgressionBetween(visits[index + 1], visits[index]);
                 }
                 
                 return (
@@ -354,11 +280,7 @@ export function ExamHistoryTable({
                       ) : (
                         <div className="flex justify-center items-center gap-1">
                           {progression.se_od !== undefined && (
-                            <span className={`font-bold text-sm ${
-                              Math.abs(progression.se_od) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'text-red-700' :
-                              Math.abs(progression.se_od) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'text-amber-600' : 
-                              'text-emerald-600'
-                            }`}>
+                            <span className={`font-bold text-sm ${getProgressionColorClass(progression.se_od, 'SE', thresholdSettings)}`}>
                               {progression.se_od.toFixed(2)}
                             </span>
                           )}
@@ -366,11 +288,7 @@ export function ExamHistoryTable({
                             <span className="text-slate-400 text-sm">/</span>
                           )}
                           {progression.se_os !== undefined && (
-                            <span className={`font-bold text-sm ${
-                              Math.abs(progression.se_os) >= (thresholdSettings?.se_red_threshold || 1.50) ? 'text-red-700' :
-                              Math.abs(progression.se_os) >= (thresholdSettings?.se_yellow_threshold || 0.75) ? 'text-amber-600' : 
-                              'text-emerald-600'
-                            }`}>
+                            <span className={`font-bold text-sm ${getProgressionColorClass(progression.se_os, 'SE', thresholdSettings)}`}>
                               {progression.se_os.toFixed(2)}
                             </span>
                           )}
@@ -386,11 +304,7 @@ export function ExamHistoryTable({
                       ) : (
                         <div className="flex justify-center items-center gap-1">
                           {progression.al_od !== undefined && (
-                            <span className={`font-bold text-sm ${
-                              progression.al_od >= (thresholdSettings?.al_red_threshold || 0.60) ? 'text-red-700' :
-                              progression.al_od >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'text-amber-600' : 
-                              'text-emerald-600'
-                            }`}>
+                            <span className={`font-bold text-sm ${getProgressionColorClass(progression.al_od, 'AL', thresholdSettings)}`}>
                               {progression.al_od.toFixed(2)}
                             </span>
                           )}
@@ -398,11 +312,7 @@ export function ExamHistoryTable({
                             <span className="text-slate-400 text-sm">/</span>
                           )}
                           {progression.al_os !== undefined && (
-                            <span className={`font-bold text-sm ${
-                              progression.al_os >= (thresholdSettings?.al_red_threshold || 0.60) ? 'text-red-700' :
-                              progression.al_os >= (thresholdSettings?.al_yellow_threshold || 0.30) ? 'text-amber-600' : 
-                              'text-emerald-600'
-                            }`}>
+                            <span className={`font-bold text-sm ${getProgressionColorClass(progression.al_os, 'AL', thresholdSettings)}`}>
                               {progression.al_os.toFixed(2)}
                             </span>
                           )}

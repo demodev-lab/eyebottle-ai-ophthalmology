@@ -1,162 +1,246 @@
+/**
+ * 근시 위험도 평가 통합 모듈
+ * 모든 위험도 평가 로직을 하나로 통합
+ */
+
 import { RiskLevel } from '@/types/database';
+import { RISK_COLORS, RISK_TEXT } from '@/constants';
 import type { Tables } from '@/types/supabase';
+import type { MyopiaRecordWithData, ProgressionResult } from '@/types/myopia';
 
-type MyopiaRecordWithData = Tables<'myopia_records'> & {
-  myopia_eye_data: Tables<'myopia_eye_data'>[];
-  myopia_treatments: Tables<'myopia_treatments'>[];
-};
-
-interface RiskAssessmentResult {
-  riskLevel: RiskLevel;
-  reasons: string[];
-  recommendations: string[];
+/**
+ * 안축장 기반 위험도 평가
+ * @param axialLength 안축장 값
+ * @param thresholds 임계값 설정
+ * @returns 위험도 수준
+ */
+export function assessRiskByAxialLength(
+  axialLength: number | null | undefined,
+  thresholds?: Tables<'myopia_threshold_settings'> | null
+): RiskLevel {
+  if (!axialLength) return RiskLevel.NORMAL;
+  
+  const criticalThreshold = thresholds?.al_critical_threshold ?? 26.0;
+  const warningThreshold = thresholds?.al_warning_threshold ?? 25.0;
+  
+  if (axialLength >= criticalThreshold) {
+    return RiskLevel.RED;
+  } else if (axialLength >= warningThreshold) {
+    return RiskLevel.YELLOW;
+  }
+  
+  return RiskLevel.NORMAL;
 }
 
 /**
- * 환자의 위험도를 평가합니다.
- * SE, AL, 진행 속도 등을 종합적으로 고려합니다.
+ * 구면대응치(SE) 기반 위험도 평가
+ * @param se 구면대응치 값
+ * @param thresholds 임계값 설정
+ * @returns 위험도 수준
  */
-export function assessRisk(
-  visits: MyopiaRecordWithData[],
-  thresholdSettings: Tables<'myopia_threshold_settings'> | null
-): RiskAssessmentResult {
-  console.log('[Risk Assessment] Starting risk assessment');
+export function assessRiskBySE(
+  se: number | null | undefined,
+  thresholds?: Tables<'myopia_threshold_settings'> | null
+): RiskLevel {
+  if (se === null || se === undefined) return RiskLevel.NORMAL;
   
-  if (!visits || visits.length === 0) {
-    return {
-      riskLevel: RiskLevel.NORMAL,
-      reasons: ['검사 데이터가 없습니다'],
-      recommendations: ['정기적인 검사를 받으세요']
-    };
+  const criticalThreshold = thresholds?.se_critical_threshold ?? -6.0;
+  const warningThreshold = thresholds?.se_warning_threshold ?? -3.0;
+  
+  if (se <= criticalThreshold) {
+    return RiskLevel.RED;
+  } else if (se <= warningThreshold) {
+    return RiskLevel.YELLOW;
   }
-
-  const latestVisit = visits[0];
-  const latestOdData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
-  const latestOsData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
   
-  let maxRiskLevel = RiskLevel.NORMAL;
-  const reasons: string[] = [];
-  const recommendations: string[] = [];
+  return RiskLevel.NORMAL;
+}
 
-  // SE 기반 위험도 평가
-  const odSE = latestOdData && typeof latestOdData.sphere === 'number' && typeof latestOdData.cylinder === 'number'
-    ? latestOdData.sphere + (latestOdData.cylinder / 2)
-    : null;
+/**
+ * 진행률 기반 위험도 평가
+ * @param progression 진행률 계산 결과
+ * @param thresholds 임계값 설정
+ * @returns 위험도 수준
+ */
+export function assessRiskByProgression(
+  progression: ProgressionResult,
+  thresholds?: Tables<'myopia_threshold_settings'> | null
+): RiskLevel {
+  // AL 진행률 기반 평가를 우선으로
+  if (progression.al_od !== undefined || progression.al_os !== undefined) {
+    const alProgressions: number[] = [];
+    if (progression.al_od !== undefined) alProgressions.push(progression.al_od);
+    if (progression.al_os !== undefined) alProgressions.push(progression.al_os);
     
-  const osSE = latestOsData && typeof latestOsData.sphere === 'number' && typeof latestOsData.cylinder === 'number'
-    ? latestOsData.sphere + (latestOsData.cylinder / 2)
-    : null;
-
-  // 더 심한 쪽 눈의 SE 사용
-  const worstSE = Math.min(odSE ?? 0, osSE ?? 0);
-  
-  if (worstSE <= -10) {
-    maxRiskLevel = RiskLevel.VERY_HIGH;
-    reasons.push('초고도근시 (SE ≤ -10D)');
-    recommendations.push('망막 전문의 진료 필요');
-    recommendations.push('6개월마다 정기 검진');
-  } else if (worstSE <= -6) {
-    maxRiskLevel = Math.max(maxRiskLevel, RiskLevel.HIGH);
-    reasons.push('고도근시 (SE ≤ -6D)');
-    recommendations.push('1년마다 망막 검사');
-  } else if (worstSE <= -3) {
-    maxRiskLevel = Math.max(maxRiskLevel, RiskLevel.MEDIUM);
-    reasons.push('중등도근시 (SE ≤ -3D)');
-    recommendations.push('적극적인 근시 진행 억제 치료');
-  } else if (worstSE <= -1) {
-    maxRiskLevel = Math.max(maxRiskLevel, RiskLevel.LOW);
-    reasons.push('경도근시 (SE ≤ -1D)');
-    recommendations.push('정기적인 관찰 필요');
-  }
-
-  // AL 기반 위험도 평가
-  const odAL = latestOdData?.axial_length;
-  const osAL = latestOsData?.axial_length;
-  const maxAL = Math.max(odAL ?? 0, osAL ?? 0);
-  
-  if (maxAL >= 28) {
-    maxRiskLevel = Math.max(maxRiskLevel, RiskLevel.VERY_HIGH);
-    reasons.push('안축장 28mm 이상');
-    recommendations.push('망막 합병증 위험 높음');
-  } else if (maxAL >= 26) {
-    maxRiskLevel = Math.max(maxRiskLevel, RiskLevel.HIGH);
-    reasons.push('안축장 26mm 이상');
-    recommendations.push('정기적인 망막 검사 필요');
-  } else if (maxAL >= 24.5) {
-    maxRiskLevel = Math.max(maxRiskLevel, RiskLevel.MEDIUM);
-    reasons.push('안축장 24.5mm 이상');
-  }
-
-  // 진행 속도 기반 평가 (2개 이상의 방문 기록이 있을 때)
-  if (visits.length >= 2 && thresholdSettings) {
-    const oldestVisit = visits[visits.length - 1];
-    const timeDiffYears = (new Date(latestVisit.examination_date!).getTime() - 
-                          new Date(oldestVisit.examination_date!).getTime()) / 
-                          (1000 * 60 * 60 * 24 * 365);
-    
-    if (timeDiffYears > 0.5) { // 6개월 이상 간격
-      // SE 진행 속도 계산
-      const odSEOld = oldestVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
-      const _osSEOld = oldestVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
+    if (alProgressions.length > 0) {
+      const maxALProgression = Math.max(...alProgressions);
       
-      if (odSEOld && latestOdData) {
-        const odSEProgression = ((odSE ?? 0) - 
-          ((odSEOld.sphere ?? 0) + ((odSEOld.cylinder ?? 0) / 2))) / timeDiffYears;
-        
-        if (odSEProgression <= -1.0) {
-          maxRiskLevel = Math.max(maxRiskLevel, RiskLevel.HIGH);
-          reasons.push('우안 빠른 SE 진행 (≥1D/년)');
-          recommendations.push('적극적인 진행 억제 치료 필요');
-        } else if (odSEProgression <= -0.5) {
-          maxRiskLevel = Math.max(maxRiskLevel, RiskLevel.MEDIUM);
-          reasons.push('우안 중등도 SE 진행 (≥0.5D/년)');
-        }
+      const redThreshold = thresholds?.al_red_threshold ?? 0.60;
+      const yellowThreshold = thresholds?.al_yellow_threshold ?? 0.30;
+      
+      if (maxALProgression >= redThreshold) {
+        return RiskLevel.RED;
+      } else if (maxALProgression >= yellowThreshold) {
+        return RiskLevel.YELLOW;
       }
-      
-      // AL 진행 속도도 유사하게 평가 가능
     }
   }
-
-  // 기본 권고사항
-  if (recommendations.length === 0) {
-    recommendations.push('정기적인 검진 유지');
+  
+  // SE 진행률 기반 평가 (AL 데이터가 없는 경우)
+  if (progression.se_od !== undefined || progression.se_os !== undefined) {
+    const seProgressions: number[] = [];
+    if (progression.se_od !== undefined) seProgressions.push(Math.abs(progression.se_od));
+    if (progression.se_os !== undefined) seProgressions.push(Math.abs(progression.se_os));
+    
+    if (seProgressions.length > 0) {
+      const maxSEProgression = Math.max(...seProgressions);
+      
+      const redThreshold = thresholds?.se_red_threshold ?? 1.50;
+      const yellowThreshold = thresholds?.se_yellow_threshold ?? 0.75;
+      
+      if (maxSEProgression >= redThreshold) {
+        return RiskLevel.RED;
+      } else if (maxSEProgression >= yellowThreshold) {
+        return RiskLevel.YELLOW;
+      }
+    }
   }
-
-  console.log('[Risk Assessment] Assessment complete:', { riskLevel: maxRiskLevel, reasons });
   
-  return {
-    riskLevel: maxRiskLevel,
-    reasons,
-    recommendations
-  };
+  return RiskLevel.NORMAL;
 }
 
 /**
- * 위험도 레벨을 한국어 텍스트로 변환
+ * 종합적인 위험도 평가
+ * @param visit 검사 기록
+ * @param progression 진행률 (옵션)
+ * @param thresholds 임계값 설정
+ * @returns 위험도 수준
  */
-export function getRiskLevelText(riskLevel: RiskLevel): string {
-  const riskLabels: Record<RiskLevel, string> = {
-    [RiskLevel.NORMAL]: '정상',
-    [RiskLevel.LOW]: '저위험',
-    [RiskLevel.MEDIUM]: '중등도위험',
-    [RiskLevel.HIGH]: '고위험',
-    [RiskLevel.VERY_HIGH]: '초고위험'
-  };
+export function assessOverallRisk(
+  visit: MyopiaRecordWithData,
+  progression?: ProgressionResult | null,
+  thresholds?: Tables<'myopia_threshold_settings'> | null
+): RiskLevel {
+  const risks: RiskLevel[] = [];
   
-  return riskLabels[riskLevel] || '알 수 없음';
+  // 각 눈의 데이터 평가
+  const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
+  const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
+  
+  // AL 기반 평가
+  if (odData?.axial_length) {
+    risks.push(assessRiskByAxialLength(odData.axial_length, thresholds));
+  }
+  if (osData?.axial_length) {
+    risks.push(assessRiskByAxialLength(osData.axial_length, thresholds));
+  }
+  
+  // SE 기반 평가
+  if (odData?.sphere !== undefined && odData?.sphere !== null) {
+    const odSE = odData.sphere + (odData.cylinder || 0) / 2;
+    risks.push(assessRiskBySE(odSE, thresholds));
+  }
+  if (osData?.sphere !== undefined && osData?.sphere !== null) {
+    const osSE = osData.sphere + (osData.cylinder || 0) / 2;
+    risks.push(assessRiskBySE(osSE, thresholds));
+  }
+  
+  // 진행률 기반 평가
+  if (progression) {
+    risks.push(assessRiskByProgression(progression, thresholds));
+  }
+  
+  // 가장 높은 위험도 반환
+  if (risks.includes(RiskLevel.RED)) {
+    return RiskLevel.RED;
+  } else if (risks.includes(RiskLevel.YELLOW)) {
+    return RiskLevel.YELLOW;
+  }
+  
+  return RiskLevel.NORMAL;
 }
 
 /**
- * 위험도 레벨에 따른 색상 반환
+ * 위험도별 색상 반환
+ * @param riskLevel 위험도 수준
+ * @returns 색상 클래스명
  */
-export function getRiskLevelColor(riskLevel: RiskLevel): string {
-  const riskColors: Record<RiskLevel, string> = {
-    [RiskLevel.NORMAL]: '#10b981', // green-500
-    [RiskLevel.LOW]: '#84cc16', // lime-500
-    [RiskLevel.MEDIUM]: '#f59e0b', // amber-500
-    [RiskLevel.HIGH]: '#ef4444', // red-500
-    [RiskLevel.VERY_HIGH]: '#991b1b' // red-800
-  };
+export function getRiskColor(riskLevel: RiskLevel): string {
+  switch (riskLevel) {
+    case RiskLevel.RED:
+      return RISK_COLORS.RED;
+    case RiskLevel.YELLOW:
+      return RISK_COLORS.YELLOW;
+    default:
+      return RISK_COLORS.GREEN;
+  }
+}
+
+/**
+ * 위험도별 배경색 반환
+ * @param riskLevel 위험도 수준
+ * @returns 배경색 클래스명
+ */
+export function getRiskBgColor(riskLevel: RiskLevel): string {
+  switch (riskLevel) {
+    case RiskLevel.RED:
+      return RISK_COLORS.RED_BG;
+    case RiskLevel.YELLOW:
+      return RISK_COLORS.YELLOW_BG;
+    default:
+      return RISK_COLORS.GREEN_BG;
+  }
+}
+
+/**
+ * 위험도 텍스트 반환
+ * @param riskLevel 위험도 수준
+ * @returns 위험도 설명 텍스트
+ */
+export function getRiskText(riskLevel: RiskLevel): string {
+  switch (riskLevel) {
+    case RiskLevel.RED:
+      return RISK_TEXT.RED;
+    case RiskLevel.YELLOW:
+      return RISK_TEXT.YELLOW;
+    default:
+      return RISK_TEXT.GREEN;
+  }
+}
+
+/**
+ * 진행 속도별 색상 클래스 반환
+ * @param progressionValue 진행 속도 값
+ * @param type 데이터 타입 ('SE' | 'AL')
+ * @param thresholds 임계값 설정
+ * @returns Tailwind 색상 클래스
+ */
+export function getProgressionColorClass(
+  progressionValue: number,
+  type: 'SE' | 'AL',
+  thresholds?: Tables<'myopia_threshold_settings'> | null
+): string {
+  const absValue = type === 'SE' ? Math.abs(progressionValue) : progressionValue;
   
-  return riskColors[riskLevel] || '#6b7280'; // gray-500
+  if (type === 'SE') {
+    const redThreshold = thresholds?.se_red_threshold ?? 1.50;
+    const yellowThreshold = thresholds?.se_yellow_threshold ?? 0.75;
+    
+    if (absValue >= redThreshold) {
+      return 'text-red-700';
+    } else if (absValue >= yellowThreshold) {
+      return 'text-amber-600';
+    }
+    return 'text-emerald-600';
+  } else {
+    const redThreshold = thresholds?.al_red_threshold ?? 0.60;
+    const yellowThreshold = thresholds?.al_yellow_threshold ?? 0.30;
+    
+    if (absValue >= redThreshold) {
+      return 'text-red-700';
+    } else if (absValue >= yellowThreshold) {
+      return 'text-amber-600';
+    }
+    return 'text-emerald-600';
+  }
 }

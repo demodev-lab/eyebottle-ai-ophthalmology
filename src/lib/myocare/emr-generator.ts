@@ -1,27 +1,9 @@
 import { calculateAge } from '@/lib/utils';
 import { calculateSE } from '@/lib/calculations';
+import { calculateRecentProgression } from '@/lib/myocare/progression-calculator';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
 import type { Tables } from '@/types/supabase';
-import { differenceInDays } from 'date-fns';
-import { DATE_CONSTANTS } from '@/constants';
-
-type MyopiaRecordWithData = Tables<'myopia_records'> & {
-  myopia_eye_data: Tables<'myopia_eye_data'>[];
-  myopia_treatments: Tables<'myopia_treatments'>[];
-};
-
-type PatientWithTreatment = Tables<'patients'> & {
-  current_treatment?: {
-    treatment_methods?: string[];
-  };
-};
-
-interface EMRGeneratorParams {
-  patient: PatientWithTreatment;
-  visits: MyopiaRecordWithData[];
-  emrSettings: Tables<'emr_template_settings'>;
-  thresholdSettings: Tables<'myopia_threshold_settings'> | null;
-}
+import type { MyopiaRecordWithData, PatientWithTreatment, EMRGeneratorParams } from '@/types/myopia';
 
 /**
  * EMR 텍스트 생성 함수
@@ -97,66 +79,14 @@ export function generateEMRText({
   const latestOdData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
   const latestOsData = latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
 
-  // 진행률 계산 - 테이블과 동일한 로직 사용
-  const progressionData: {
-    od_se_rate?: number;
-    os_se_rate?: number;
-    od_al_rate?: number;
-    os_al_rate?: number;
-  } = {};
-  
-  // 최소 2개 이상의 방문 기록이 있어야 진행률 계산 가능
-  if (visits.length >= 2) {
-    // 가장 최근 두 방문을 사용하여 진행률 계산
-    const currentVisit = visits[0];
-    const prevVisit = visits[1];
-    
-    const prevDate = new Date(prevVisit.exam_date);
-    const currentDate = new Date(currentVisit.exam_date);
-    const daysDiff = differenceInDays(currentDate, prevDate);
-    
-    console.log('[EMR Generator] Calculating progression between visits:', {
-      current: currentVisit.exam_date,
-      prev: prevVisit.exam_date,
-      daysDiff
-    });
-    
-    // 최소 30일 이상의 간격이 있어야 진행률 계산
-    if (daysDiff >= DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS) {
-      const yearsDiff = daysDiff / DATE_CONSTANTS.DAYS_IN_YEAR;
-      
-      const prevOdData = prevVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
-      const prevOsData = prevVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
-      const currentOdData = currentVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
-      const currentOsData = currentVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
-      
-      // SE 진행 속도 계산
-      if (prevOdData && currentOdData && 
-          typeof prevOdData.sphere === 'number' && typeof prevOdData.cylinder === 'number' &&
-          typeof currentOdData.sphere === 'number' && typeof currentOdData.cylinder === 'number') {
-        const prevOdSE = calculateSE(prevOdData.sphere, prevOdData.cylinder);
-        const currentOdSE = calculateSE(currentOdData.sphere, currentOdData.cylinder);
-        progressionData.od_se_rate = (currentOdSE - prevOdSE) / yearsDiff;
-      }
-      
-      if (prevOsData && currentOsData && 
-          typeof prevOsData.sphere === 'number' && typeof prevOsData.cylinder === 'number' &&
-          typeof currentOsData.sphere === 'number' && typeof currentOsData.cylinder === 'number') {
-        const prevOsSE = calculateSE(prevOsData.sphere, prevOsData.cylinder);
-        const currentOsSE = calculateSE(currentOsData.sphere, currentOsData.cylinder);
-        progressionData.os_se_rate = (currentOsSE - prevOsSE) / yearsDiff;
-      }
-      
-      // AL 진행 속도 계산
-      if (prevOdData?.axial_length && currentOdData?.axial_length) {
-        progressionData.od_al_rate = (currentOdData.axial_length - prevOdData.axial_length) / yearsDiff;
-      }
-      
-      if (prevOsData?.axial_length && currentOsData?.axial_length) {
-        progressionData.os_al_rate = (currentOsData.axial_length - prevOsData.axial_length) / yearsDiff;
-      }
-    }
-  }
+  // 진행률 계산 - 통합 함수 사용
+  const progression = calculateRecentProgression(visits);
+  const progressionData = {
+    od_se_rate: progression.se_od,
+    os_se_rate: progression.se_os,
+    od_al_rate: progression.al_od,
+    os_al_rate: progression.al_os
+  };
   
   console.log('[EMR Generator] Progression data:', progressionData);
 
