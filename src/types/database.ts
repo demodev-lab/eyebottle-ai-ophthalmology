@@ -18,6 +18,7 @@ export interface Patient {
   id: string; // UUID
   user_id: string; // User.id 참조
   name: string;
+  patient_name?: string; // DB 호환성을 위한 필드
   birth_date: string; // YYYY-MM-DD
   chart_number?: string; // 선택적
   treatment_method?: TreatmentMethod;

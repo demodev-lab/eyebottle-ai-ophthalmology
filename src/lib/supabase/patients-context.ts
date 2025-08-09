@@ -44,13 +44,14 @@ export async function getPatientsByContext(
   context: PatientContext = 'all',
   userId?: string
 ): Promise<PatientWithStats[]> {
-  console.log(`[Patients Context] Getting patients by context: ${context}`);
+  console.log(`[Patients Context] Getting patients by context: ${context}, userId param: ${userId}`);
   
   try {
     const supabase = createClient();
     
     // 사용자 ID 확인
     const targetUserId = await ensureUserId(userId);
+    console.log(`[Patients Context] Resolved userId: ${targetUserId}`);
     if (!targetUserId) return [];
     
     let query;

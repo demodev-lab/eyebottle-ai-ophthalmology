@@ -81,11 +81,11 @@ export default function PatientChartPage() {
   const router = useRouter();
   const params = useParams();
   const patientId = params.id as string;
-  const { isSignedIn } = useAuth();
+  const { isSignedIn, isLoaded } = useAuth();
   
   // 새로운 커스텀 훅 사용
   const { patient, loading: patientLoading, error: patientError } = usePatientData(patientId);
-  const { visits, loading: visitsLoading, handleSave, handleDelete } = useMyopiaRecords(patientId);
+  const { visits, loading: visitsLoading, refreshVisits, handleSave, handleDelete } = useMyopiaRecords(patientId);
   const { thresholdSettings, treatmentColors, loading: settingsLoading } = useThresholdSettings();
   const { emrSettings, copyButtonText, setCopyButtonText } = useEMRTemplate();
   
@@ -541,7 +541,7 @@ export default function PatientChartPage() {
   }, [seChartData]);
 
   // 조건부 렌더링 (모든 Hook 호출 후에 실행)
-  if (authLoading || loading || !patient) {
+  if (!isLoaded || loading || !patient) {
     return (
       <div className="flex items-center justify-center h-96">
         <div className="text-gray-500">로딩 중...</div>
@@ -557,8 +557,8 @@ export default function PatientChartPage() {
     );
   }
   
-  // 최근 2개 검사만으로 진행률 계산
-  const recentVisits = visits.slice(-2);
+  // 최근 2개 검사만으로 진행률 계산 (visits는 최신순으로 정렬되어 있음)
+  const recentVisits = visits.slice(0, 2).reverse(); // 오래된 순서로 변경하여 계산
   console.log('[MyoCare Chart] 진행률 계산용 최근 방문:', {
     recentVisitsCount: recentVisits.length,
     recentVisits: recentVisits.map(v => ({
@@ -573,8 +573,8 @@ export default function PatientChartPage() {
   // patient가 null일 수 있으므로 안전하게 처리
   const age = patient ? calculateAge(patient.birth_date) : 0;
 
-  // 최근 검사 정보
-  const latestVisit = visits.length > 0 ? visits[visits.length - 1] : null;
+  // 최근 검사 정보 (visits[0]이 가장 최근)
+  const latestVisit = visits.length > 0 ? visits[0] : null;
   const latestOdData = latestVisit ? latestVisit.myopia_eye_data.find(e => e.eye_type === 'OD') : null;
   const latestOsData = latestVisit ? latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS') : null;
   const latestTreatment = latestVisit ? latestVisit.myopia_treatments[0] : null;
@@ -979,7 +979,7 @@ export default function PatientChartPage() {
         thresholdSettings={thresholdSettings}
         onSave={handleSave}
         onDelete={handleDelete}
-        onVisitsUpdate={loadPatientData}
+        onVisitsUpdate={refreshVisits}
       />
 
       {/* 인쇄용 Footer - 인쇄시에만 표시 */}

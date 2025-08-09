@@ -110,6 +110,30 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
     return date.toLocaleDateString('ko-KR')
   }
 
+  // 생년월일을 나이와 함께 포맷
+  const formatBirthDateWithAge = (birthDate: string) => {
+    if (!birthDate) return null
+    const birth = new Date(birthDate)
+    const today = new Date()
+    
+    // 나이 계산
+    let age = today.getFullYear() - birth.getFullYear()
+    const monthDiff = today.getMonth() - birth.getMonth()
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+      age--
+    }
+    
+    // 생년월일 포맷 (YYYY년 MM월 DD일)
+    const year = birth.getFullYear()
+    const month = (birth.getMonth() + 1).toString().padStart(2, '0')
+    const day = birth.getDate().toString().padStart(2, '0')
+    
+    return {
+      birthDate: `${year}년 ${month}월 ${day}일`,
+      age: `만 ${age}세`
+    }
+  }
+
   // 검진 유형 라벨
   const getExamTypeLabel = (examType: string) => {
     switch(examType) {
@@ -161,7 +185,7 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
           <table className="w-full">
             <thead>
               <tr className="border-b border-gray-200">
-                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">환자명</th>
+                <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">환자 정보</th>
                 <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">검진 유형</th>
                 <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">검진일</th>
                 <th className="text-left py-3 px-4 text-sm font-semibold text-gray-700">작성 시간</th>
@@ -176,7 +200,15 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
                   onClick={() => onSelectExam(exam)}
                 >
                   <td className="py-3 px-4">
-                    <span className="font-medium text-gray-800">{exam.patients.patient_name}</span>
+                    <div className="flex items-center gap-3">
+                      <span className="font-medium text-gray-900">{exam.patients.patient_name}</span>
+                      <span className="text-sm text-gray-500">
+                        {formatBirthDateWithAge(exam.patients.birth_date)?.birthDate || ''}
+                      </span>
+                      <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded">
+                        {formatBirthDateWithAge(exam.patients.birth_date)?.age || ''}
+                      </span>
+                    </div>
                   </td>
                   <td className="py-3 px-4">
                     <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium

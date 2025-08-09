@@ -59,7 +59,15 @@ export function ExamHistoryTable({
     const currentDate = new Date(currentVisit.exam_date);
     const daysDiff = differenceInDays(currentDate, prevDate);
     
+    console.log('[진행률 계산]', {
+      prevDate: prevVisit.exam_date,
+      currentDate: currentVisit.exam_date,
+      daysDiff,
+      minRequired: DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS
+    });
+    
     if (daysDiff < DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS) {
+      console.log('[진행률 계산] 검사 간격이 너무 짧음');
       return { se_od: undefined, se_os: undefined, al_od: undefined, al_os: undefined };
     }
     
@@ -168,8 +176,7 @@ export function ExamHistoryTable({
               </tr>
             </thead>
             <tbody>
-              {[...visits].reverse().map((visit, index) => {
-                const actualIndex = visits.length - 1 - index;
+              {visits.map((visit, index) => {
                 const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
                 const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
                 const treatment = visit.myopia_treatments[0];
@@ -177,10 +184,13 @@ export function ExamHistoryTable({
                 const osSE = calculateSE(osData?.sphere ?? 0, osData?.cylinder ?? 0);
                 const isEditing = editingVisitId === visit.id;
                 
-                // 진행 속도 계산 (이전 검사와 비교)
+                // 진행 속도 계산 (다음 검사와 비교)
+                // visits는 최신순이므로, 현재 검사는 다음 검사(index+1)로부터의 진행률을 보여줌
                 let progression: { se_od: number | undefined; se_os: number | undefined; al_od: number | undefined; al_os: number | undefined } = { se_od: undefined, se_os: undefined, al_od: undefined, al_os: undefined };
-                if (actualIndex > 0) {
-                  progression = calculateProgressionBetweenVisits(visits[actualIndex - 1], visits[actualIndex]);
+                
+                if (index < visits.length - 1) {
+                  // 다음 검사(더 오래된, index+1)에서 현재 검사(index)로의 진행률 계산
+                  progression = calculateProgressionBetweenVisits(visits[index + 1], visits[index]);
                 }
                 
                 return (
@@ -339,7 +349,7 @@ export function ExamHistoryTable({
                       )}
                     </td>
                     <td className="p-3 text-center">
-                      {actualIndex === 0 ? (
+                      {index === visits.length - 1 ? (
                         <span className="text-slate-400 text-sm">-</span>
                       ) : (
                         <div className="flex justify-center items-center gap-1">
@@ -371,7 +381,7 @@ export function ExamHistoryTable({
                       )}
                     </td>
                     <td className="p-3 text-center">
-                      {actualIndex === 0 ? (
+                      {index === visits.length - 1 ? (
                         <span className="text-slate-400 text-sm">-</span>
                       ) : (
                         <div className="flex justify-center items-center gap-1">

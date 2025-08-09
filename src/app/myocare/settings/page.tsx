@@ -27,9 +27,10 @@ const DEFAULT_THRESHOLD_SETTINGS = {
   al_red_threshold: 0.60,
 };
 
+// 기본값: 모든 EMR 변수를 포함
 const DEFAULT_EMR_VARIABLES = [
   '[치료방법]',
-  '[등가구면굴절력]',
+  '[등가구면 굴절력]',
   '[안축장]',
   '[SE 진행속도]',
   '[AL 진행속도]',
@@ -213,14 +214,24 @@ export default function SettingsPage() {
     }
   };
 
-  // EMR 템플릿 초기화
+  // EMR 템플릿 초기화 - 모든 체크박스를 체크된 상태로
   const handleResetEMR = () => {
     if (confirm('EMR 템플릿을 초기값으로 되돌리시겠습니까?')) {
-      setSelectedVariables(DEFAULT_EMR_VARIABLES);
+      // 모든 EMR 변수를 선택된 상태로 설정
+      const allVariables = [
+        '[치료방법]',
+        '[등가구면 굴절력]',
+        '[안축장]',
+        '[SE 진행속도]',
+        '[AL 진행속도]',
+        '[안경처방]',
+        '[사용자 경과 문구]'
+      ];
+      setSelectedVariables(allVariables);
       setCustomComment(DEFAULT_CUSTOM_COMMENT);
-      const newTemplate = generateSampleTemplate(DEFAULT_EMR_VARIABLES, DEFAULT_CUSTOM_COMMENT);
+      const newTemplate = generateSampleTemplate(allVariables, DEFAULT_CUSTOM_COMMENT);
       setEMRTemplate(newTemplate);
-      alert('EMR 템플릿이 초기화되었습니다.');
+      alert('EMR 템플릿이 초기화되었습니다. (모든 항목 선택됨)');
     }
   };
 

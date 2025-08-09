@@ -307,29 +307,49 @@ export default function ExamResultsPage() {
 
   // 인쇄 함수 - 필수 정보 검증 후 실행
   const handlePrint = async (type: ExamType) => {
-    if (!type) return;
+    console.log('[handlePrint] 인쇄 프로세스 시작, type:', type);
+    if (!type) {
+      console.warn('[handlePrint] 검진 타입이 지정되지 않음');
+      return;
+    }
     
     // 검진 타입별 데이터 가져오기
     let data;
     switch (type) {
       case 'diabetes':
         data = diabeticData;
+        console.log('[handlePrint] diabeticData selected:', diabeticData);
         break;
       case 'hypertension':
         data = hypertensionData;
+        console.log('[handlePrint] hypertensionData selected:', hypertensionData);
         break;
       case 'comprehensive':
         data = comprehensiveData;
+        console.log('[handlePrint] comprehensiveData selected:', comprehensiveData);
         break;
       default:
+        console.warn('[handlePrint] 알 수 없는 검진 타입:', type);
         return;
     }
     
-    // 필수 정보 검증
-    if (!data.name || !data.birthDate) {
-      alert('환자 이름과 생년월일을 모두 입력해주세요.');
+    // data가 제대로 할당되었는지 확인
+    if (!data) {
+      console.warn('[handlePrint] 데이터 할당 실패');
       return;
     }
+    
+    // 필수 정보 검증 - 이는 정상적인 유효성 검사입니다
+    if (!data.name || !data.birthDate) {
+      console.log('[handlePrint] 필수 정보 검증 실패 - 환자명 또는 생년월일 미입력');
+      console.log('[handlePrint] 현재 입력 상태:', { 
+        name: data.name || '(미입력)', 
+        birthDate: data.birthDate || '(미입력)'
+      });
+      alert('환자 이름과 생년월일을 모두 입력해주세요.');
+      return; // 저장하지 않고 종료 (정상 동작)
+    }
+    console.log('[handlePrint] 데이터 검증 완료:', { name: data.name, birthDate: data.birthDate, type });
     
     // 로그인한 경우 Supabase에 저장
     if (isSignedIn && user) {
@@ -378,13 +398,16 @@ export default function ExamResultsPage() {
         return;
     }
     
+    console.log('[handlePrint] executePrint 호출, selector:', previewSelector);
     await executePrint({
       containerSelector: previewSelector,
       printDateElementId: 'print-date',
       waitForCharts: false,
       beforePrint: () => {
+        console.log('[handlePrint] beforePrint 콜백 실행');
       },
-      afterPrint: () => {;
+      afterPrint: () => {
+        console.log('[handlePrint] 인쇄 완료');
       }
     });
   };
@@ -564,8 +587,8 @@ export default function ExamResultsPage() {
         {/* 우측: 실시간 미리보기 (3/5) */}
         <div className="lg:col-span-3">
           <PrintPreviewWrapper 
-            onPrint={() => handlePrint('diabetic')} 
-            onPDF={() => handlePDF('diabetic')}
+            onPrint={() => handlePrint('diabetes')} 
+            onPDF={() => handlePDF('diabetes')}
             previewId="diabetic-preview"
           >
             <DiabeticPreview data={diabeticData} />

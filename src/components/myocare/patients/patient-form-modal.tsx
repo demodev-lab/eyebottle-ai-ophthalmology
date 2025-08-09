@@ -55,10 +55,10 @@ export function PatientFormModal({
   useEffect(() => {
     if (mode === 'edit' && patient) {
       setFormData({
-        patient_name: patient.patient_name,
-        birth_date: patient.birth_date,
+        patient_name: patient.patient_name || '',
+        birth_date: patient.birth_date || '',
         chart_number: patient.chart_number || '',
-        gender: patient.gender as 'M' | 'F',
+        gender: (patient.gender as 'M' | 'F') || 'M',
         phone: patient.phone || '',
         guardian_name: patient.guardian_name || '',
         guardian_phone: patient.guardian_phone || '',

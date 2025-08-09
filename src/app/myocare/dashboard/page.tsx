@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { loadDashboardStats } from '@/lib/supabase/dashboard';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
-import { useAuth } from '@clerk/nextjs';
+import { useAuth, useUser } from '@clerk/nextjs';
+import { ensureUserAndGetId } from '@/lib/auth/clerk-supabase-helper';
 import { 
   DashboardStats, 
   TREATMENT_METHOD_LABELS,
@@ -51,6 +52,7 @@ const RiskDistributionChart = dynamic(() =>
 export default function DashboardPage() {
   const { supabase, isLoading: authLoading } = useSupabaseAuth();
   const { isSignedIn } = useAuth();
+  const { user: clerkUser } = useUser();
   const [stats, setStats] = useState<DashboardStats>({
     totalPatients: 0,
     highRiskPatients: 0,
@@ -73,15 +75,24 @@ export default function DashboardPage() {
   const loadDashboardData = async () => {
     try {
       // 현재 사용자 확인
-      if (!isSignedIn || !supabase) {
+      if (!isSignedIn || !supabase || !clerkUser) {
         console.log('사용자 정보가 없습니다. Clerk를 통해 로그인해주세요.');
         setNoUser(true);
         setLoading(false);
         return;
       }
 
-      // Supabase 대시보드 통계 로드
-      const dashboardStats = await loadDashboardStats();
+      // 사용자 ID 확인
+      const userId = await ensureUserAndGetId(clerkUser);
+      if (!userId) {
+        console.error('사용자 ID를 가져올 수 없습니다.');
+        setNoUser(true);
+        setLoading(false);
+        return;
+      }
+
+      // Supabase 대시보드 통계 로드 (사용자 ID 전달)
+      const dashboardStats = await loadDashboardStats(userId);
       setStats(dashboardStats);
       
       // 디스플레이 설정 (치료 색상) 로드

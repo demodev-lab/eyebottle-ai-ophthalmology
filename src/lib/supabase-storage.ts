@@ -6,18 +6,15 @@
 import { createClient } from '@/utils/supabase/client';
 import type { Database } from '@/types/supabase';
 import { DEFAULT_SETTINGS } from '@/types/database';
+import { ensureUserAndGetId, getCurrentUserIdFromBrowser, type ClerkUserInfo } from '@/lib/auth/clerk-supabase-helper';
 
 type Tables = Database['public']['Tables'];
 
-// 사용자 정보 타입 정의
-interface ClerkUserInfo {
-  clerkUserId: string;
-  email: string | null;
-  userName: string;
-}
+// ClerkUserInfo 타입은 이제 clerk-supabase-helper.ts에서 import
 
-// Helper function to ensure user exists in database and get UUID
-async function ensureUserExists(userInfo: ClerkUserInfo): Promise<string> {
+// ensureUserExists 함수는 이제 clerk-supabase-helper.ts의 ensureUserAndGetId로 대체됨
+// 아래 함수는 더 이상 사용되지 않지만 마이그레이션 중 임시로 유지
+async function ensureUserExists(userInfo: any): Promise<string> {
   const supabase = createClient();
   const { clerkUserId, email, userName } = userInfo;
   
@@ -175,49 +172,17 @@ async function ensureUserExists(userInfo: ClerkUserInfo): Promise<string> {
 
 // 클라이언트에서 사용자 정보를 가져오는 함수
 // useClerkUser hook과 함께 사용하거나 직접 Clerk 정보 전달
-export async function getCurrentUserIdWithClerkInfo(clerkUser: {
-  id: string;
-  primaryEmailAddress?: { emailAddress: string } | null;
-  fullName?: string | null;
-  firstName?: string | null;
-  username?: string | null;
-} | null): Promise<string | null> {
-  if (!clerkUser || !clerkUser.id) {
-    console.log('[getCurrentUserIdWithClerkInfo] No Clerk user provided');
-    return null;
-  }
-  
-  try {
-    const userInfo: ClerkUserInfo = {
-      clerkUserId: clerkUser.id,
-      email: clerkUser.primaryEmailAddress?.emailAddress || null,
-      userName: clerkUser.fullName || clerkUser.firstName || clerkUser.username || 'User',
-    };
-    
-    const uuid = await ensureUserExists(userInfo);
-    console.log('[getCurrentUserIdWithClerkInfo] Returning UUID:', uuid);
-    return uuid;
-  } catch (error) {
-    console.error('[getCurrentUserIdWithClerkInfo] Error ensuring user exists:', JSON.stringify(error, null, 2));
-    return null;
-  }
+/** @deprecated Use ensureUserAndGetId from clerk-supabase-helper.ts instead */
+export async function getCurrentUserIdWithClerkInfo(clerkUser: any): Promise<string | null> {
+  console.warn('[getCurrentUserIdWithClerkInfo] This function is deprecated. Use ensureUserAndGetId from clerk-supabase-helper.ts');
+  return ensureUserAndGetId(clerkUser);
 }
 
 // 기존 함수는 deprecated로 표시하고 호환성을 위해 유지
-/** @deprecated Use getCurrentUserIdWithClerkInfo instead */
+/** @deprecated Use ensureUserAndGetId from clerk-supabase-helper.ts instead */
 async function getCurrentUserId(): Promise<string | null> {
-  if (typeof window === 'undefined') {
-    console.log('[getCurrentUserId] Running in server environment, returning null');
-    return null;
-  }
-  
-  // 경고 메시지
-  console.warn('[getCurrentUserId] This function is deprecated. Please use getCurrentUserIdWithClerkInfo with useClerkUser hook.');
-  
-  // Clerk의 user 정보 가져오기 - window.Clerk는 Clerk SDK가 로드되면 사용 가능
-  const clerkUser = (window as Window & { Clerk?: { user?: unknown } })?.Clerk?.user as Parameters<typeof getCurrentUserIdWithClerkInfo>[0];
-  
-  return getCurrentUserIdWithClerkInfo(clerkUser);
+  console.warn('[getCurrentUserId] This function is deprecated. Use ensureUserAndGetId from clerk-supabase-helper.ts');
+  return getCurrentUserIdFromBrowser();
 }
 
 // ============= User & Profile Functions =============
@@ -232,7 +197,7 @@ export async function saveUserProfile(profile: {
 }) {
   console.log('[Supabase Storage] Saving user profile');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -263,7 +228,7 @@ export async function saveUserProfile(profile: {
 export async function getUserProfile() {
   console.log('[Supabase Storage] Getting user profile');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -293,7 +258,7 @@ export async function getUserProfile() {
 export async function getPatients() {
   console.log('[Supabase Storage] Getting patients');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -321,7 +286,7 @@ export async function getPatients() {
 export async function getPatientById(patientId: string) {
   console.log('[Supabase Storage] Getting patient by ID');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -358,7 +323,7 @@ export async function savePatient(patient: {
 }) {
   console.log('[Supabase Storage] Saving patient');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -492,7 +457,7 @@ export async function saveMyopiaRecord(record: {
 }) {
   console.log('[Supabase Storage] Saving myopia record');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -577,7 +542,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
 }) {
   console.log('[Supabase Storage] Updating myopia record');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -689,7 +654,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
 export async function deleteMyopiaRecord(recordId: string) {
   console.log('[Supabase Storage] Deleting myopia record');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -721,7 +686,7 @@ export async function deleteMyopiaRecord(recordId: string) {
 export async function getMyopiaThresholdSettings() {
   console.log('[Supabase Storage] Getting threshold settings');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('[getMyopiaThresholdSettings] No user ID found');
@@ -765,7 +730,7 @@ export async function saveMyopiaThresholdSettings(settings: {
 }) {
   console.log('[Supabase Storage] Saving threshold settings');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -798,7 +763,7 @@ export async function saveMyopiaThresholdSettings(settings: {
 export async function getEMRSettings() {
   console.log('[Supabase Storage] Getting EMR settings');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -834,7 +799,7 @@ export async function saveEMRSettings(settings: {
 }) {
   console.log('[Supabase Storage] Saving EMR settings');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -872,7 +837,7 @@ export async function saveEMRSettings(settings: {
 export async function getExamResults(patientId?: string) {
   console.log('[Supabase Storage] Getting exam results');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -951,7 +916,7 @@ export async function saveExamResult(exam: {
 }) {
   console.log('[Supabase Storage] Saving exam result');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -1022,7 +987,7 @@ export async function saveExamResult(exam: {
 export async function getRecentExams(limit = 10) {
   console.log('[Supabase Storage] Getting recent exams');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -1102,7 +1067,7 @@ export async function getExamResultById(examId: string) {
 export async function getDisplaySettings() {
   console.log('[Supabase Storage] Getting display settings');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');
@@ -1143,7 +1108,7 @@ export async function saveDisplaySettings(settings: {
 }) {
   console.log('[Supabase Storage] Saving display settings');
   const supabase = createClient();
-  const userId = await getCurrentUserId();
+  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
     console.error('No user ID found');

@@ -2,51 +2,41 @@
 import { createClient } from '@/utils/supabase/client';
 import { User } from '@/types/database';
 import { dbUserToUser, userToDBInsert } from '@/types/supabase-helpers';
+import { ensureUserAndGetId, type ClerkUserInfo } from '@/lib/auth/clerk-supabase-helper';
 
 // 현재 사용자 가져오기 (클라이언트 사이드)
 export async function getCurrentUser(): Promise<User | null> {
   console.log('[Supabase Users] Getting current user');
   
   try {
-    const supabase = createClient();
-    
-    // Clerk의 현재 사용자 정보 가져오기
-    let clerkUserId: string | null = null;
-    let clerkUserEmail: string | null = null;
-    let clerkUserName: string | null = null;
-    
-    // 클라이언트 사이드에서 Clerk 사용자 정보 가져오기
-    if (typeof window !== 'undefined') {
-      const clerk = (window as any).Clerk;
-      if (clerk?.user) {
-        clerkUserId = clerk.user.id;
-        clerkUserEmail = clerk.user.primaryEmailAddress?.emailAddress || null;
-        clerkUserName = clerk.user.fullName || clerk.user.firstName || null;
-      }
+    // 브라우저에서 Clerk 사용자 정보 가져오기
+    if (typeof window === 'undefined') {
+      console.log('[Supabase Users] Not in browser environment');
+      return null;
     }
     
-    if (!clerkUserId) {
+    const clerk = (window as any).Clerk;
+    if (!clerk?.user) {
       console.log('[Supabase Users] No Clerk user found');
       return null;
     }
     
-    // Supabase에서 사용자 조회
+    // 새로운 통합 헬퍼 사용
+    const userId = await ensureUserAndGetId(clerk.user as ClerkUserInfo);
+    if (!userId) {
+      console.log('[Supabase Users] Failed to get user ID');
+      return null;
+    }
+    
+    // Supabase에서 사용자 정보 조회
+    const supabase = createClient();
     const { data, error } = await supabase
       .from('users')
       .select('*')
-      .eq('clerk_user_id', clerkUserId)
+      .eq('id', userId)
       .single();
       
     if (error) {
-      if (error.code === 'PGRST116') {
-        // 사용자가 없는 경우 - 새로 생성
-        console.log('[Supabase Users] User not found, creating new user');
-        const newUser = await createUser({
-          email: clerkUserEmail || '',
-          name: clerkUserName || '사용자',
-        }, clerkUserId);
-        return newUser;
-      }
       console.error('[Supabase Users] Error fetching user:', error);
       return null;
     }

@@ -5,7 +5,7 @@ import {
   TreatmentMethod, 
   RiskLevel 
 } from '@/types/database';
-import { getPatients } from '../supabase-storage';
+import { getPatientsByContext } from './patients-context';
 import { getMyopiaRecords, getMyopiaThresholdSettings } from '../supabase-storage';
 import { 
   calculateProgressionRateSupabase,
@@ -14,12 +14,14 @@ import {
 } from '@/lib/calculations';
 
 // 대시보드 통계 로드
-export async function loadDashboardStats(): Promise<DashboardStats> {
-  console.log('[Supabase Dashboard] Loading dashboard stats');
+export async function loadDashboardStats(userId?: string): Promise<DashboardStats> {
+  console.log('[Supabase Dashboard] Loading dashboard stats for user:', userId);
   
   try {
-    // 환자 목록 조회
-    const patients = await getPatients();
+    // MyoCare 대시보드는 근시 환자만 표시 - 'myopia' 컨텍스트 사용
+    console.log('[Supabase Dashboard] Calling getPatientsByContext with myopia context, userId:', userId);
+    const patients = await getPatientsByContext('myopia', userId);
+    console.log('[Supabase Dashboard] Received myopia patients:', patients.length, 'patients');
     
     // 임계값 설정 조회
     const settings = await getMyopiaThresholdSettings();
@@ -119,7 +121,12 @@ export async function loadDashboardStats(): Promise<DashboardStats> {
   }
 }
 
-// 환자별 위험도 계산 (차트용)
+// 아래 함수들은 누락된 의존성으로 인해 현재 사용되지 않음
+// TODO: 필요시 구현 또는 제거
+
+/*
+// 환자별 위험도 계산 (차트용) - 현재 미사용
+// getVisits와 getUserSettings 함수가 정의되지 않아 주석 처리
 export async function getPatientRiskDistribution(): Promise<{
   patientId: string;
   patientName: string;
@@ -174,8 +181,11 @@ export async function getPatientRiskDistribution(): Promise<{
     return [];
   }
 }
+*/
 
-// 치료방법별 효과 분석 (차트용)
+/*
+// 치료방법별 효과 분석 (차트용) - 현재 미사용
+// getVisits, getUserSettings, calculateProgressionRate 함수가 정의되지 않아 주석 처리
 export async function getTreatmentEffectiveness(): Promise<{
   method: TreatmentMethod;
   avgProgression: number;
@@ -251,3 +261,4 @@ export async function getTreatmentEffectiveness(): Promise<{
     return [];
   }
 }
+*/

@@ -65,8 +65,29 @@ export function useMyopiaRecords(patientId: string | undefined): UseMyopiaRecord
     console.log('[useMyopiaRecords] Saving visit:', visitId, editingData);
     
     try {
-      // 여기에 저장 로직 구현 (기존 코드에서 이동)
-      // TODO: Implement save logic from original file
+      const { updateMyopiaRecord } = await import('@/lib/supabase-storage');
+      
+      // 데이터 변환 및 저장
+      const updates = {
+        exam_date: editingData.visit_date,
+        od_data: editingData.od_sphere || editingData.od_cylinder || editingData.od_axial_length ? {
+          sphere: editingData.od_sphere ? parseFloat(editingData.od_sphere) : undefined,
+          cylinder: editingData.od_cylinder ? parseFloat(editingData.od_cylinder) : undefined,
+          axial_length: editingData.od_axial_length ? parseFloat(editingData.od_axial_length) : undefined,
+        } : undefined,
+        os_data: editingData.os_sphere || editingData.os_cylinder || editingData.os_axial_length ? {
+          sphere: editingData.os_sphere ? parseFloat(editingData.os_sphere) : undefined,
+          cylinder: editingData.os_cylinder ? parseFloat(editingData.os_cylinder) : undefined,
+          axial_length: editingData.os_axial_length ? parseFloat(editingData.os_axial_length) : undefined,
+        } : undefined,
+        treatment: editingData.treatment_method ? {
+          treatment_method: editingData.treatment_method,
+          new_prescription: editingData.new_prescription || false,
+        } : undefined,
+      };
+      
+      await updateMyopiaRecord(visitId, updates);
+      console.log('[useMyopiaRecords] Visit saved successfully');
       
       // 저장 후 데이터 새로고침
       await loadMyopiaRecords();

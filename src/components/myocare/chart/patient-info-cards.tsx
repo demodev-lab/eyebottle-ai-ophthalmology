@@ -30,8 +30,8 @@ export function PatientInfoCards({
 }: PatientInfoCardsProps) {
   const age = calculateAge(patient.birth_date);
   
-  // 최근 검사 정보
-  const latestVisit = visits.length > 0 ? visits[visits.length - 1] : null;
+  // 최근 검사 정보 (visits는 최신순으로 정렬되어 있으므로 [0]이 가장 최근)
+  const latestVisit = visits.length > 0 ? visits[0] : null;
   const latestOdData = latestVisit ? latestVisit.myopia_eye_data.find(e => e.eye_type === 'OD') : null;
   const latestOsData = latestVisit ? latestVisit.myopia_eye_data.find(e => e.eye_type === 'OS') : null;
   const latestTreatment = latestVisit ? latestVisit.myopia_treatments[0] : null;
@@ -48,12 +48,8 @@ export function PatientInfoCards({
         <CardContent>
           <div className="space-y-3">
             <div>
-              <p className="text-sm text-slate-600">이름</p>
-              <p className="font-semibold text-lg">{patient.patient_name}</p>
-            </div>
-            <div>
-              <p className="text-sm text-slate-600">생년월일 (나이)</p>
-              <p className="font-semibold">{patient.birth_date} ({age}세)</p>
+              <p className="text-2xl font-bold text-slate-800 mb-2">{patient.name || patient.patient_name}</p>
+              <p className="text-sm text-slate-600">{patient.birth_date} ({age}세)</p>
             </div>
             <div>
               <p className="text-sm text-slate-600">차트번호</p>
