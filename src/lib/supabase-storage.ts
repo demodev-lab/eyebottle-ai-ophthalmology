@@ -6,7 +6,7 @@
 import { createClient } from '@/utils/supabase/client';
 import type { Database } from '@/types/supabase';
 import { DEFAULT_SETTINGS } from '@/types/database';
-import { ensureUserAndGetId, getCurrentUserIdFromBrowser, type ClerkUserInfo } from '@/lib/auth/clerk-supabase-helper';
+import { ensureUserAndGetId, getCurrentUserIdFromBrowser } from '@/lib/auth/clerk-supabase-helper';
 
 type Tables = Database['public']['Tables'];
 
@@ -14,7 +14,7 @@ type Tables = Database['public']['Tables'];
 
 // ensureUserExists 함수는 이제 clerk-supabase-helper.ts의 ensureUserAndGetId로 대체됨
 // 아래 함수는 더 이상 사용되지 않지만 마이그레이션 중 임시로 유지
-async function ensureUserExists(userInfo: any): Promise<string> {
+async function _ensureUserExists(userInfo: unknown): Promise<string> {
   const supabase = createClient();
   const { clerkUserId, email, userName } = userInfo;
   
@@ -173,14 +173,14 @@ async function ensureUserExists(userInfo: any): Promise<string> {
 // 클라이언트에서 사용자 정보를 가져오는 함수
 // useClerkUser hook과 함께 사용하거나 직접 Clerk 정보 전달
 /** @deprecated Use ensureUserAndGetId from clerk-supabase-helper.ts instead */
-export async function getCurrentUserIdWithClerkInfo(clerkUser: any): Promise<string | null> {
+export async function getCurrentUserIdWithClerkInfo(clerkUser: unknown): Promise<string | null> {
   console.warn('[getCurrentUserIdWithClerkInfo] This function is deprecated. Use ensureUserAndGetId from clerk-supabase-helper.ts');
   return ensureUserAndGetId(clerkUser);
 }
 
 // 기존 함수는 deprecated로 표시하고 호환성을 위해 유지
 /** @deprecated Use ensureUserAndGetId from clerk-supabase-helper.ts instead */
-async function getCurrentUserId(): Promise<string | null> {
+async function _getCurrentUserId(): Promise<string | null> {
   console.warn('[getCurrentUserId] This function is deprecated. Use ensureUserAndGetId from clerk-supabase-helper.ts');
   return getCurrentUserIdFromBrowser();
 }

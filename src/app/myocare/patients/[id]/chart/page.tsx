@@ -20,11 +20,6 @@ import {
 } from '@/hooks/myocare';
 // 새로운 유틸리티 함수 import
 import { generateEMRText, copyEMRToClipboard } from '@/lib/myocare/emr-generator';
-import { assessRisk, getRiskLevelText, getRiskLevelColor } from '@/lib/myocare/risk-assessment';
-import { 
-  updateMyopiaRecord, 
-  deleteMyopiaRecord 
-} from '@/lib/supabase-storage';
 import { TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
 import type { Tables } from '@/types/supabase';
 import { useAuth } from '@clerk/nextjs';
@@ -40,7 +35,7 @@ import { PrintFooter } from '@/components/print';
 import { MYOCARE_CHART_CONSTANTS } from '@/constants';
 // 인쇄 스타일을 동적으로 로드하여 성능 최적화
 import { usePrintStyles } from '@/hooks/use-print-styles';
-import { TREATMENT_COLORS_SOLID, PRINT_CONSTANTS } from '@/constants';
+import { PRINT_CONSTANTS } from '@/constants';
 import { TreatmentArea } from '@/types/chart-props';
 import { ProgressionStatusCard } from '@/components/myocare/chart/progression-status-card';
 import { ExamHistoryTable } from '@/components/myocare/chart/exam-history-table';
@@ -68,9 +63,6 @@ const MyoCareChart = dynamic(() =>
 
 // CustomDot 컴포넌트는 MyoCareChart 컴포넌트로 이동됨
 
-type PatientWithTreatment = Tables<'patients'> & {
-  treatment_method?: TreatmentMethod;
-};
 
 type MyopiaRecordWithData = Tables<'myopia_records'> & {
   myopia_eye_data: Tables<'myopia_eye_data'>[];
@@ -220,19 +212,7 @@ export default function PatientChartPage() {
     }
   };
 
-  // EMR 텍스트 생성 - 새로운 유틸리티 함수 사용
-  const getEMRTextForDisplay = () => {
-    if (!patient || visits.length === 0 || !emrSettings) {
-      return '검사 데이터가 없습니다.';
-    }
-    
-    return generateEMRText({
-      patient,
-      visits,
-      emrSettings,
-      thresholdSettings
-    });
-  };
+  // (unused) EMR 텍스트 미리보기 함수는 제거되었습니다.
 
   // PDF 생성 함수 - 동적 import로 번들 크기 최적화
   const handlePDF = async () => {

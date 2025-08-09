@@ -97,7 +97,7 @@ export function assessRisk(
     if (timeDiffYears > 0.5) { // 6개월 이상 간격
       // SE 진행 속도 계산
       const odSEOld = oldestVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
-      const osSEOld = oldestVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
+      const _osSEOld = oldestVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
       
       if (odSEOld && latestOdData) {
         const odSEProgression = ((odSE ?? 0) - 
