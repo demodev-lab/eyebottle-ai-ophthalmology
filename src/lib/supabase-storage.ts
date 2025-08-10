@@ -635,7 +635,7 @@ export async function updatePatient(
  * @param patientId - 삭제할 환자 ID
  * @param userId - 사용자 ID (향후 권한 체크용, 현재 미사용)
  */
-export async function deletePatient(patientId: string, userId?: string) {
+export async function deletePatient(patientId: string, _userId?: string) {
   console.log('[Supabase Storage] Starting CASCADE delete for patient:', patientId);
   const supabase = createClient();
   
