@@ -10,8 +10,7 @@ import { toast } from 'sonner';
 import { 
   getUserProfile, 
   saveUserProfile,
-  uploadHospitalLogo,
-  deleteHospitalLogo
+  uploadHospitalLogo
 } from '@/lib/supabase-storage';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
@@ -20,9 +19,7 @@ import {
   UserIcon, 
   PhoneIcon, 
   MapPinIcon,
-  DocumentTextIcon,
   PhotoIcon,
-  ArrowLeftIcon,
   Cog6ToothIcon,
   XMarkIcon,
   CheckIcon
@@ -37,7 +34,7 @@ type UserProfile = Tables<'user_profiles'>;
 
 export default function HospitalSettingsPage() {
   const router = useRouter();
-  const { supabase, isLoading: authLoading } = useSupabaseAuth();
+  const { isLoading: authLoading } = useSupabaseAuth();
   const { isSignedIn } = useAuth();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);

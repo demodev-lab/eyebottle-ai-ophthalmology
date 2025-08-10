@@ -366,7 +366,7 @@ export async function uploadHospitalLogo(file: File): Promise<string | null> {
     }
     
     // 파일 업로드
-    const { data, error } = await supabase.storage
+    const { error } = await supabase.storage
       .from('hospital-logos')
       .upload(filePath, fileToUpload, {
         cacheControl: '3600',

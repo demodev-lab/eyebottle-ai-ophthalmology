@@ -18,7 +18,6 @@ import {
   ClipboardDocumentListIcon,
   XMarkIcon,
   BuildingOfficeIcon,
-  CheckIcon,
   MegaphoneIcon
 } from "@heroicons/react/24/outline";
 import { ArrowRightIcon } from "@heroicons/react/24/solid";
