@@ -19,7 +19,8 @@ import {
   ClipboardDocumentListIcon,
   HeartIcon,
   CogIcon,
-  FolderIcon
+  FolderIcon,
+  BuildingOfficeIcon
 } from '@heroicons/react/24/outline';
 import { cn } from '@/lib/utils';
 
@@ -54,6 +55,13 @@ const menuItems: MenuItem[] = [
     icon: ChartBarIcon,
     description: '환자별 진행도 시각화',
     status: 'beta'
+  },
+  {
+    name: '병원 정보 설정',
+    href: '/settings/hospital',
+    icon: BuildingOfficeIcon,
+    description: '검진 결과서에 표시될 병원 정보',
+    status: 'active'
   },
   {
     name: 'About Me',

@@ -199,23 +199,74 @@ export async function saveUserProfile(profile: {
   const supabase = createClient();
   const userId = await getCurrentUserIdFromBrowser();
   
+  console.log('[Supabase Storage] User ID:', userId);
+  console.log('[Supabase Storage] User ID type:', typeof userId);
+  
   if (!userId) {
     console.error('No user ID found');
     // console.groupEnd();
     throw new Error('User not authenticated');
   }
 
-  const { data, error } = await supabase
+  // UUID 형식 검증
+  const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  if (!uuidRegex.test(userId)) {
+    console.error('[Supabase Storage] Invalid UUID format:', userId);
+    throw new Error('Invalid user ID format');
+  }
+
+  // 먼저 기존 프로필이 있는지 확인
+  const { data: existingProfile, error: selectError } = await supabase
     .from('user_profiles')
-    .upsert({
-      user_id: userId,
-      ...profile,
-    })
-    .select()
-    .single();
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (selectError && selectError.code !== 'PGRST116') {
+    console.error('Error checking existing profile:', JSON.stringify(selectError, null, 2));
+    throw selectError;
+  }
+
+  let data;
+  let error;
+
+  if (existingProfile) {
+    // 프로필이 이미 존재하면 UPDATE
+    console.log('[Supabase Storage] Updating existing profile');
+    const updateResult = await supabase
+      .from('user_profiles')
+      .update({
+        ...profile,
+        updated_at: new Date().toISOString()
+      })
+      .eq('user_id', userId)
+      .select()
+      .single();
+    
+    data = updateResult.data;
+    error = updateResult.error;
+  } else {
+    // 프로필이 없으면 INSERT
+    console.log('[Supabase Storage] Creating new profile');
+    const insertResult = await supabase
+      .from('user_profiles')
+      .insert({
+        user_id: userId,
+        ...profile
+      })
+      .select()
+      .single();
+    
+    data = insertResult.data;
+    error = insertResult.error;
+  }
 
   if (error) {
-    console.error('Error saving profile:', error);
+    console.error('Error saving profile - Full error:', JSON.stringify(error, null, 2));
+    console.error('Error code:', error.code);
+    console.error('Error message:', error.message);
+    console.error('Error details:', error.details);
+    console.error('Error hint:', error.hint);
     // console.groupEnd();
     throw error;
   }
@@ -251,6 +302,189 @@ export async function getUserProfile() {
   console.log('Profile retrieved:', data);
   // console.groupEnd();
   return data;
+}
+
+// ============= Hospital Logo Storage Functions =============
+
+export async function uploadHospitalLogo(file: File): Promise<string | null> {
+  console.log('[Supabase Storage] Uploading hospital logo');
+  console.log('File details:', {
+    name: file.name,
+    type: file.type,
+    size: file.size
+  });
+  
+  const supabase = createClient();
+  const userId = await getCurrentUserIdFromBrowser();
+  
+  console.log('[Supabase Storage] User ID for upload:', userId);
+  
+  if (!userId) {
+    console.error('No user ID found');
+    return null;
+  }
+
+  // 파일 타입 검증
+  if (!file.type.startsWith('image/')) {
+    console.error('Invalid file type:', file.type);
+    throw new Error('Only image files are allowed');
+  }
+
+  // 파일 크기 검증 (5MB 제한)
+  if (file.size > 5242880) {
+    console.error('File too large:', file.size);
+    throw new Error('File size must be less than 5MB');
+  }
+
+  try {
+    // 파일명 생성: userId-timestamp.확장자
+    const fileExt = file.name.split('.').pop()?.toLowerCase() || 'png';
+    const fileName = `${userId}-${Date.now()}.${fileExt}`;
+    const filePath = fileName; // hospital-logos 버킷의 루트에 저장
+    
+    console.log('Uploading file with path:', filePath);
+    console.log('Original file size:', file.size);
+    
+    // 이미지 리사이징 (최대 500x500px)
+    let fileToUpload = file;
+    if (file.type.startsWith('image/') && file.type !== 'image/svg+xml') {
+      try {
+        console.log('Resizing image...');
+        fileToUpload = await resizeImage(file, 500, 500);
+        console.log('Image resized. New size:', fileToUpload.size);
+      } catch (resizeError) {
+        console.error('Error resizing image:', resizeError);
+        console.log('Using original file instead');
+        fileToUpload = file;
+      }
+    }
+    
+    // 기존 로고가 있다면 먼저 삭제
+    const existingProfile = await getUserProfile();
+    if (existingProfile?.logo_url) {
+      await deleteHospitalLogo(existingProfile.logo_url);
+    }
+    
+    // 파일 업로드
+    const { data, error } = await supabase.storage
+      .from('hospital-logos')
+      .upload(filePath, fileToUpload, {
+        cacheControl: '3600',
+        upsert: true // 같은 이름의 파일이 있으면 덮어쓰기
+      });
+
+    if (error) {
+      console.error('Error uploading logo - Full error:', JSON.stringify(error, null, 2));
+      console.error('Error code:', error.code);
+      console.error('Error message:', error.message);
+      console.error('Error details:', error.details);
+      console.error('Error hint:', error.hint);
+      console.error('Error status:', error.status);
+      console.error('Error statusCode:', error.statusCode);
+      throw error;
+    }
+
+    // Public URL 가져오기
+    const { data: urlData } = supabase.storage
+      .from('hospital-logos')
+      .getPublicUrl(filePath);
+    
+    console.log('Logo uploaded successfully:', urlData.publicUrl);
+    return urlData.publicUrl;
+  } catch (error) {
+    console.error('Error in uploadHospitalLogo:', error);
+    return null;
+  }
+}
+
+export async function deleteHospitalLogo(logoUrl: string): Promise<boolean> {
+  console.log('[Supabase Storage] Deleting hospital logo');
+  const supabase = createClient();
+  
+  try {
+    // URL에서 파일명 추출
+    const urlParts = logoUrl.split('/');
+    const fileName = urlParts[urlParts.length - 1];
+    
+    if (!fileName || fileName === '') {
+      console.log('No file name found in URL');
+      return false;
+    }
+    
+    console.log('Deleting file:', fileName);
+    
+    // 파일 삭제
+    const { error } = await supabase.storage
+      .from('hospital-logos')
+      .remove([fileName]);
+
+    if (error) {
+      console.error('Error deleting logo:', error);
+      // 파일이 이미 없는 경우는 성공으로 처리
+      if (error.message?.includes('not found')) {
+        return true;
+      }
+      return false;
+    }
+
+    console.log('Logo deleted successfully');
+    return true;
+  } catch (error) {
+    console.error('Error in deleteHospitalLogo:', error);
+    return false;
+  }
+}
+
+// 이미지 리사이징 헬퍼 함수
+async function resizeImage(file: File, maxWidth: number, maxHeight: number): Promise<File> {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        // 비율 유지하면서 리사이징
+        if (width > height) {
+          if (width > maxWidth) {
+            height = Math.round((height * maxWidth) / width);
+            width = maxWidth;
+          }
+        } else {
+          if (height > maxHeight) {
+            width = Math.round((width * maxHeight) / height);
+            height = maxHeight;
+          }
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          
+          canvas.toBlob((blob) => {
+            if (blob) {
+              const resizedFile = new File([blob], file.name, {
+                type: file.type,
+                lastModified: Date.now(),
+              });
+              resolve(resizedFile);
+            } else {
+              resolve(file); // 리사이징 실패 시 원본 반환
+            }
+          }, file.type, 0.95); // 95% 품질
+        } else {
+          resolve(file);
+        }
+      };
+      img.src = e.target?.result as string;
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 // ============= Patient Functions =============

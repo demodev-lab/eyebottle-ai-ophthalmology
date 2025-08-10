@@ -16,8 +16,12 @@ import {
   UserCircleIcon,
   HeartIcon,
   ClipboardDocumentListIcon,
-  XMarkIcon
+  XMarkIcon,
+  BuildingOfficeIcon,
+  CheckIcon,
+  MegaphoneIcon
 } from "@heroicons/react/24/outline";
+import { ArrowRightIcon } from "@heroicons/react/24/solid";
 import { PlayIcon } from "@heroicons/react/24/solid";
 // 스크롤바 스타일을 동적으로 로드하여 성능 최적화
 import { useScrollbarStyles } from '@/hooks/use-scrollbar-styles';
@@ -485,38 +489,41 @@ export default function Home() {
 
       {/* 메인 히어로 섹션 */}
       <main className="container mx-auto px-6 lg:px-8 py-20 lg:py-28">
-        <div className="flex flex-col lg:flex-row items-start justify-between gap-8 lg:gap-12 mb-32">
+        {/* 상단 공지사항 카드(이전) 제거됨: 히어로 사이에 세로 리스트로 재배치 */}
+        
+        {/* 메인 히어로 콘텐츠 */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 items-start lg:items-stretch gap-8 lg:gap-10 xl:gap-12 mb-28 lg:mb-32">
           {/* 좌측: 메인 콘텐츠 */}
           <div className="flex-1 text-center lg:text-left mx-auto lg:mx-0">
-            {/* 메인 로고 */}
-            <div className="flex justify-center lg:justify-start mb-10">
+            {/* 로고 + 타이틀 수평 정렬 */}
+            <div className="flex items-center justify-center lg:justify-start gap-4 lg:gap-6 mb-6 lg:mb-8">
               <div className="relative">
                 <div className="absolute inset-0 bg-gradient-to-r from-blue-500/20 to-indigo-500/20 rounded-3xl blur-xl"></div>
                 <OptimizedImage
                   src="/assets/logos/eyebottle-logo.png"
                   alt="아이보틀 로고"
-                  width={120}
-                  height={120}
+                  width={96}
+                  height={96}
                   className="relative rounded-3xl shadow-lg ring-1 ring-slate-200/50"
                   priority={true}
                   lazy={false}
                 />
               </div>
+              <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold text-slate-900 leading-[1.1] tracking-tight">
+                반복 진료 작업,<br />
+                <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">AI로 3배 빠르게!</span>
+              </h1>
             </div>
-            
-            <h1 className="text-4xl lg:text-5xl xl:text-6xl font-bold text-slate-900 mb-8 leading-[1.1] tracking-tight">
-              반복 진료 작업,<br />
-              <span className="bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">AI로 3배 빠르게!</span>
-            </h1>
-            
-            <p className="text-lg lg:text-xl text-slate-600 mb-12 leading-relaxed font-light">
+
+            <p className="text-lg lg:text-xl text-slate-600 mb-8 lg:mb-10 leading-relaxed font-light">
               문서작업·데이터 시각화를 한 곳에서
             </p>
 
-            <div className="flex justify-center lg:justify-start">
+            {/* CTA: 데모 보기 + 병원 정보 설정(간략 버튼) */}
+            <div className="flex flex-col sm:flex-row gap-3 justify-center lg:justify-start pb-4 lg:pb-6">
               <button 
                 onClick={() => setIsVideoModalOpen(true)}
-                className="group bg-gradient-to-r from-red-500 to-red-600 text-white px-12 py-5 rounded-2xl text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 hover:from-red-600 hover:to-red-700 ring-1 ring-red-600/20"
+                className="group w-full sm:w-auto sm:min-w-[220px] bg-gradient-to-r from-red-500 to-red-600 text-white px-10 sm:px-12 py-5 rounded-2xl text-lg font-semibold shadow-lg hover:shadow-xl transition-all duration-300 transform hover:scale-105 hover:from-red-600 hover:to-red-700 ring-1 ring-red-600/20"
               >
                 <span className="flex items-center space-x-3">
                   <div className="relative">
@@ -526,34 +533,88 @@ export default function Home() {
                   <span>데모 영상 보기</span>
                 </span>
               </button>
+
+              <Link
+                href="/settings/hospital"
+                className="inline-flex w-full sm:w-auto sm:min-w-[220px] items-center justify-center px-10 sm:px-12 py-5 rounded-2xl text-lg font-semibold bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:from-blue-700 hover:to-indigo-700 shadow-lg hover:shadow-xl transition-all transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600 ring-1 ring-blue-600/20"
+                aria-label="병원 정보 설정 이동"
+              >
+                <BuildingOfficeIcon className="w-5 h-5 mr-2 text-white" />
+                병원 정보 설정
+              </Link>
             </div>
           </div>
 
-          {/* 우측: 공지사항 */}
-          <div className="w-full lg:w-[400px] flex-shrink-0">
-            <div className="bg-white/90 backdrop-blur-sm rounded-3xl p-8 lg:p-10 shadow-xl border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
-              <div className="flex items-center justify-between mb-8">
-                <h3 className="text-xl lg:text-2xl font-bold text-slate-800">공지사항</h3>
-                <button className="text-blue-600 text-sm font-medium hover:text-blue-700 hover:underline transition-colors">더보기</button>
+          {/* 우측: 안내 카드 스택(공지 + 병원 설정) */}
+          <div className="w-full lg:max-w-[560px] xl:max-w-[600px] lg:ml-auto lg:self-stretch">
+            {/* 공지사항 카드 */}
+            <div className="h-full bg-white/90 backdrop-blur-sm rounded-3xl p-5 lg:p-6 shadow-xl border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
+              <div className="flex items-center justify-between mb-3.5 lg:mb-5">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-rose-100 to-pink-200 flex items-center justify-center">
+                    <MegaphoneIcon className="w-4 h-4 text-rose-600"/>
+                  </div>
+                  <h3 className="text-lg lg:text-xl font-bold text-slate-800 tracking-tight">공지사항</h3>
+                </div>
               </div>
-              <div className="space-y-6">
-                <div className="border-b border-slate-100 pb-5">
-                  <p className="text-base font-semibold text-slate-800 mb-2 leading-relaxed">🎨 안과만화 & 📖 환자 안내자료 출시!</p>
-                  <p className="text-sm text-slate-600 mb-1">4컷/8컷 만화와 수술 안내 PDF 제공</p>
-                  <p className="text-sm text-slate-500 font-medium">2025.07.04</p>
-                </div>
-                <div className="border-b border-slate-100 pb-5">
-                  <p className="text-base font-semibold text-slate-800 mb-2 leading-relaxed">🎉 근시케어차트 기능 완성</p>
-                  <p className="text-sm text-slate-600 mb-1">근시 진행 추적 및 위험도 관리 시스템</p>
-                  <p className="text-sm text-slate-500 font-medium">2025.06.28</p>
-                </div>
-                <div className="pb-2">
-                  <p className="text-base font-semibold text-slate-800 mb-2 leading-relaxed">✨ 검진결과 작성 시스템</p>
-                  <p className="text-sm text-slate-600 mb-1">당뇨/고혈압/눈종합검진 실시간 작성</p>
-                  <p className="text-sm text-slate-500 font-medium">2025.06.16</p>
-                </div>
+              <p className="text-xs lg:text-sm text-slate-600 mb-3.5 lg:mb-4 leading-relaxed">
+                이 순서대로 아이보틀 기능을 활용해 보세요. 처음 오신 분도 금방 익숙해질 수 있게 준비했어요.
+              </p>
+              <div className="space-y-3">
+                {/* 1) 전체 기능 설명 데모 보기 */}
+                <article
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => setIsVideoModalOpen(true)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      setIsVideoModalOpen(true);
+                    }
+                  }}
+                  className="group relative border-l-4 border-red-500 pl-4 pr-2 py-3 cursor-pointer rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-red-500"
+                  aria-label="전체 기능 설명 데모 열기"
+                >
+                  <p className="text-base font-semibold text-slate-800 mb-1.5 flex items-center gap-2 tracking-tight group-hover:translate-x-0.5 transition-transform">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-red-100 text-red-600 text-xs font-bold">1</span>
+                    전체 기능 데모 보기
+                  </p>
+                  <p className="text-[13px] lg:text-sm text-slate-700 leading-relaxed">아이보틀의 전체 흐름과 핵심 사용법을 3분 만에 살펴보세요.</p>
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-red-50 text-red-600 text-[11px] font-semibold shadow-sm opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-all">
+                    클릭
+                    <ArrowRightIcon className="w-3.5 h-3.5" />
+                  </span>
+                </article>
+
+                {/* 2) 병원 정보 설정하라 */}
+                <Link href="/settings/hospital" className="block group relative border-l-4 border-blue-600 pl-4 pr-2 py-3 rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-600">
+                  <p className="text-base font-semibold text-slate-800 mb-1.5 flex items-center gap-2 tracking-tight group-hover:translate-x-0.5 transition-transform">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">2</span>
+                    병원 정보 설정하기
+                  </p>
+                  <p className="text-[13px] lg:text-sm text-slate-700 leading-relaxed">병원명·주소·전화·로고를 등록하면 모든 인쇄물에 자동 반영됩니다.</p>
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-blue-50 text-blue-700 text-[11px] font-semibold shadow-sm opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-all">
+                    클릭
+                    <ArrowRightIcon className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
+
+                {/* 3) 원하는 기능의 세부 사용법 데모 */}
+                <Link href="#features" className="block group relative border-l-4 border-violet-600 pl-4 pr-2 py-3 rounded-lg hover:bg-slate-50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-violet-600">
+                  <p className="text-base font-semibold text-slate-800 mb-1.5 flex items-center gap-2 tracking-tight group-hover:translate-x-0.5 transition-transform">
+                    <span className="inline-flex items-center justify-center w-6 h-6 rounded-full bg-violet-100 text-violet-700 text-xs font-bold">3</span>
+                    기능별 사용법 데모 보기
+                  </p>
+                  <p className="text-[13px] lg:text-sm text-slate-700 leading-relaxed">안과 만화, 근시케어 차트, 검진결과 작성 등 원하는 기능을 선택해 확인하세요.</p>
+                  <span className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 px-2 py-1 rounded-full bg-violet-50 text-violet-700 text-[11px] font-semibold shadow-sm opacity-0 translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 group-focus-within:opacity-100 group-focus-within:translate-x-0 transition-all">
+                    클릭
+                    <ArrowRightIcon className="w-3.5 h-3.5" />
+                  </span>
+                </Link>
               </div>
             </div>
+
+            {/* 병원 정보 설정 카드: 요청에 따라 제거됨 (CTA의 간략 버튼으로 대체) */}
           </div>
 
         </div>
@@ -747,6 +808,6 @@ export default function Home() {
         </div>
       </footer>
 
-      </div>
+    </div>
   );
 }

@@ -1,7 +1,12 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import styles from '@/styles/print-exam-results.module.css'
+import { getUserProfile } from '@/lib/supabase-storage'
+import type { Tables } from '@/types/supabase'
+import { getPrintOptions, type PrintOptions } from '@/app/settings/hospital/components/print-options'
+
+type UserProfile = Tables<'user_profiles'>
 
 export type ExamType = 'diabetes' | 'hypertension' | 'comprehensive'
 
@@ -13,11 +18,29 @@ interface PrintLayoutProps {
 }
 
 export function PrintLayout({ type, title, examDate, children }: PrintLayoutProps) {
+  const [hospitalInfo, setHospitalInfo] = useState<Partial<UserProfile> | null>(null)
+  const [printOptions, setPrintOptions] = useState<PrintOptions>(getPrintOptions())
+  
   const headerStyles = {
     diabetic: styles.diabeticHeader,
     hypertension: styles.hypertensionHeader,
     comprehensive: styles.comprehensiveHeader
   }
+
+  useEffect(() => {
+    const loadHospitalInfo = async () => {
+      try {
+        const profile = await getUserProfile()
+        if (profile) {
+          setHospitalInfo(profile)
+        }
+      } catch (error) {
+        console.error('Failed to load hospital info:', error)
+      }
+    }
+    loadHospitalInfo()
+    setPrintOptions(getPrintOptions())
+  }, [])
 
   return (
     <div className={styles.container}>
@@ -25,7 +48,24 @@ export function PrintLayout({ type, title, examDate, children }: PrintLayoutProp
         {/* Header with gradient background */}
         <header className={`${styles.header} ${headerStyles[type]} print:pb-6`}>
           <div className={styles.headerContent}>
-            <div>
+            {/* 병원 정보 영역 - 간소화 */}
+            {printOptions.showHospitalName && hospitalInfo?.hospital_name && (
+              <div className="flex items-center justify-center mb-4 print:mb-3">
+                <div className="flex items-center space-x-3">
+                  {printOptions.showHospitalLogo && hospitalInfo.logo_url && (
+                    <img 
+                      src={hospitalInfo.logo_url} 
+                      alt="병원 로고" 
+                      className="h-10 w-10 object-contain print:h-8 print:w-8"
+                    />
+                  )}
+                  <h2 className="text-lg font-bold text-slate-800 print:text-base">
+                    {hospitalInfo.hospital_name}
+                  </h2>
+                </div>
+              </div>
+            )}
+            <div className="text-center">
               <h1 className={styles.headerTitle}>{title}</h1>
               <p className={styles.headerDate}>검사일: {examDate}</p>
             </div>
@@ -106,10 +146,29 @@ export function PrintSummary({ type, title, items }: PrintSummaryProps) {
 interface PatientInfoProps {
   name: string
   birthDate: string
-  doctorName: string
+  doctorName?: string  // 선택적으로 변경
 }
 
 export function PatientInfo({ name, birthDate, doctorName }: PatientInfoProps) {
+  const [hospitalInfo, setHospitalInfo] = useState<Partial<UserProfile> | null>(null)
+  
+  useEffect(() => {
+    const loadHospitalInfo = async () => {
+      try {
+        const profile = await getUserProfile()
+        if (profile) {
+          setHospitalInfo(profile)
+        }
+      } catch (error) {
+        console.error('Failed to load hospital info:', error)
+      }
+    }
+    loadHospitalInfo()
+  }, [])
+
+  // 병원 정보의 의사명을 우선 사용, 없으면 props의 doctorName 사용
+  const displayDoctorName = hospitalInfo?.doctor_name || doctorName || '담당의'
+
   return (
     <section className={styles.patientSection}>
       <div className={styles.patientGrid}>
@@ -123,7 +182,7 @@ export function PatientInfo({ name, birthDate, doctorName }: PatientInfoProps) {
         </div>
         <div className={styles.patientItem}>
           <span className={styles.patientLabel}>담당의:</span>
-          <span className={styles.patientValue}>{doctorName}</span>
+          <span className={styles.patientValue}>{displayDoctorName}</span>
         </div>
       </div>
     </section>
@@ -210,14 +269,40 @@ export function RecommendationBox({ title, items }: RecommendationBoxProps) {
 }
 
 interface DoctorSignatureProps {
-  doctorName: string
+  doctorName?: string  // 선택적으로 변경
 }
 
 export function DoctorSignature({ doctorName }: DoctorSignatureProps) {
+  const [hospitalInfo, setHospitalInfo] = useState<Partial<UserProfile> | null>(null)
+  
+  useEffect(() => {
+    const loadHospitalInfo = async () => {
+      try {
+        const profile = await getUserProfile()
+        if (profile) {
+          setHospitalInfo(profile)
+        }
+      } catch (error) {
+        console.error('Failed to load hospital info:', error)
+      }
+    }
+    loadHospitalInfo()
+  }, [])
+
+  // 병원 정보의 의사명을 우선 사용, 없으면 props의 doctorName 사용
+  const displayDoctorName = hospitalInfo?.doctor_name || doctorName
+
+  if (!displayDoctorName) {
+    return null
+  }
+
   return (
     <section className={styles.signatureSection}>
       <div className={styles.signatureBox}>
-        <p className={styles.doctorName}>{doctorName} (인)</p>
+        <p className={styles.doctorName}>{displayDoctorName} (인)</p>
+        {hospitalInfo?.license_number && (
+          <p className="text-xs text-slate-600 mt-1">면허번호: {hospitalInfo.license_number}</p>
+        )}
       </div>
     </section>
   )
