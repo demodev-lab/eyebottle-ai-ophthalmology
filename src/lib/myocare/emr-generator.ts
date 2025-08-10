@@ -1,4 +1,5 @@
 import { calculateAge } from '@/lib/utils';
+import { calculateSE } from '@/lib/calculations';
 import { calculateRecentProgression } from '@/lib/myocare/progression-calculator';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
 import type { EMRGeneratorParams } from '@/types/myopia';
@@ -105,8 +106,8 @@ export function generateEMRText({
   // 우안 데이터
   if (latestOdData) {
     // SE 계산 - 템플릿에서 사용하는 변수명에 맞춤
-    if (typeof latestOdData.sphere === 'number' && typeof latestOdData.cylinder === 'number') {
-      const odSE = latestOdData.sphere + (latestOdData.cylinder / 2);
+    const odSE = calculateSE(latestOdData.sphere, latestOdData.cylinder);
+    if (odSE !== undefined) {
       variableMap['[SE_OD]'] = odSE.toFixed(2);
       variableMap['[우안 SE]'] = odSE.toFixed(2); // 호환성을 위해 둘 다 설정
     }
@@ -122,8 +123,8 @@ export function generateEMRText({
   // 좌안 데이터
   if (latestOsData) {
     // SE 계산 - 템플릿에서 사용하는 변수명에 맞춤
-    if (typeof latestOsData.sphere === 'number' && typeof latestOsData.cylinder === 'number') {
-      const osSE = latestOsData.sphere + (latestOsData.cylinder / 2);
+    const osSE = calculateSE(latestOsData.sphere, latestOsData.cylinder);
+    if (osSE !== undefined) {
       variableMap['[SE_OS]'] = osSE.toFixed(2);
       variableMap['[좌안 SE]'] = osSE.toFixed(2); // 호환성을 위해 둘 다 설정
     }

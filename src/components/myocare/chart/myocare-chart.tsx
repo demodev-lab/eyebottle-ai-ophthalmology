@@ -89,6 +89,7 @@ export function MyoCareChart({
             fontSize={12}
             tickFormatter={formatValue}
             domain={yAxisDomain}
+            reversed={yAxisType === 'se'}  // SE 그래프일 때만 Y축 반전
             label={{ 
               value: yAxisLabel, 
               angle: -90, 

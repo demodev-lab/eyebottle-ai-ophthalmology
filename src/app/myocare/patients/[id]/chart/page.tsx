@@ -419,7 +419,9 @@ export default function PatientChartPage() {
 
   const prepareChartData = useCallback((type: 'se' | 'axial') => {
     if (!patient) return [];
-    return visits.map((visit, index) => {
+    // visits를 오래된 순서로 정렬 (차트에서 왼쪽부터 오른쪽으로)
+    const sortedVisits = [...visits].reverse();
+    return sortedVisits.map((visit, index) => {
       const age = calculateAge(patient!.birth_date, visit.exam_date);
       const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
       const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
@@ -430,9 +432,9 @@ export default function PatientChartPage() {
       let odRisk = RiskLevel.NORMAL;
       let osRisk = RiskLevel.NORMAL;
       
-      // 이전 검사가 있으면 진행 속도 계산
+      // 이전 검사가 있으면 진행 속도 계산 (sortedVisits 기준)
       if (index > 0) {
-        const progression = calculateProgressionBetweenVisits(visits[index - 1], visit);
+        const progression = calculateProgressionBetweenVisits(sortedVisits[index - 1], visit);
         
         if (type === 'se') {
           odRisk = getProgressionRiskLevel(progression.se_od, undefined);

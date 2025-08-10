@@ -5,6 +5,7 @@
 
 import { RiskLevel } from '@/types/database';
 import { RISK_COLORS, RISK_TEXT } from '@/constants';
+import { calculateSE } from '@/lib/calculations';
 import type { Tables } from '@/types/supabase';
 import type { MyopiaRecordWithData, ProgressionResult } from '@/types/myopia';
 
@@ -137,11 +138,11 @@ export function assessOverallRisk(
   
   // SE 기반 평가
   if (odData?.sphere !== undefined && odData?.sphere !== null) {
-    const odSE = odData.sphere + (odData.cylinder || 0) / 2;
+    const odSE = calculateSE(odData.sphere, odData.cylinder);
     risks.push(assessRiskBySE(odSE, thresholds));
   }
   if (osData?.sphere !== undefined && osData?.sphere !== null) {
-    const osSE = osData.sphere + (osData.cylinder || 0) / 2;
+    const osSE = calculateSE(osData.sphere, osData.cylinder);
     risks.push(assessRiskBySE(osSE, thresholds));
   }
   
