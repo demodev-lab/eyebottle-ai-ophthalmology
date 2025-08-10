@@ -375,33 +375,177 @@ export async function updatePatient(
   return data;
 }
 
-export async function deletePatient(patientId: string) {
-  console.log('[Supabase Storage] Deleting patient');
+/**
+ * 환자 삭제 함수 - CASCADE 방식으로 관련 데이터 모두 삭제
+ * 
+ * ⚠️ 중요: Supabase DB에 CASCADE DELETE가 설정되어 있지 않아 수동으로 구현
+ * 
+ * 삭제 순서 (외래 키 제약 때문에 반드시 이 순서를 지켜야 함):
+ * 1. MyoCare 관련 데이터 (있는 경우)
+ *    - myopia_treatments (myopia_records.id 참조)
+ *    - myopia_eye_data (myopia_records.id 참조)
+ *    - myopia_records (patients.id 참조)
+ * 
+ * 2. 검진 관련 데이터 (있는 경우)
+ *    - diabetic_retinopathy_exam (exam_common.id 참조)
+ *    - hypertension_retinopathy_exam (exam_common.id 참조)
+ *    - comprehensive_eye_exam (exam_common.id 참조)
+ *    - exam_common (patients.id 참조)
+ * 
+ * 3. 치료 기록 (있는 경우)
+ *    - treatment_records (patients.id 참조)
+ * 
+ * 4. 마지막으로 환자 정보
+ *    - patients
+ * 
+ * @param patientId - 삭제할 환자 ID
+ * @param userId - 사용자 ID (향후 권한 체크용, 현재 미사용)
+ */
+export async function deletePatient(patientId: string, userId?: string) {
+  console.log('[Supabase Storage] Starting CASCADE delete for patient:', patientId);
   const supabase = createClient();
   
-  const { error } = await supabase
-    .from('patients')
-    .delete()
-    .eq('id', patientId);
-
-  if (error) {
-    console.error('[deletePatient] Error details:', {
-      code: error.code,
-      message: error.message,
-      details: error.details,
-      hint: error.hint
-    });
+  try {
+    // ===== STEP 1: 환자 정보 확인 =====
+    // guardian_name 필드로 환자 컨텍스트 확인 (MYOCARE_CTX or EXAM_CTX)
+    const { data: patient, error: patientError } = await supabase
+      .from('patients')
+      .select('guardian_name, patient_name')
+      .eq('id', patientId)
+      .single();
     
-    // 외래 키 제약 조건 오류 처리
-    if (error.code === '23503') {
-      throw new Error('이 환자와 관련된 검사 기록이 있어 삭제할 수 없습니다. 먼저 검사 기록을 삭제해주세요.');
+    if (patientError) {
+      console.error('[deletePatient] Patient not found:', patientError);
+      throw new Error('환자 정보를 찾을 수 없습니다.');
     }
     
+    console.log(`[deletePatient] Deleting patient: ${patient.patient_name} (Context: ${patient.guardian_name})`);
+    
+    // ===== STEP 2: MyoCare 데이터 삭제 =====
+    // MyoCare 환자이거나 myopia_records가 있는 경우
+    const { data: myopiaRecords } = await supabase
+      .from('myopia_records')
+      .select('id')
+      .eq('patient_id', patientId);
+    
+    if (myopiaRecords && myopiaRecords.length > 0) {
+      console.log(`[deletePatient] Found ${myopiaRecords.length} MyoCare records to delete`);
+      
+      // 각 검사 기록별로 관련 데이터 삭제 (역순으로)
+      for (const record of myopiaRecords) {
+        // 2-1. 치료 방법 삭제
+        const { error: treatmentError } = await supabase
+          .from('myopia_treatments')
+          .delete()
+          .eq('exam_id', record.id);
+        if (treatmentError) console.warn('[deletePatient] Error deleting treatments:', treatmentError);
+        
+        // 2-2. 눈 데이터 삭제
+        const { error: eyeDataError } = await supabase
+          .from('myopia_eye_data')
+          .delete()
+          .eq('exam_id', record.id);
+        if (eyeDataError) console.warn('[deletePatient] Error deleting eye data:', eyeDataError);
+      }
+      
+      // 2-3. MyoCare 메인 레코드 삭제
+      const { error: myopiaError } = await supabase
+        .from('myopia_records')
+        .delete()
+        .eq('patient_id', patientId);
+      if (myopiaError) console.warn('[deletePatient] Error deleting myopia records:', myopiaError);
+      
+      console.log('[deletePatient] MyoCare data deleted successfully');
+    }
+    
+    // ===== STEP 3: 검진 데이터 삭제 =====
+    // 검진 환자이거나 exam_common이 있는 경우
+    const { data: examCommons } = await supabase
+      .from('exam_common')
+      .select('id, exam_type')
+      .eq('patient_id', patientId);
+    
+    if (examCommons && examCommons.length > 0) {
+      console.log(`[deletePatient] Found ${examCommons.length} exam records to delete`);
+      
+      // 각 검사별 세부 데이터 삭제
+      for (const exam of examCommons) {
+        console.log(`[deletePatient] Deleting exam type: ${exam.exam_type}`);
+        
+        // 3-1. 당뇨망막병증 검사 삭제
+        if (exam.exam_type === 'diabetes') {
+          const { error } = await supabase
+            .from('diabetic_retinopathy_exam')
+            .delete()
+            .eq('exam_common_id', exam.id);
+          if (error) console.warn('[deletePatient] Error deleting diabetic exam:', error);
+        }
+        
+        // 3-2. 고혈압망막병증 검사 삭제
+        if (exam.exam_type === 'hypertension') {
+          const { error } = await supabase
+            .from('hypertension_retinopathy_exam')
+            .delete()
+            .eq('exam_common_id', exam.id);
+          if (error) console.warn('[deletePatient] Error deleting hypertension exam:', error);
+        }
+        
+        // 3-3. 종합검진 삭제
+        if (exam.exam_type === 'comprehensive') {
+          const { error } = await supabase
+            .from('comprehensive_eye_exam')
+            .delete()
+            .eq('exam_common_id', exam.id);
+          if (error) console.warn('[deletePatient] Error deleting comprehensive exam:', error);
+        }
+      }
+      
+      // 3-4. exam_common 메인 레코드 삭제
+      const { error: examError } = await supabase
+        .from('exam_common')
+        .delete()
+        .eq('patient_id', patientId);
+      if (examError) console.warn('[deletePatient] Error deleting exam_common:', examError);
+      
+      console.log('[deletePatient] Exam data deleted successfully');
+    }
+    
+    // ===== STEP 4: 치료 기록 삭제 =====
+    // treatment_records가 있다면 삭제
+    const { error: treatmentError } = await supabase
+      .from('treatment_records')
+      .delete()
+      .eq('patient_id', patientId);
+    if (treatmentError) {
+      console.warn('[deletePatient] Error deleting treatment records:', treatmentError);
+    }
+    
+    // ===== STEP 5: 최종 환자 정보 삭제 =====
+    // 모든 관련 데이터가 삭제되었으므로 이제 환자 정보 삭제 가능
+    const { error: finalError } = await supabase
+      .from('patients')
+      .delete()
+      .eq('id', patientId);
+    
+    if (finalError) {
+      console.error('[deletePatient] Final deletion error:', finalError);
+      
+      // 여전히 외래 키 제약 오류가 발생하면 놓친 데이터가 있음
+      if (finalError.code === '23503') {
+        throw new Error(
+          '환자와 연결된 모든 데이터를 삭제하는 중 오류가 발생했습니다. ' +
+          '일부 데이터가 남아있을 수 있습니다. 관리자에게 문의하세요.'
+        );
+      }
+      throw finalError;
+    }
+    
+    console.log('[deletePatient] ✅ Patient and all related data deleted successfully');
+    
+  } catch (error) {
+    console.error('[deletePatient] CASCADE deletion failed:', error);
     throw error;
   }
-
-  console.log('Patient deleted successfully');
-  // console.groupEnd();
 }
 
 // ============= MyoCare (Myopia) Functions =============
