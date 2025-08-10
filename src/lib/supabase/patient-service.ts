@@ -12,7 +12,6 @@ import {
   getRecentExamsWithContext
 } from './patients-context';
 import { 
-  savePatient as savePatientToSupabase,
   updatePatient as updatePatientInSupabase,
   deletePatient as deletePatientFromSupabase,
 } from '../supabase-storage';
@@ -96,7 +95,7 @@ export async function createPatient(
     guardian_phone?: string;
     context?: 'myopia' | 'exam';  // 컨텍스트 추가
   },
-  userId: string
+  _userId: string
 ): Promise<void> {
   try {
     // context가 지정되지 않으면 기본값 'myopia' 사용

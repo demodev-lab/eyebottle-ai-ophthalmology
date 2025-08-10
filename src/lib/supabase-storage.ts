@@ -352,7 +352,7 @@ export async function savePatient(patient: {
 export async function updatePatient(
   patientId: string,
   updates: Partial<Tables['patients']['Update']>,
-  userId?: string
+  _userId?: string
 ) {
   console.log('[Supabase Storage] Updating patient:', patientId);
   const supabase = createClient();

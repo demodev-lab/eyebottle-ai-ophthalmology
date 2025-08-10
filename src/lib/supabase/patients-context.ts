@@ -190,12 +190,6 @@ export async function findOrCreatePatient(
     
     // 1. 먼저 같은 이름과 생년월일의 환자가 있는지 확인
     // 컨텍스트 기반으로 필터링
-    let searchQuery = supabase
-      .from('patients')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('patient_name', name)
-      .eq('birth_date', birthDate);
     
     // context에 따라 검사 기록 존재 여부로 필터링
     if (context === 'myopia') {
