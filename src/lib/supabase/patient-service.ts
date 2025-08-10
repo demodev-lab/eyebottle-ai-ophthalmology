@@ -75,7 +75,15 @@ export async function createOrFindPatient(
 }
 
 /**
- * 새 환자 등록
+ * 새 환자 등록 (컨텍스트 기반)
+ * 
+ * ⚠️ IMPORTANT: guardian_name 필드는 환자 컨텍스트 구분용으로 사용됨
+ * DB에 context 컬럼을 추가할 수 없어 임시 해결책으로 사용
+ * - 'MYOCARE_CTX' = MyoCare 환자
+ * - 'EXAM_CTX' = exam-results 환자  
+ * - 실제 보호자 정보는 guardian_phone 필드만 사용
+ * 
+ * TODO: 향후 DB 스키마 변경 가능 시 proper context 컬럼으로 마이그레이션 필요
  */
 export async function createPatient(
   patientData: {
@@ -86,11 +94,44 @@ export async function createPatient(
     phone?: string;
     guardian_name?: string;
     guardian_phone?: string;
-  }
+    context?: 'myopia' | 'exam';  // 컨텍스트 추가
+  },
+  userId: string
 ): Promise<void> {
   try {
-    await savePatientToSupabase(patientData);
-    console.log(`${LOG_PREFIX.STORAGE} Patient created successfully`);
+    // context가 지정되지 않으면 기본값 'myopia' 사용
+    const context = patientData.context || 'myopia';
+    
+    // ⚠️ guardian_name을 컨텍스트 마커로 설정
+    // 실제 보호자 이름이 아닌 시스템 구분용 값
+    let contextMarker = patientData.guardian_name;
+    if (!contextMarker || contextMarker.trim() === '') {
+      contextMarker = context === 'myopia' ? 'MYOCARE_CTX' : 'EXAM_CTX';
+    }
+    
+    // findOrCreatePatient를 사용하여 context 기반으로 환자 생성
+    const patient = await findOrCreatePatient(
+      patientData.patient_name,
+      patientData.birth_date,
+      context,
+      {
+        gender: patientData.gender,
+        chart_number: patientData.chart_number,
+        phone: patientData.phone,
+        guardian_name: contextMarker,  // 컨텍스트 마커 설정
+        guardian_phone: patientData.guardian_phone,
+      }
+    );
+    
+    if (!patient) {
+      throw new Error(ERROR_MESSAGES.PATIENT_CREATE_FAILED);
+    }
+    
+    // ✅ 자동 myopia_record 생성 제거
+    // 환자 등록과 검사 데이터 입력을 분리하여 중복 방지
+    // 검사 데이터는 실제 검사 입력 시에만 생성됨
+    
+    console.log(`${LOG_PREFIX.STORAGE} Patient created successfully with context: ${context}`);
   } catch (error) {
     console.error(`${LOG_PREFIX.STORAGE} ${ERROR_MESSAGES.PATIENT_CREATE_FAILED}`, error);
     throw new Error(ERROR_MESSAGES.PATIENT_CREATE_FAILED);
@@ -102,10 +143,11 @@ export async function createPatient(
  */
 export async function updatePatient(
   patientId: string,
-  updates: Partial<Patient>
+  updates: Partial<Patient>,
+  userId?: string
 ): Promise<void> {
   try {
-    await updatePatientInSupabase(patientId, updates);
+    await updatePatientInSupabase(patientId, updates, userId);
     console.log(`${LOG_PREFIX.STORAGE} Patient updated successfully`);
   } catch (error) {
     console.error(`${LOG_PREFIX.STORAGE} ${ERROR_MESSAGES.PATIENT_UPDATE_FAILED}`, error);

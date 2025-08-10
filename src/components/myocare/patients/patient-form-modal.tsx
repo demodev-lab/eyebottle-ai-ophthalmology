@@ -43,7 +43,7 @@ export function PatientFormModal({
     chart_number: '',
     gender: 'M' as 'M' | 'F',
     phone: '',
-    guardian_name: '',
+    // ⚠️ guardian_name은 내부 컨텍스트 마커로 사용됨 - UI에서 제거
     guardian_phone: '',
   };
 
@@ -60,7 +60,7 @@ export function PatientFormModal({
         chart_number: patient.chart_number || '',
         gender: (patient.gender as 'M' | 'F') || 'M',
         phone: patient.phone || '',
-        guardian_name: patient.guardian_name || '',
+        // guardian_name은 시스템 내부용이므로 UI에서 제외
         guardian_phone: patient.guardian_phone || '',
       });
     } else {
@@ -102,7 +102,7 @@ export function PatientFormModal({
           chart_number: formData.chart_number.trim() || null,
           gender: formData.gender,
           phone: formData.phone.trim() || null,
-          guardian_name: formData.guardian_name.trim() || null,
+          // guardian_name은 patient-service.ts에서 자동 설정됨
           guardian_phone: formData.guardian_phone.trim() || null,
         });
       } else {
@@ -124,9 +124,8 @@ export function PatientFormModal({
         if (formData.phone.trim() !== (patient?.phone || '')) {
           updates.phone = formData.phone.trim() || null;
         }
-        if (formData.guardian_name.trim() !== (patient?.guardian_name || '')) {
-          updates.guardian_name = formData.guardian_name.trim() || null;
-        }
+        // guardian_name은 시스템 내부 컨텍스트 마커이므로 수정 불가
+        // guardian_phone만 수정 가능
         if (formData.guardian_phone.trim() !== (patient?.guardian_phone || '')) {
           updates.guardian_phone = formData.guardian_phone.trim() || null;
         }
@@ -301,33 +300,18 @@ export function PatientFormModal({
                 보호자 정보 <span className="text-xs text-slate-500 font-normal">(미성년자의 경우)</span>
               </h3>
               
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <Label htmlFor="guardian_name" className="text-sm font-medium text-slate-700 mb-1.5 block">
-                    보호자 이름
-                  </Label>
-                  <Input
-                    id="guardian_name"
-                    value={formData.guardian_name}
-                    onChange={(e) => setFormData({ ...formData, guardian_name: e.target.value })}
-                    className="border-slate-200 focus:border-blue-500"
-                    placeholder="보호자명"
-                  />
-                </div>
-
-                <div>
-                  <Label htmlFor="guardian_phone" className="text-sm font-medium text-slate-700 mb-1.5 block">
-                    보호자 연락처
-                  </Label>
-                  <Input
-                    id="guardian_phone"
-                    type="tel"
-                    value={formData.guardian_phone}
-                    onChange={(e) => setFormData({ ...formData, guardian_phone: e.target.value })}
-                    className="border-slate-200 focus:border-blue-500"
-                    placeholder="010-0000-0000"
-                  />
-                </div>
+              <div>
+                <Label htmlFor="guardian_phone" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                  보호자 연락처
+                </Label>
+                <Input
+                  id="guardian_phone"
+                  type="tel"
+                  value={formData.guardian_phone}
+                  onChange={(e) => setFormData({ ...formData, guardian_phone: e.target.value })}
+                  className="border-slate-200 focus:border-blue-500"
+                  placeholder="010-0000-0000"
+                />
               </div>
             </div>
 

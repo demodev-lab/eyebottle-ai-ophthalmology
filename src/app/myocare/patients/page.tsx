@@ -39,7 +39,8 @@ import { Search, UserPlus, Users, Edit2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PatientFormModal } from '@/components/myocare/patients/patient-form-modal';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
-import { useAuth } from '@clerk/nextjs';
+import { useAuth, useUser } from '@clerk/nextjs';
+import { ensureUserAndGetId } from '@/lib/auth/clerk-supabase-helper';
 
 import { PatientWithStats } from '@/types/database';
 
@@ -47,6 +48,8 @@ export default function PatientsPage() {
   const router = useRouter();
   const { supabase, isLoading: authLoading } = useSupabaseAuth();
   const { isSignedIn } = useAuth();
+  const { user: clerkUser } = useUser();
+  const [supabaseUserId, setSupabaseUserId] = useState<string | null>(null);
   const [patients, setPatients] = useState<PatientWithStats[]>([]);
   const [filteredPatients, setFilteredPatients] = useState<PatientWithStats[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
@@ -147,6 +150,22 @@ export default function PatientsPage() {
     }
   }, [authLoading, isSignedIn, supabase]);
 
+  // Clerk 사용자가 변경될 때 Supabase user ID 동기화
+  useEffect(() => {
+    const syncSupabaseUser = async () => {
+      if (clerkUser && isSignedIn) {
+        console.log('[PatientsPage] Syncing Supabase user with Clerk user');
+        const userId = await ensureUserAndGetId(clerkUser);
+        setSupabaseUserId(userId);
+        console.log('[PatientsPage] Supabase user ID:', userId);
+      } else {
+        setSupabaseUserId(null);
+      }
+    };
+    
+    syncSupabaseUser();
+  }, [clerkUser, isSignedIn]);
+
   useEffect(() => {
     loadPatients();
   }, [isSignedIn, authLoading, loadPatients]);
@@ -176,6 +195,13 @@ export default function PatientsPage() {
   const handleNewPatient = async (patientData: Omit<Tables<'patients'>, 'id' | 'user_id' | 'created_at' | 'updated_at'>) => {
     console.group('[PatientsPage] Creating new patient');
     
+    if (!supabaseUserId) {
+      console.error('No Supabase user ID available');
+      toast.error('사용자 인증 정보를 확인할 수 없습니다. 다시 로그인해주세요.');
+      console.groupEnd();
+      return;
+    }
+    
     try {
       await createPatient({
         patient_name: patientData.patient_name,
@@ -183,10 +209,11 @@ export default function PatientsPage() {
         gender: patientData.gender as 'M' | 'F',
         chart_number: patientData.chart_number || undefined,
         phone: patientData.phone || undefined,
-        guardian_name: patientData.guardian_name || undefined,
+        // guardian_name은 patient-service.ts에서 자동으로 'MYOCARE_CTX'로 설정됨
         guardian_phone: patientData.guardian_phone || undefined,
-      });
-      console.log('Patient created successfully');
+        context: 'myopia',  // MyoCare 환자는 항상 'myopia' 컨텍스트
+      }, supabaseUserId);
+      console.log('Patient created successfully with myopia context');
       setShowNewPatientModal(false);
       toast.success('새 환자가 등록되었습니다.');
       await loadPatients();
@@ -202,8 +229,15 @@ export default function PatientsPage() {
     console.group('[PatientsPage] Updating patient');
     console.log('Patient ID:', patientId);
     
+    if (!supabaseUserId) {
+      console.error('No Supabase user ID available');
+      toast.error('사용자 인증 정보를 확인할 수 없습니다. 다시 로그인해주세요.');
+      console.groupEnd();
+      return;
+    }
+    
     try {
-      await updatePatient(patientId, updates);
+      await updatePatient(patientId, updates, supabaseUserId);
       console.log('Patient updated successfully');
       setEditingPatient(null);
       toast.success('환자 정보가 수정되었습니다.');

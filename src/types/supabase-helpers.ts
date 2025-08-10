@@ -68,16 +68,21 @@ export function dbPatientToPatient(dbPatient: DBPatient): Patient {
   };
 }
 
-export function patientToDBInsert(patient: Omit<Patient, 'id' | 'created_at' | 'updated_at'>): DBPatientInsert {
+export function patientToDBInsert(patient: Omit<Patient, 'id' | 'created_at' | 'updated_at'> & {
+  gender?: 'M' | 'F';
+  phone?: string | null;
+  guardian_name?: string | null;
+  guardian_phone?: string | null;
+}): DBPatientInsert {
   return {
     user_id: patient.user_id,
-    patient_name: patient.name,
+    patient_name: patient.name || (patient as any).patient_name || '',
     birth_date: patient.birth_date,
     chart_number: patient.chart_number || null,
-    gender: 'M', // TODO: 기존 데이터에는 gender가 없어서 기본값 설정
-    phone: null,
-    guardian_name: null,
-    guardian_phone: null,
+    gender: patient.gender || 'M', // 전달된 gender 사용, 없으면 기본값 'M'
+    phone: patient.phone || null,
+    guardian_name: patient.guardian_name || null, // 전달된 guardian_name 사용 (컨텍스트 마커)
+    guardian_phone: patient.guardian_phone || null,
   };
 }
 

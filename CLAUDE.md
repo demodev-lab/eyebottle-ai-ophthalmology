@@ -2,7 +2,19 @@
 
 ## 항상 한국어로 초보와 대화한다는 것을 기억하고, 쉬운 비유와 함께 답변하세요.
 
-## ⚠️ Important Development Rules
+## 🚨🚨🚨 CRITICAL RULES - ABSOLUTELY NEVER VIOLATE 🚨🚨🚨
+
+### ❌❌❌ FORBIDDEN: Background Server Execution ❌❌❌
+```
+NEVER EVER use run_in_background: true for servers
+NEVER run npm run dev with background option
+NEVER start dev server in background
+This is a HARD RULE - NO EXCEPTIONS
+```
+
+**CORRECT approach:**
+- Always use `run_in_background: false` 
+- Or suggest user to run in their own terminal: "별도 터미널에서 `npm run dev`를 실행해주세요"
 
 ### 개발 서버 실행 규칙
 - **절대 백그라운드로 개발 서버를 실행하지 마세요**

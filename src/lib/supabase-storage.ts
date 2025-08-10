@@ -320,15 +320,13 @@ export async function savePatient(patient: {
   phone?: string;
   guardian_name?: string;
   guardian_phone?: string;
-}) {
-  console.log('[Supabase Storage] Saving patient');
+}, userId: string) {
+  console.log('[Supabase Storage] Saving patient with user ID:', userId);
   const supabase = createClient();
-  const userId = await getCurrentUserIdFromBrowser();
   
   if (!userId) {
-    console.error('No user ID found');
-    // console.groupEnd();
-    throw new Error('User not authenticated');
+    console.error('No user ID provided');
+    throw new Error('User ID is required to save patient');
   }
 
   const { data, error } = await supabase
@@ -353,9 +351,10 @@ export async function savePatient(patient: {
 
 export async function updatePatient(
   patientId: string,
-  updates: Partial<Tables['patients']['Update']>
+  updates: Partial<Tables['patients']['Update']>,
+  userId?: string
 ) {
-  console.log('[Supabase Storage] Updating patient');
+  console.log('[Supabase Storage] Updating patient:', patientId);
   const supabase = createClient();
   
   const { data, error } = await supabase
