@@ -1,8 +1,8 @@
 'use client'
 
 interface FundusData {
-  od: { stage: string; additional: string }
-  os: { stage: string; additional: string }
+  od: { stage: string }
+  os: { stage: string }
 }
 
 interface DiabeticFundusFormProps {
@@ -20,7 +20,7 @@ export function DiabeticFundusForm({ fundus, onFundusChange, onAutoFill }: Diabe
     '증식 당뇨망막병증'
   ]
 
-  const updateFundus = (eye: 'od' | 'os', field: 'stage' | 'additional', value: string) => {
+  const updateFundus = (eye: 'od' | 'os', field: 'stage', value: string) => {
     onFundusChange({
       ...fundus,
       [eye]: {
@@ -58,17 +58,6 @@ export function DiabeticFundusForm({ fundus, onFundusChange, onAutoFill }: Diabe
           </select>
         </div>
 
-        <div>
-          <label className="block text-sm font-medium mb-2">우안 추가 소견</label>
-          <textarea
-            value={fundus.od.additional}
-            onChange={(e) => updateFundus('od', 'additional', e.target.value)}
-            className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            rows={2}
-            placeholder="추가 소견이 있으면 입력하세요"
-          />
-        </div>
-
         {/* 좌안 */}
         <div>
           <label className="block text-sm font-medium mb-2">좌안 (OS) 단계</label>
@@ -82,17 +71,6 @@ export function DiabeticFundusForm({ fundus, onFundusChange, onAutoFill }: Diabe
               <option key={stage} value={stage}>{stage}</option>
             ))}
           </select>
-        </div>
-
-        <div>
-          <label className="block text-sm font-medium mb-2">좌안 추가 소견</label>
-          <textarea
-            value={fundus.os.additional}
-            onChange={(e) => updateFundus('os', 'additional', e.target.value)}
-            className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-            rows={2}
-            placeholder="추가 소견이 있으면 입력하세요"
-          />
         </div>
       </div>
     </div>

@@ -7,9 +7,11 @@
     line-height: 1.4;
     margin: 0;
     padding: 0;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
 
-  /* 페이지 설정 - A4 용지 맞춤 */
+  /* 페이지 설정 - A4 용지 맞춤 (단일 규칙으로 통합) */
   @page {
     size: A4;
     margin: 15mm 10mm;  /* 상하 15mm, 좌우 10mm 여백 */
@@ -279,12 +281,59 @@
     margin-left: 15px !important;
   }
   
-  /* exam-results 인쇄 스타일 */
-  .exam-results-page #diabetic-preview,
-  .exam-results-page #hypertension-preview,
-  .exam-results-page #comprehensive-preview {
-    padding: 20px !important;
+  /* exam-results 인쇄 스타일 - 개선됨 */
+  #diabetic-preview,
+  #hypertension-preview,
+  #comprehensive-preview {
+    padding: 0 !important;
     background: white !important;
+    display: table !important; /* 페이지 나눔 방지 */
+    width: 100% !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  
+  /* 검진 결과 전체 컨테이너 */
+  #diabetic-preview > div,
+  #hypertension-preview > div,
+  #comprehensive-preview > div {
+    display: table !important;
+    width: 100% !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  
+  /* 헤더 인쇄 스타일 - gradient를 solid color로 대체 */
+  #diabetic-preview header,
+  #hypertension-preview header,
+  #comprehensive-preview header {
+    background: #1e40af !important; /* solid blue color */
+    color: white !important;
+    padding: 24px !important;
+    margin-bottom: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  
+  /* 푸터 인쇄 스타일 */
+  #diabetic-preview footer,
+  #hypertension-preview footer,
+  #comprehensive-preview footer {
+    display: flex !important;
+    justify-content: space-between !important;
+    border-top: 1px solid #d3d3d3 !important;
+    padding-top: 16px !important;
+    margin-top: 24px !important;
+    page-break-inside: avoid !important;
+  }
+  
+  /* 로고 배경색 고정 */
+  #diabetic-preview footer .bg-blue-600,
+  #hypertension-preview footer .bg-yellow-600,
+  #comprehensive-preview footer .bg-teal-600 {
+    background-color: #2563eb !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
   
   .exam-results-page .print-hide {
@@ -294,6 +343,7 @@
   .exam-results-page table {
     width: 100% !important;
     border-collapse: collapse !important;
+    page-break-inside: avoid !important;
   }
   
   .exam-results-page table th,
@@ -474,65 +524,55 @@
   .select-trigger {
     display: none !important;
   }
-}
-
-/* 만화 상세 페이지 인쇄 스타일 */
-@media print {
-  /* 페이지 설정 - 브라우저 헤더/푸터 제거 */
-  @page {
-    margin: 0;  /* 브라우저 자동 헤더/푸터 제거 */
-    size: A4;
-  }
-
-  /* 화면 전용 요소들을 숨김 */
-  [class*='print:hidden'],
-  header,
-  footer,
-  nav,
-  .sidebar,
-  .comment-section,
-  .navigation-buttons,
-  .thumbnail-list,
-  .stats-section,
-  .related-cartoons,
-  .main-content > *:not(.print-only),
-  .cartoon-detail-page > *:not(.print-only) {
-    display: none !important;
-  }
-
-  /* 기본 레이아웃 설정 */
-  html,
-  body {
-    margin: 0 !important;
-    padding: 0 !important;
-    background: white !important;
-    width: 100% !important;
-    height: auto !important;
-  }
-
-  /* 인쇄용 콘텐츠 표시 */
-  .print-only {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-  }
-
-  /* 이미지 스타일 */
-  .print-only img {
-    display: block !important;
-    visibility: visible !important;
-    opacity: 1 !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    height: auto !important;
-    max-height: 850px !important;
-    object-fit: contain !important;
-    margin: 0 auto 30px !important;
+  
+  /* exam-results 페이지 추가 최적화 */
+  #diabetic-preview,
+  #hypertension-preview,
+  #comprehensive-preview {
+    /* 전체를 한 페이지에 강제 */
+    page-break-before: auto !important;
+    page-break-after: avoid !important;
     page-break-inside: avoid !important;
-    page-break-after: auto !important;
+    break-before: auto !important;
+    break-after: avoid !important;
+    break-inside: avoid !important;
+    min-height: auto !important;
+    max-height: 100vh !important;
+  }
+  
+  /* 각 섹션도 페이지 나눔 방지 */
+  #diabetic-preview section,
+  #hypertension-preview section,
+  #comprehensive-preview section {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  
+  /* 테이블 페이지 나눔 방지 */
+  #diabetic-preview table,
+  #hypertension-preview table,
+  #comprehensive-preview table {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+  
+  /* 헤더와 푸터 배경색 강제 적용 */
+  #diabetic-preview header {
+    background-color: #1e40af !important;
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  
+  #hypertension-preview header {
+    background-color: #d97706 !important;
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  
+  #comprehensive-preview header {
+    background-color: #15803d !important;
+    -webkit-print-color-adjust: exact !important;
+    color-adjust: exact !important;
   }
 }
 

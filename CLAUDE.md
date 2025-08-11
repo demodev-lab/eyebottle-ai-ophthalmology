@@ -316,3 +316,34 @@ When working with files that match the following extensions (.js, .jsx, .ts, .ts
 ## 📅 Date and Time Recording
 
 **중요**: 문서에 날짜를 기록할 때는 반드시 한국/서울 시간대(KST, UTC+9)를 기준으로 현재 시각을 파악하고 진행하세요. 시스템이 UTC나 다른 시간대를 표시하더라도 한국 시간으로 변환하여 기록해야 합니다.
+
+## 🏥 Hospital Settings & Print Management (2025-08-11)
+
+### Hospital Information Settings
+The `/settings/hospital` page manages hospital information for all printed documents:
+
+#### Core Features:
+1. **Hospital Profile Management**
+   - Doctor name and license number
+   - Hospital name, address, phone
+   - Logo upload with real-time preview
+
+2. **Print Options Control**
+   - Checkbox-based selection for printable elements
+   - Persistent settings via localStorage
+   - Real-time preview updates with print options
+
+3. **Data Architecture**
+   - Supabase `user_profiles` table
+   - User-specific settings isolation
+   - Print options stored in localStorage with fallback
+
+#### Technical Implementation:
+- **Print Options API**: `getPrintOptions()` from `@/app/settings/hospital/components/print-options`
+- **Print Components**: `PrintFooter` (3-column layout), `PrintLayout` (exam results)
+- **Preview System**: Real-time update via custom events (`printOptionsChanged`)
+
+### Header System Unification
+All pages now use `StickyAppHeader` component for consistency:
+- Hospital Settings page aligned with app-wide header system
+- Proper spacing with sticky elements (top-20 for buttons, top-36 for cards)

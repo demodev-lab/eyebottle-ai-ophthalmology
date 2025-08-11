@@ -20,10 +20,10 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
   const severity = getSeverityLevel()
 
   return (
-    <div id="hypertension-preview" className="bg-white min-h-screen p-8">
-      <div className="max-w-4xl mx-auto">
+    <div id="hypertension-preview" className="bg-white min-h-screen p-8 print:p-0">
+      <div className="max-w-4xl mx-auto print:max-w-none">
         {/* 헤더 */}
-        <header className="bg-gradient-to-r from-yellow-600 to-yellow-800 text-white rounded-t-lg p-8 shadow-lg">
+        <header className="bg-gradient-to-r from-yellow-600 to-yellow-800 text-white rounded-t-lg p-8 shadow-lg print:bg-yellow-700 print:rounded-none">
           <h1 className="text-3xl font-bold mb-2">고혈압망막병증 검진 결과 안내</h1>
           <p className="text-yellow-100">검사일: {data.examDate || '미입력'}</p>
         </header>
@@ -87,35 +87,6 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
           </div>
         </section>
 
-        {/* 안저 검사 */}
-        <section className="bg-white rounded-lg p-6 mt-6 shadow-md">
-          <div className="flex items-center mb-4">
-            <FileText className="text-purple-600 mr-2" />
-            <h2 className="text-xl font-bold">안저 검사</h2>
-          </div>
-          <table className="w-full">
-            <thead className="bg-gray-100">
-              <tr>
-                <th className="p-3 text-left">부위</th>
-                <th className="p-3 text-left">단계</th>
-                <th className="p-3 text-left">추가 소견</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr className="border-b">
-                <td className="p-3 font-semibold">우안</td>
-                <td className="p-3">{data.fundus.od.stage || '미입력'}</td>
-                <td className="p-3">{data.fundus.od.additional || '-'}</td>
-              </tr>
-              <tr>
-                <td className="p-3 font-semibold">좌안</td>
-                <td className="p-3">{data.fundus.os.stage || '미입력'}</td>
-                <td className="p-3">{data.fundus.os.additional || '-'}</td>
-              </tr>
-            </tbody>
-          </table>
-        </section>
-
         {/* 시력 & 안압 */}
         <div className="grid grid-cols-2 gap-6 mt-6">
           <section className="bg-white rounded-lg p-6 shadow-md">
@@ -171,6 +142,32 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
             </table>
           </section>
         </div>
+
+        {/* 안저 검사 */}
+        <section className="bg-white rounded-lg p-6 mt-6 shadow-md">
+          <div className="flex items-center mb-4">
+            <FileText className="text-purple-600 mr-2" />
+            <h2 className="text-xl font-bold">안저 검사</h2>
+          </div>
+          <table className="w-full">
+            <thead className="bg-gray-100">
+              <tr>
+                <th className="p-3 text-left">부위</th>
+                <th className="p-3 text-center">단계</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr className="border-b">
+                <td className="p-3 font-semibold">우안</td>
+                <td className="p-3 text-center">{data.fundus.od.stage || '미입력'}</td>
+              </tr>
+              <tr>
+                <td className="p-3 font-semibold">좌안</td>
+                <td className="p-3 text-center">{data.fundus.os.stage || '미입력'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
 
         {/* 권고 사항 */}
         <section className="bg-yellow-50 rounded-lg p-6 mt-6 shadow-md border-2 border-yellow-200">

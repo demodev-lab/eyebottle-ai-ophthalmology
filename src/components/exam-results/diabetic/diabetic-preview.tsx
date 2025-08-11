@@ -20,10 +20,10 @@ export function DiabeticPreview({ data }: DiabeticPreviewProps) {
   const severity = getSeverityLevel()
 
   return (
-    <div id="diabetic-preview" className="bg-white min-h-screen p-8">
-      <div className="max-w-4xl mx-auto">
+    <div id="diabetic-preview" className="bg-white min-h-screen p-8 print:p-0">
+      <div className="max-w-4xl mx-auto print:max-w-none">
         {/* 헤더 */}
-        <header className="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-t-lg p-8 shadow-lg">
+        <header className="bg-gradient-to-r from-blue-600 to-blue-800 text-white rounded-t-lg p-8 shadow-lg print:bg-blue-700 print:rounded-none">
           <h1 className="text-3xl font-bold mb-2">당뇨망막병증 검진 결과 안내</h1>
           <p className="text-blue-100">검사일: {data.examDate || '미입력'}</p>
         </header>
@@ -153,20 +153,17 @@ export function DiabeticPreview({ data }: DiabeticPreviewProps) {
             <thead className="bg-gray-100">
               <tr>
                 <th className="p-3 text-left">부위</th>
-                <th className="p-3 text-left">단계</th>
-                <th className="p-3 text-left">추가 소견</th>
+                <th className="p-3 text-center">단계</th>
               </tr>
             </thead>
             <tbody>
               <tr className="border-b">
                 <td className="p-3 font-semibold">우안</td>
-                <td className="p-3">{data.fundus.od.stage || '미입력'}</td>
-                <td className="p-3">{data.fundus.od.additional || '-'}</td>
+                <td className="p-3 text-center">{data.fundus.od.stage || '미입력'}</td>
               </tr>
               <tr>
                 <td className="p-3 font-semibold">좌안</td>
-                <td className="p-3">{data.fundus.os.stage || '미입력'}</td>
-                <td className="p-3">{data.fundus.os.additional || '-'}</td>
+                <td className="p-3 text-center">{data.fundus.os.stage || '미입력'}</td>
               </tr>
             </tbody>
           </table>

@@ -27,8 +27,8 @@ interface DiabeticData {
     os: string
   }
   fundus: {
-    od: { stage: string; additional: string }
-    os: { stage: string; additional: string }
+    od: { stage: string }
+    os: { stage: string }
   }
 }
 
@@ -43,8 +43,8 @@ interface HypertensionData {
     followUp: string
   }
   fundus: {
-    od: { stage: string; additional: string }
-    os: { stage: string; additional: string }
+    od: { stage: string }
+    os: { stage: string }
   }
   vision: {
     od: { naked: string; corrected: string }
@@ -310,9 +310,9 @@ export async function saveExamResultToSupabase(
     switch (examType) {
       case 'diabetes':
         const diabeticData = examData as DiabeticData
-        // additional 필드에서 황반부종 여부 확인
-        const odMacularEdema = diabeticData.fundus.od.additional?.includes('황반부종') || false
-        const osMacularEdema = diabeticData.fundus.os.additional?.includes('황반부종') || false
+        // 황반부종 여부는 기본값 false로 설정
+        const odMacularEdema = false
+        const osMacularEdema = false
         
         specificData = {
           od_stage: diabeticData.fundus.od.stage,

@@ -51,11 +51,15 @@ export function PrintPreviewWrapper({
       {/* 미리보기 내용 - 인쇄 시에도 사용 */}
       <div 
         id={previewId}
-        className="border border-gray-300 rounded-lg bg-white overflow-hidden print:border-0 print:rounded-none print:overflow-visible print-content"
+        className="border border-gray-300 rounded-lg bg-white overflow-hidden print:border-0 print:rounded-none print:overflow-visible print-content print:block"
+        style={{
+          pageBreakInside: 'avoid',
+          breakInside: 'avoid'
+        }}
       >
         {/* 화면에서는 scale 적용, 인쇄 시에는 제거 */}
         <div 
-          className="screen-only-scale"
+          className="screen-only-scale print:transform-none"
           style={{
             transform: `scale(${scale})`,
             transformOrigin: 'top left',

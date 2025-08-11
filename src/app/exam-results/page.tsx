@@ -146,8 +146,8 @@ export default function ExamResultsPage() {
       os: ''
     },
     fundus: {
-      od: { stage: '경증 비증식 당뇨망막병증', additional: '—' },
-      os: { stage: '경증 비증식 당뇨망막병증', additional: '—' }
+      od: { stage: '경증 비증식 당뇨망막병증' },
+      os: { stage: '경증 비증식 당뇨망막병증' }
     }
   })
 
@@ -162,8 +162,8 @@ export default function ExamResultsPage() {
       followUp: '6개월'
     },
     fundus: {
-      od: { stage: '1기 고혈압망막병증', additional: '—' },
-      os: { stage: '1기 고혈압망막병증', additional: '—' }
+      od: { stage: '1기 고혈압망막병증' },
+      os: { stage: '1기 고혈압망막병증' }
     },
     vision: {
       od: { naked: '', corrected: '' },
@@ -444,8 +444,8 @@ export default function ExamResultsPage() {
               os: exam.os_iop?.toString() || '',
             },
             fundus: {
-              od: { stage: diabeticDetail?.od_stage || '경증 비증식 당뇨망막병증', additional: '—' },
-              os: { stage: diabeticDetail?.os_stage || '경증 비증식 당뇨망막병증', additional: '—' },
+              od: { stage: diabeticDetail?.od_stage || '경증 비증식 당뇨망막병증' },
+              os: { stage: diabeticDetail?.os_stage || '경증 비증식 당뇨망막병증' },
             },
           });
           break;
@@ -460,8 +460,8 @@ export default function ExamResultsPage() {
               followUp: '6개월',
             },
             fundus: {
-              od: { stage: hypertensionDetail?.od_stage ? `${hypertensionDetail.od_stage}기 고혈압망막병증` : '1기 고혈압망막병증', additional: '—' },
-              os: { stage: hypertensionDetail?.os_stage ? `${hypertensionDetail.os_stage}기 고혈압망막병증` : '1기 고혈압망막병증', additional: '—' },
+              od: { stage: hypertensionDetail?.od_stage ? `${hypertensionDetail.od_stage}기 고혈압망막병증` : '1기 고혈압망막병증' },
+              os: { stage: hypertensionDetail?.os_stage ? `${hypertensionDetail.os_stage}기 고혈압망막병증` : '1기 고혈압망막병증' },
             },
             vision: {
               od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },

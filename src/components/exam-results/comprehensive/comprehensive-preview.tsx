@@ -53,10 +53,10 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
   const severity = getSeverityLevel()
 
   return (
-    <div id="comprehensive-preview" className="bg-white min-h-screen p-8">
-      <div className="max-w-4xl mx-auto">
+    <div id="comprehensive-preview" className="bg-white min-h-screen p-8 print:p-0">
+      <div className="max-w-4xl mx-auto print:max-w-none">
         {/* 헤더 */}
-        <header className="bg-gradient-to-r from-green-600 to-green-800 text-white rounded-t-lg p-8 shadow-lg">
+        <header className="bg-gradient-to-r from-green-600 to-green-800 text-white rounded-t-lg p-8 shadow-lg print:bg-green-700 print:rounded-none">
           <h1 className="text-3xl font-bold mb-2">눈종합검사 결과 안내서</h1>
           <p className="text-green-100">검사일: {data.examDate || '미입력'}</p>
         </header>

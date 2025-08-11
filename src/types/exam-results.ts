@@ -25,8 +25,8 @@ export interface DiabeticData extends PatientInfo {
     os: string
   }
   fundus: {
-    od: { stage: string; additional: string }
-    os: { stage: string; additional: string }
+    od: { stage: string }
+    os: { stage: string }
   }
 }
 
@@ -38,8 +38,8 @@ export interface HypertensionData extends PatientInfo {
     comment?: string
   }
   fundus: {
-    od: { stage: string; additional: string }
-    os: { stage: string; additional: string }
+    od: { stage: string }
+    os: { stage: string }
   }
   vision: {
     od: { naked: string; corrected: string }

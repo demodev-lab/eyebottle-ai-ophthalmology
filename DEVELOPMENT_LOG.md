@@ -4,6 +4,40 @@
 
 ---
 
+### **2025년 8월 10일 (일)**
+
+- **병원 정보 설정 페이지 UI/UX 대규모 개선** 🎨
+  - **디자인 시스템 적용**:
+    - 글래스모피즘 디자인 전면 도입
+    - 그라데이션 배경과 반투명 카드 효과
+    - 아이보틀 프로젝트 전체 디자인 언어와 통일
+  
+  - **인쇄 옵션 실시간 연동 구현** ⚙️
+    - 체크박스 상태가 미리보기에 즉시 반영되도록 개선
+    - 커스텀 이벤트 시스템 (`printOptionsChanged`) 구현
+    - localStorage 기반 옵션 영구 저장
+  
+  - **레이아웃 개선**:
+    - 저장/취소 버튼을 미리보기 상단으로 이동
+    - Sticky 포지셔닝으로 스크롤 시에도 항상 표시
+    - 2열 레이아웃으로 효율적인 공간 활용
+  
+  - **헤더 시스템 통일** 🔧
+    - `StickyAppHeader` 컴포넌트 적용
+    - 다른 페이지들과 일관된 네비게이션 구조
+    - 반응형 디자인 지원
+  
+  - **Vercel 빌드 오류 수정**:
+    - `supabase-storage.ts`의 ESLint 오류 해결
+    - 사용하지 않는 변수 `userId` → `_userId`로 변경
+  
+  - **문서화 작업** 📚
+    - `/docs/features/hospital-settings.md` 생성
+    - `/docs/features/print-options.md` 생성
+    - 기능별 상세 문서로 유지보수성 향상
+
+---
+
 ### **2025년 8월 7일 (목)**
 
 - **MyoCare 차트 코드 품질 개선 및 빌드 오류 해결** 🔧
@@ -646,8 +680,35 @@
 
 ---
 
+## 🏆 주요 마일스톤
+
+### 완성된 핵심 기능
+1. **MyoCare 근시케어 차트** (2025.06.28) - MVP 완성
+2. **검진결과 작성 시스템** (2025.06.20) - 3가지 템플릿
+3. **안과만화 기능** (2025.07.04) - PDF 생성
+4. **환자 안내자료** (2025.07.04) - 카테고리별 관리
+5. **병원 정보 설정** (2025.08.10) - 인쇄 옵션 통합
+
+### 기술 스택 확립
+- **Frontend**: Next.js 15 + React 19 + TypeScript 5
+- **Styling**: Tailwind CSS 4 + Shadcn/ui + 글래스모피즘
+- **Auth**: Clerk (Production) + Supabase 연동
+- **Database**: Supabase (PostgreSQL)
+- **Email**: Resend API
+- **Deployment**: Vercel (eyebottle.kr)
+
+### 프로젝트 통계
+- 총 개발 기간: 약 2개월 (2025.06 ~ 2025.08)
+- 주요 기능: 8개 완성
+- 코드 리팩토링: 3회 (MyoCare 차트)
+- 문서화: 체계적 구조 확립
+
+---
+
 ## 🔗 관련 문서
 
-- [프로젝트 히스토리](PROJECT_HISTORY.md) - 전체 이벤트 시간순 기록
-- [Claude Code 가이드](CLAUDE_CODE_GUIDE.md) - AI 협업 가이드
+- [Claude Code 가이드](CLAUDE.md) - AI 협업 가이드
 - [README](README.md) - 프로젝트 소개 및 설치 가이드
+- [Supabase 가이드](docs/supabase/README.md) - 데이터베이스 통합 문서
+- [UI/UX 가이드](docs/ui-ux/README.md) - 디자인 시스템
+- [배포 가이드](docs/deployment/README.md) - 배포 및 환경 설정
