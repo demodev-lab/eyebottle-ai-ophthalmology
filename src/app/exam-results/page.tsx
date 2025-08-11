@@ -478,7 +478,7 @@ export default function ExamResultsPage() {
         name: exam.patients?.patient_name || '',
         birthDate: exam.patients?.birth_date || '',
         examDate: exam.exam_date || today,
-        doctorName: '이동은',
+        doctorName: doctorName || '',
       };
 
       switch (exam.exam_type) {
@@ -628,7 +628,7 @@ export default function ExamResultsPage() {
 
   const renderDiabeticForm = () => (
     <div className="max-w-7xl mx-auto">
-      <h2 className="text-2xl font-bold mb-6 text-center">당뇨망막병증 검진 결과 입력</h2>
+      <h2 className="text-2xl font-bold mb-6 text-center print:hidden">당뇨망막병증 검진 결과 입력</h2>
       
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* 좌측: 입력 폼 (2/5) */}
@@ -655,7 +655,7 @@ export default function ExamResultsPage() {
 
   const renderHypertensionForm = () => (
     <div className="max-w-7xl mx-auto">
-      <h2 className="text-2xl font-bold mb-6 text-center">고혈압망막병증 검진 결과 입력</h2>
+      <h2 className="text-2xl font-bold mb-6 text-center print:hidden">고혈압망막병증 검진 결과 입력</h2>
       
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* 좌측: 입력 폼 (2/5) */}
@@ -682,7 +682,7 @@ export default function ExamResultsPage() {
 
   const renderComprehensiveForm = () => (
     <div className="max-w-7xl mx-auto">
-      <h2 className="text-2xl font-bold mb-6 text-center">눈종합검진 결과 입력</h2>
+      <h2 className="text-2xl font-bold mb-6 text-center print:hidden">눈종합검진 결과 입력</h2>
       
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
         {/* 좌측: 입력 폼 (2/5) */}
@@ -712,7 +712,7 @@ export default function ExamResultsPage() {
 
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 relative exam-results-page">
+    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 relative exam-results-page print:bg-white print:min-h-0">
       {/* 통합 헤더 */}
       <StickyAppHeader 
         pageTitle="검진결과 작성"
@@ -723,7 +723,7 @@ export default function ExamResultsPage() {
       />
 
       {/* 메인 콘텐츠 */}
-      <main className="container mx-auto px-6 lg:px-8 py-8">
+      <main className="container mx-auto px-6 lg:px-8 py-8 print:p-0 print:m-0">
         {!selectedType && renderTemplateSelector()}
         
         {selectedType === 'diabetes' && renderDiabeticForm()}
