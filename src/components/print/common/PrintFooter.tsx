@@ -52,7 +52,7 @@ export function PrintFooter({
   }, []);
 
   return (
-    <footer className={`hidden print:block mt-12 pt-6 border-t-2 border-slate-400 ${className}`}>
+    <footer className={`block mt-12 pt-6 border-t-2 border-slate-400 ${className}`}>
       {/* 3단 레이아웃: 로고 | 병원정보 | 의사 서명 */}
       <div className="flex justify-between items-end">
         {/* 제일 왼쪽: 로고 */}

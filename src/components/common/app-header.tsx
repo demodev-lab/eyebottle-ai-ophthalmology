@@ -126,9 +126,9 @@ export function AppHeader({
 export function StickyAppHeader(props: AppHeaderProps) {
   return (
     <>
-      <AppHeader {...props} />
-      {/* 헤더 높이만큼 상단 여백 추가 */}
-      <div className="h-16" />
+      <AppHeader {...props} className={`${props.className || ''} print:hidden`} />
+      {/* 헤더 높이만큼 상단 여백 추가 - 인쇄 시에는 숨김 */}
+      <div className="h-16 print:hidden" />
     </>
   );
 }

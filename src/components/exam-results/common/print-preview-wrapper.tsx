@@ -51,7 +51,7 @@ export function PrintPreviewWrapper({
       {/* 미리보기 내용 - 인쇄 시에도 사용 */}
       <div 
         id={previewId}
-        className="border border-gray-300 rounded-lg bg-white overflow-hidden print:border-0 print:rounded-none print:overflow-visible print-content print:block print:p-0 print:m-0 print:bg-transparent"
+        className="preview-wrapper border border-gray-300 rounded-lg bg-white overflow-hidden print:border-0 print:rounded-none print:overflow-visible print-content print:block print:p-0 print:m-0 print:bg-transparent"
         style={{
           pageBreakInside: 'avoid',
           breakInside: 'avoid',
