@@ -13,12 +13,12 @@ import { RecentExamsListSupabase } from '@/components/exam-results/recent-exams/
 import { DiabeticPreview } from '@/components/exam-results/diabetic/diabetic-preview'
 import { HypertensionPreview } from '@/components/exam-results/hypertension/hypertension-preview'
 import { ComprehensivePreview } from '@/components/exam-results/comprehensive/comprehensive-preview'
-import { executePrint } from '@/components/print/common/print-utils'
 import { 
   getComprehensiveRiskInfo,
   getHypertensionRetinopathyInfo
 } from '@/lib/exam-results-utils'
 import { saveExamResult, saveExamResultToSupabase } from '@/lib/exam-results-storage'
+import { getUserProfile } from '@/lib/supabase-storage'
 import type { Tables } from '@/types/supabase'
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
 // 인쇄 스타일을 동적으로 로드하여 성능 최적화
@@ -122,9 +122,28 @@ export default function ExamResultsPage() {
   const { user, isSignedIn } = useUser()
   
   const [selectedType, setSelectedType] = useState<ExamType>(null)
+  const [doctorName, setDoctorName] = useState<string>('')
   
   // 오늘 날짜 자동 설정
   const today = new Date().toISOString().split('T')[0]
+  
+  // 병원 정보 불러오기
+  useEffect(() => {
+    const loadDoctorName = async () => {
+      try {
+        const profile = await getUserProfile()
+        if (profile?.doctor_name) {
+          setDoctorName(profile.doctor_name)
+        }
+      } catch (error) {
+        console.error('Failed to load doctor name:', error)
+      }
+    }
+    
+    if (isSignedIn) {
+      loadDoctorName()
+    }
+  }, [isSignedIn])
   
   
   // 각 검진별 초기 데이터
@@ -132,7 +151,7 @@ export default function ExamResultsPage() {
     name: '',
     birthDate: '',
     examDate: today,
-    doctorName: '이동은',
+    doctorName: '',
     summary: {
       stage: '경증 비증식 당뇨망막병증',
       followUp: '6개월'
@@ -155,7 +174,7 @@ export default function ExamResultsPage() {
     name: '',
     birthDate: '',
     examDate: today,
-    doctorName: '이동은',
+    doctorName: '',
     summary: {
       stage: '1기 고혈압망막병증',
       bloodPressureTarget: '130/80',
@@ -180,11 +199,11 @@ export default function ExamResultsPage() {
     name: '',
     birthDate: '',
     examDate: today,
-    doctorName: '이동은',
+    doctorName: '',
     summary: {
       riskLevel: '정상',
-      mainFindings: '특이 소견 없음',
-      followUp: '12개월',
+      mainFindings: '특이사항 없음',
+      followUp: '1년',
       comprehensiveFinding: '정기적인 검진을 통해 건강한 눈 상태를 유지하시기 바랍니다.'
     },
     vision: {
@@ -209,6 +228,15 @@ export default function ExamResultsPage() {
     }
   })
 
+
+  // doctorName이 변경되면 모든 검진 데이터에 반영
+  useEffect(() => {
+    if (doctorName) {
+      setDiabeticData(prevData => ({ ...prevData, doctorName }))
+      setHypertensionData(prevData => ({ ...prevData, doctorName }))
+      setComprehensiveData(prevData => ({ ...prevData, doctorName }))
+    }
+  }, [doctorName])
 
   // 고혈압망막병증 양안 단계 변경 시 자동 요약 업데이트
   useEffect(() => {
@@ -305,7 +333,7 @@ export default function ExamResultsPage() {
     }
   };
 
-  // 인쇄 함수 - 필수 정보 검증 후 실행
+  // 인쇄 함수 - MyoCare 방식 적용
   const handlePrint = async (type: ExamType) => {
     console.log('[handlePrint] 인쇄 프로세스 시작, type:', type);
     if (!type) {
@@ -339,7 +367,7 @@ export default function ExamResultsPage() {
       return;
     }
     
-    // 필수 정보 검증 - 이는 정상적인 유효성 검사입니다
+    // 필수 정보 검증
     if (!data.name || !data.birthDate) {
       console.log('[handlePrint] 필수 정보 검증 실패 - 환자명 또는 생년월일 미입력');
       console.log('[handlePrint] 현재 입력 상태:', { 
@@ -347,7 +375,7 @@ export default function ExamResultsPage() {
         birthDate: data.birthDate || '(미입력)'
       });
       alert('환자 이름과 생년월일을 모두 입력해주세요.');
-      return; // 저장하지 않고 종료 (정상 동작)
+      return;
     }
     console.log('[handlePrint] 데이터 검증 완료:', { name: data.name, birthDate: data.birthDate, type });
     
@@ -382,34 +410,61 @@ export default function ExamResultsPage() {
       }
     }
     
-    // 미리보기 UI만 인쇄하도록 수정
-    let previewSelector;
-    switch (type) {
-      case 'diabetes':
-        previewSelector = '#diabetic-preview';
-        break;
-      case 'hypertension':
-        previewSelector = '#hypertension-preview';
-        break;
-      case 'comprehensive':
-        previewSelector = '#comprehensive-preview';
-        break;
-      default:
-        return;
-    }
+    // MyoCare 방식의 직접 인쇄
+    console.log('[handlePrint] 인쇄 시작');
     
-    console.log('[handlePrint] executePrint 호출, selector:', previewSelector);
-    await executePrint({
-      containerSelector: previewSelector,
-      printDateElementId: 'print-date',
-      waitForCharts: false,
-      beforePrint: () => {
-        console.log('[handlePrint] beforePrint 콜백 실행');
-      },
-      afterPrint: () => {
-        console.log('[handlePrint] 인쇄 완료');
+    try {
+      // 인쇄용 날짜 설정
+      const printDate = new Date().toLocaleDateString('ko-KR', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric'
+      });
+      
+      // Footer에 날짜 설정
+      const printDateElement = document.getElementById('print-date');
+      if (printDateElement) {
+        printDateElement.textContent = `인쇄일: ${printDate}`;
       }
-    });
+      
+      // 인쇄할 preview 요소 찾기
+      let previewId = '';
+      switch (type) {
+        case 'diabetes':
+          previewId = 'diabetic-preview';
+          break;
+        case 'hypertension':
+          previewId = 'hypertension-preview';
+          break;
+        case 'comprehensive':
+          previewId = 'comprehensive-preview';
+          break;
+      }
+      
+      const previewElement = document.getElementById(previewId);
+      if (previewElement) {
+        // 인쇄 전용 클래스 추가
+        previewElement.classList.add('printing');
+        previewElement.setAttribute('data-print-date', printDate);
+      }
+      
+      // 추가 안전 여유 시간
+      await new Promise(resolve => setTimeout(resolve, 100));
+      
+      // 직접 인쇄
+      window.print();
+      
+      // 인쇄 후 클래스 제거
+      setTimeout(() => {
+        if (previewElement) {
+          previewElement.classList.remove('printing');
+        }
+      }, 500);
+      
+    } catch (error) {
+      console.error('[handlePrint] 인쇄 중 오류:', error);
+      alert('인쇄 중 오류가 발생했습니다. 다시 시도해주세요.');
+    }
   };
 
   // 최근 검진 선택 시 폼 채우기
@@ -479,8 +534,8 @@ export default function ExamResultsPage() {
             ...baseData,
             summary: {
               riskLevel: comprehensiveDetail?.risk_level || '정상',
-              mainFindings: '특이 소견 없음',
-              followUp: '12개월',
+              mainFindings: '특이사항 없음',
+              followUp: '1년',
               comprehensiveFinding: exam.comment || '정기적인 검진을 통해 건강한 눈 상태를 유지하시기 바랍니다.',
             },
             vision: {
@@ -560,7 +615,7 @@ export default function ExamResultsPage() {
             <Activity className="w-12 h-12 text-blue-600 mb-4 mx-auto" />
             <h3 className="text-xl font-semibold mb-2">눈종합검진</h3>
             <p className="text-gray-600 text-sm">
-              시력, 안압, 안저 등 종합적인 눈 건강 검사 결과서 (2페이지)
+              시력, 안압, 안저 등 종합적인 눈 건강 검사 결과서
             </p>
           </div>
         </button>

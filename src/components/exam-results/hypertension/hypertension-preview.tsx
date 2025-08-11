@@ -2,6 +2,7 @@
 
 import { HypertensionData } from '@/types/exam-results'
 import { Eye, Activity, User, FileText, AlertCircle } from 'lucide-react'
+import { PrintFooter } from '@/components/print/common/PrintFooter'
 
 interface HypertensionPreviewProps {
   data: HypertensionData
@@ -20,13 +21,13 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
   const severity = getSeverityLevel()
 
   return (
-    <div id="hypertension-preview" className="bg-white min-h-screen p-8 print:p-0">
-      <div className="max-w-4xl mx-auto print:max-w-none">
-        {/* 헤더 */}
-        <header className="bg-gradient-to-r from-yellow-600 to-yellow-800 text-white rounded-t-lg p-8 shadow-lg print:bg-yellow-700 print:rounded-none">
-          <h1 className="text-3xl font-bold mb-2">고혈압망막병증 검진 결과 안내</h1>
-          <p className="text-yellow-100">검사일: {data.examDate || '미입력'}</p>
-        </header>
+    <div id="hypertension-preview" className="bg-white p-8">
+      <div className="max-w-4xl mx-auto">
+        {/* 제목 */}
+        <div className="text-center py-6">
+          <h1 className="text-3xl font-bold text-slate-800">고혈압망막병증 검진 결과 안내</h1>
+          <p className="text-slate-600 mt-2">검사일: {data.examDate || '미입력'}</p>
+        </div>
 
         {/* 경영진 요약 */}
         <section className={`
@@ -34,7 +35,7 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
           ${severity === 'mild' ? 'bg-yellow-50 border-yellow-300' : ''}
           ${severity === 'moderate' ? 'bg-orange-50 border-orange-300' : ''}
           ${severity === 'severe' ? 'bg-red-50 border-red-300' : ''}
-          border-2 rounded-lg p-6 -mt-4 mx-4 shadow-md relative z-10
+          border-2 rounded-lg p-6 shadow-md
         `}>
           <h2 className="text-xl font-bold mb-4 flex items-center">
             <AlertCircle className={`mr-2 ${
@@ -67,22 +68,22 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
             <User className="text-gray-600 mr-2" />
             <h2 className="text-xl font-bold">환자 정보</h2>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-gray-600">환자</p>
-              <p className="font-semibold">{data.name || '미입력'}</p>
+          <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+            <div className="flex justify-between items-center border-b border-gray-200 pb-1">
+              <span className="text-gray-600">환자</span>
+              <span className="font-semibold text-right">{data.name || '미입력'}</span>
             </div>
-            <div>
-              <p className="text-gray-600">생년월일</p>
-              <p className="font-semibold">{data.birthDate || '미입력'}</p>
+            <div className="flex justify-between items-center border-b border-gray-200 pb-1">
+              <span className="text-gray-600">생년월일</span>
+              <span className="font-semibold text-right">{data.birthDate || '미입력'}</span>
             </div>
-            <div>
-              <p className="text-gray-600">검사일</p>
-              <p className="font-semibold">{data.examDate || '미입력'}</p>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-600">검사일</span>
+              <span className="font-semibold text-right">{data.examDate || '미입력'}</span>
             </div>
-            <div>
-              <p className="text-gray-600">판독의</p>
-              <p className="font-semibold">{data.doctorName || '이안과의원'}</p>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-600">판독의</span>
+              <span className="font-semibold text-right">{data.doctorName || '미입력'}</span>
             </div>
           </div>
         </section>
@@ -193,22 +194,8 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
           )}
         </section>
 
-        {/* 푸터 */}
-        <footer className="mt-8 border-t pt-6 flex justify-between items-center text-gray-600">
-          <div className="flex items-center">
-            <div className="w-10 h-10 bg-yellow-600 rounded-lg flex items-center justify-center text-white font-bold mr-3">
-              이
-            </div>
-            <div>
-              <p className="font-bold text-gray-800">이안과의원</p>
-              <p className="text-sm">부산광역시 연제구 반송로 30, 석산빌딩 5~8층</p>
-              <p className="text-sm">Tel. 051-866-7592~4</p>
-            </div>
-          </div>
-          <div className="text-sm text-right">
-            <p>발행일: {data.examDate || new Date().toLocaleDateString('ko-KR')}</p>
-          </div>
-        </footer>
+        {/* 인쇄용 Footer - 인쇄시에만 표시 */}
+        <PrintFooter />
       </div>
     </div>
   )

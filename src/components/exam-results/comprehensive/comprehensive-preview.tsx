@@ -2,6 +2,7 @@
 
 import React from 'react'
 import { Eye, Activity, User, AlertCircle, Stethoscope } from 'lucide-react'
+import { PrintFooter } from '@/components/print/common/PrintFooter'
 
 interface ComprehensiveData {
   name: string
@@ -43,23 +44,22 @@ interface ComprehensivePreviewProps {
 export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
   // 위험도에 따른 색상 결정
   const getSeverityLevel = () => {
-    const findings = data.summary.mainFindings?.toLowerCase() || ''
-    if (findings.includes('심각') || findings.includes('위험')) return 'severe'
-    if (findings.includes('중등도') || findings.includes('경계')) return 'moderate'
-    if (findings.includes('경미') || findings.includes('약간')) return 'mild'
+    const riskLevel = data.summary.riskLevel
+    if (riskLevel === '고위험') return 'severe'
+    if (riskLevel === '주의') return 'mild'
     return 'normal'
   }
   
   const severity = getSeverityLevel()
 
   return (
-    <div id="comprehensive-preview" className="bg-white min-h-screen p-8 print:p-0">
-      <div className="max-w-4xl mx-auto print:max-w-none">
-        {/* 헤더 */}
-        <header className="bg-gradient-to-r from-green-600 to-green-800 text-white rounded-t-lg p-8 shadow-lg print:bg-green-700 print:rounded-none">
-          <h1 className="text-3xl font-bold mb-2">눈종합검사 결과 안내서</h1>
-          <p className="text-green-100">검사일: {data.examDate || '미입력'}</p>
-        </header>
+    <div id="comprehensive-preview" className="bg-white p-8">
+      <div className="max-w-4xl mx-auto">
+        {/* 제목 */}
+        <div className="text-center py-6">
+          <h1 className="text-3xl font-bold text-slate-800">눈종합검사 결과 안내서</h1>
+          <p className="text-slate-600 mt-2">검사일: {data.examDate || '미입력'}</p>
+        </div>
 
         {/* 경영진 요약 */}
         <section className={`
@@ -67,7 +67,7 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
           ${severity === 'mild' ? 'bg-yellow-50 border-yellow-300' : ''}
           ${severity === 'moderate' ? 'bg-orange-50 border-orange-300' : ''}
           ${severity === 'severe' ? 'bg-red-50 border-red-300' : ''}
-          border-2 rounded-lg p-6 -mt-4 mx-4 shadow-md relative z-10
+          border-2 rounded-lg p-6 shadow-md
         `}>
           <h2 className="text-xl font-bold mb-4 flex items-center">
             <AlertCircle className={`mr-2 ${
@@ -81,7 +81,7 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
           <ul className="space-y-2">
             <li className="flex items-start">
               <span className="text-gray-600 mr-2">•</span>
-              <span>{data.summary.riskLevel || '정상'} — 전반적 상태 양호</span>
+              <span>위험도: <strong>{data.summary.riskLevel || '정상'}</strong></span>
             </li>
             <li className="flex items-start">
               <span className="text-gray-600 mr-2">•</span>
@@ -89,7 +89,14 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
             </li>
             <li className="flex items-start">
               <span className="text-gray-600 mr-2">•</span>
-              <span><strong>{data.summary.followUp || '1년'}</strong> 후 간단한 시력·안압·안저 검사 권장</span>
+              <span>
+                {data.summary.riskLevel === '고위험' 
+                  ? <><strong>검진 결과에 따른</strong> 즉각적인 치료 계획 수립 필요</>
+                  : data.summary.riskLevel === '주의'
+                  ? <><strong>{data.summary.followUp || '3-6개월'}</strong> 내 재검사로 경과 확인 필요</>
+                  : <><strong>{data.summary.followUp || '1년'}</strong> 후 정기 검진으로 건강 상태 확인</>
+                }
+              </span>
             </li>
           </ul>
         </section>
@@ -100,22 +107,22 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
             <User className="text-gray-600 mr-2" />
             <h2 className="text-xl font-bold">환자 정보</h2>
           </div>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <p className="text-gray-600">환자</p>
-              <p className="font-semibold">{data.name || '미입력'}</p>
+          <div className="grid grid-cols-2 gap-x-8 gap-y-3">
+            <div className="flex justify-between items-center border-b border-gray-200 pb-1">
+              <span className="text-gray-600">환자</span>
+              <span className="font-semibold text-right">{data.name || '미입력'}</span>
             </div>
-            <div>
-              <p className="text-gray-600">생년월일</p>
-              <p className="font-semibold">{data.birthDate || '미입력'}</p>
+            <div className="flex justify-between items-center border-b border-gray-200 pb-1">
+              <span className="text-gray-600">생년월일</span>
+              <span className="font-semibold text-right">{data.birthDate || '미입력'}</span>
             </div>
-            <div>
-              <p className="text-gray-600">검사기관</p>
-              <p className="font-semibold">이안과의원</p>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-600">검사일</span>
+              <span className="font-semibold text-right">{data.examDate || '미입력'}</span>
             </div>
-            <div>
-              <p className="text-gray-600">판독의</p>
-              <p className="font-semibold">{data.doctorName || '이안과의원'}</p>
+            <div className="flex justify-between items-center">
+              <span className="text-gray-600">판독의</span>
+              <span className="font-semibold text-right">{data.doctorName || '미입력'}</span>
             </div>
           </div>
         </section>
@@ -204,18 +211,82 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
           </table>
         </section>
 
+        {/* 정밀 검사 */}
+        <section className="bg-white rounded-lg p-6 mt-6 shadow-md">
+          <div className="flex items-center mb-4">
+            <Stethoscope className="text-indigo-600 mr-2" />
+            <h2 className="text-xl font-bold">정밀 검사</h2>
+          </div>
+          <table className="w-full">
+            <tbody>
+              <tr className="border-b">
+                <td className="p-3 font-semibold bg-gray-50">각막지형도</td>
+                <td className="p-3">{data.detailedExam.topography || '미입력'}</td>
+              </tr>
+              <tr className="border-b">
+                <td className="p-3 font-semibold">OCT</td>
+                <td className="p-3">{data.detailedExam.oct || '미입력'}</td>
+              </tr>
+              <tr className="border-b">
+                <td className="p-3 font-semibold bg-gray-50">시야검사</td>
+                <td className="p-3">{data.detailedExam.visualField || '미입력'}</td>
+              </tr>
+              <tr>
+                <td className="p-3 font-semibold">안구초음파</td>
+                <td className="p-3">{data.detailedExam.sono || '미입력'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+
         {/* 권고 사항 */}
         <section className="bg-blue-50 rounded-lg p-6 mt-6 shadow-md border-2 border-blue-200">
           <h2 className="text-xl font-bold mb-4 text-blue-800">권고 사항</h2>
           <ol className="space-y-3">
-            <li className="flex items-start">
-              <span className="text-blue-600 font-bold mr-3">1.</span>
-              <span>인공눈물 하루 4회 — 건성안 증상 지속 시 유지</span>
-            </li>
-            <li className="flex items-start">
-              <span className="text-blue-600 font-bold mr-3">2.</span>
-              <span><strong>{data.summary.followUp || '1년'}</strong> 후 간단한 시력·안압·안저 검사 권장</span>
-            </li>
+            {data.summary.riskLevel === '고위험' ? (
+              <>
+                <li className="flex items-start">
+                  <span className="text-blue-600 font-bold mr-3">1.</span>
+                  <span>오늘 검진 결과를 바탕으로 <strong>추가 정밀 검사 일정 확인</strong></span>
+                </li>
+                <li className="flex items-start">
+                  <span className="text-blue-600 font-bold mr-3">2.</span>
+                  <span>처방된 치료 계획 <strong>즉시 시행</strong></span>
+                </li>
+                <li className="flex items-start">
+                  <span className="text-blue-600 font-bold mr-3">3.</span>
+                  <span>다음 내원 일정 확인 및 준수</span>
+                </li>
+              </>
+            ) : data.summary.riskLevel === '주의' ? (
+              <>
+                <li className="flex items-start">
+                  <span className="text-blue-600 font-bold mr-3">1.</span>
+                  <span>오늘 발견된 소견에 대해 <strong>{data.summary.followUp || '3-6개월'}</strong> 내 경과 관찰 예약</span>
+                </li>
+                <li className="flex items-start">
+                  <span className="text-blue-600 font-bold mr-3">2.</span>
+                  <span>증상 변화 시 조기 내원</span>
+                </li>
+                {data.basicExam.lens !== '투명' && (
+                  <li className="flex items-start">
+                    <span className="text-blue-600 font-bold mr-3">3.</span>
+                    <span>처방된 약물이 있다면 규칙적 사용</span>
+                  </li>
+                )}
+              </>
+            ) : (
+              <>
+                <li className="flex items-start">
+                  <span className="text-blue-600 font-bold mr-3">1.</span>
+                  <span>현재의 건강한 눈 상태 유지를 위한 생활 습관 지속</span>
+                </li>
+                <li className="flex items-start">
+                  <span className="text-blue-600 font-bold mr-3">2.</span>
+                  <span><strong>{data.summary.followUp || '1년'}</strong> 후 정기 검진 예약</span>
+                </li>
+              </>
+            )}
           </ol>
           {data.summary.comprehensiveFinding && (
             <div className="mt-4 pt-4 border-t border-blue-200">
@@ -224,22 +295,8 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
           )}
         </section>
 
-        {/* 푸터 */}
-        <footer className="mt-8 border-t pt-6 flex justify-between items-center text-gray-600">
-          <div className="flex items-center">
-            <div className="w-10 h-10 bg-green-600 rounded-lg flex items-center justify-center text-white font-bold mr-3">
-              이
-            </div>
-            <div>
-              <p className="font-bold text-gray-800">이안과의원</p>
-              <p className="text-sm">부산광역시 연제구 반송로 30, 석산빌딩 5~8층</p>
-              <p className="text-sm">Tel. 051-866-7592~4</p>
-            </div>
-          </div>
-          <div className="text-sm text-right">
-            <p>발행일: {data.examDate || new Date().toLocaleDateString('ko-KR')}</p>
-          </div>
-        </footer>
+        {/* 인쇄용 Footer - 인쇄시에만 표시 */}
+        <PrintFooter />
       </div>
     </div>
   )

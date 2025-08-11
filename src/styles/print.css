@@ -281,59 +281,65 @@
     margin-left: 15px !important;
   }
   
-  /* exam-results 인쇄 스타일 - 개선됨 */
+  /* exam-results 인쇄 스타일 - 3페이지 문제 해결 */
   #diabetic-preview,
   #hypertension-preview,
   #comprehensive-preview {
-    padding: 0 !important;
+    min-height: auto !important;
+    height: auto !important;
+    padding: 15px !important;
     background: white !important;
-    display: table !important; /* 페이지 나눔 방지 */
     width: 100% !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
+    max-width: 100% !important;
+    margin: 0 auto !important;
+    page-break-after: avoid !important;
   }
   
-  /* 검진 결과 전체 컨테이너 */
+  /* 검진 결과 전체 컨테이너 - A4 1페이지에 맞춤 */
   #diabetic-preview > div,
   #hypertension-preview > div,
   #comprehensive-preview > div {
-    display: table !important;
-    width: 100% !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    min-height: auto !important;
+    height: auto !important;
   }
   
-  /* 헤더 인쇄 스타일 - gradient를 solid color로 대체 */
+  /* 헤더 인쇄 스타일 - 개선된 디자인 */
   #diabetic-preview header,
   #hypertension-preview header,
   #comprehensive-preview header {
-    background: #1e40af !important; /* solid blue color */
     color: white !important;
-    padding: 24px !important;
-    margin-bottom: 0 !important;
+    padding: 20px !important;
+    margin-bottom: 16px !important;
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-  }
-  
-  /* 푸터 인쇄 스타일 */
-  #diabetic-preview footer,
-  #hypertension-preview footer,
-  #comprehensive-preview footer {
-    display: flex !important;
-    justify-content: space-between !important;
-    border-top: 1px solid #d3d3d3 !important;
-    padding-top: 16px !important;
-    margin-top: 24px !important;
+    color-adjust: exact !important;
+    border-radius: 0 !important;
+    page-break-after: avoid !important;
     page-break-inside: avoid !important;
   }
   
-  /* 로고 배경색 고정 */
-  #diabetic-preview footer .bg-blue-600,
-  #hypertension-preview footer .bg-yellow-600,
-  #comprehensive-preview footer .bg-teal-600 {
-    background-color: #2563eb !important;
-    -webkit-print-color-adjust: exact !important;
-    print-color-adjust: exact !important;
+  #diabetic-preview header h1,
+  #hypertension-preview header h1,
+  #comprehensive-preview header h1 {
+    font-size: 20pt !important;
+    font-weight: bold !important;
+    margin-bottom: 8px !important;
+  }
+  
+  /* 각 검진별 헤더 색상 */
+  #diabetic-preview header {
+    background-color: #1e40af !important;
+  }
+  
+  #hypertension-preview header {
+    background-color: #d97706 !important;
+  }
+  
+  #comprehensive-preview header {
+    background-color: #15803d !important;
   }
   
   .exam-results-page .print-hide {
@@ -413,27 +419,39 @@
     font-size: 9pt !important;
   }
 
-  /* 텍스트 크기 조정 */
-  .text-3xl {
+  /* exam-results 전용 텍스트 크기 조정 */
+  #diabetic-preview .text-3xl,
+  #hypertension-preview .text-3xl,
+  #comprehensive-preview .text-3xl {
+    font-size: 18pt !important;
+  }
+  #diabetic-preview .text-2xl,
+  #hypertension-preview .text-2xl,
+  #comprehensive-preview .text-2xl {
+    font-size: 14pt !important;
+  }
+  #diabetic-preview .text-xl,
+  #hypertension-preview .text-xl,
+  #comprehensive-preview .text-xl {
     font-size: 12pt !important;
   }
-  .text-2xl {
+  #diabetic-preview .text-lg,
+  #hypertension-preview .text-lg,
+  #comprehensive-preview .text-lg {
+    font-size: 11pt !important;
+  }
+  #diabetic-preview .text-base,
+  #hypertension-preview .text-base,
+  #comprehensive-preview .text-base {
     font-size: 10pt !important;
   }
-  .text-xl {
+  #diabetic-preview .text-sm,
+  #hypertension-preview .text-sm,
+  #comprehensive-preview .text-sm,
+  #diabetic-preview .text-xs,
+  #hypertension-preview .text-xs,
+  #comprehensive-preview .text-xs {
     font-size: 9pt !important;
-  }
-  .text-lg {
-    font-size: 8pt !important;
-  }
-  .text-base {
-    font-size: 7pt !important;
-  }
-  .text-sm {
-    font-size: 6pt !important;
-  }
-  .text-xs {
-    font-size: 6pt !important;
   }
 
   /* 테이블 간격 최소화 */
@@ -525,54 +543,72 @@
     display: none !important;
   }
   
-  /* exam-results 페이지 추가 최적화 */
-  #diabetic-preview,
-  #hypertension-preview,
-  #comprehensive-preview {
-    /* 전체를 한 페이지에 강제 */
-    page-break-before: auto !important;
-    page-break-after: avoid !important;
-    page-break-inside: avoid !important;
-    break-before: auto !important;
-    break-after: avoid !important;
-    break-inside: avoid !important;
-    min-height: auto !important;
-    max-height: 100vh !important;
-  }
-  
-  /* 각 섹션도 페이지 나눔 방지 */
+  /* 각 섹션도 페이지 나눔 방지 및 간격 최적화 */
   #diabetic-preview section,
   #hypertension-preview section,
   #comprehensive-preview section {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+    margin-bottom: 10px !important;
+    padding: 12px !important;
   }
   
-  /* 테이블 페이지 나눔 방지 */
+  /* 요약 섹션 특별 스타일 */
+  #diabetic-preview section:first-of-type,
+  #hypertension-preview section:first-of-type,
+  #comprehensive-preview section:first-of-type {
+    border: 2px solid #d1d5db !important;
+    background-color: #f9fafb !important;
+    margin-top: -8px !important;
+    margin-left: 12px !important;
+    margin-right: 12px !important;
+  }
+  
+  /* 테이블 페이지 나눔 방지 및 간격 조정 */
   #diabetic-preview table,
   #hypertension-preview table,
   #comprehensive-preview table {
     page-break-inside: avoid !important;
     break-inside: avoid !important;
+    width: 100% !important;
+    border-collapse: collapse !important;
   }
   
-  /* 헤더와 푸터 배경색 강제 적용 */
-  #diabetic-preview header {
-    background-color: #1e40af !important;
-    -webkit-print-color-adjust: exact !important;
-    color-adjust: exact !important;
+  /* exam-results 섹션별 여백 조정 */
+  #diabetic-preview .rounded-lg,
+  #hypertension-preview .rounded-lg,
+  #comprehensive-preview .rounded-lg {
+    border-radius: 4px !important;
+    padding: 10px !important;
+    margin-bottom: 8px !important;
   }
   
-  #hypertension-preview header {
-    background-color: #d97706 !important;
-    -webkit-print-color-adjust: exact !important;
-    color-adjust: exact !important;
+  /* 테이블 스타일 개선 */
+  #diabetic-preview table th,
+  #hypertension-preview table th,
+  #comprehensive-preview table th {
+    background-color: #f3f4f6 !important;
+    font-weight: bold !important;
+    padding: 8px !important;
+    font-size: 10pt !important;
   }
   
-  #comprehensive-preview header {
-    background-color: #15803d !important;
-    -webkit-print-color-adjust: exact !important;
-    color-adjust: exact !important;
+  #diabetic-preview table td,
+  #hypertension-preview table td,
+  #comprehensive-preview table td {
+    padding: 6px !important;
+    font-size: 10pt !important;
+    border: 1px solid #e5e7eb !important;
+  }
+  
+  /* 권고사항 섹션 스타일 */
+  #diabetic-preview .bg-orange-50,
+  #hypertension-preview .bg-yellow-50,
+  #comprehensive-preview .bg-blue-50 {
+    background-color: #fef3c7 !important;
+    border: 2px solid #fbbf24 !important;
+    padding: 12px !important;
+    margin-top: 12px !important;
   }
 }
 

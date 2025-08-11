@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { getUserProfile } from '@/lib/supabase-storage';
 import type { Tables } from '@/types/supabase';
 import { getPrintOptions, type PrintOptions } from '@/app/settings/hospital/components/print-options';
+import { DefaultEyeIcon } from '@/components/icons/default-eye-icon';
 
 type UserProfile = Tables<'user_profiles'>;
 
@@ -52,41 +53,43 @@ export function PrintFooter({
 
   return (
     <footer className={`hidden print:block mt-12 pt-6 border-t-2 border-slate-400 ${className}`}>
-      {/* 3단 레이아웃: 병원정보 | 중앙 비움 | 의사 서명 */}
+      {/* 3단 레이아웃: 로고 | 병원정보 | 의사 서명 */}
       <div className="flex justify-between items-end">
-        {/* 왼쪽: 병원 정보 */}
-        <div className="flex-1">
-          <div className="flex items-start gap-3">
-            {printOptions.showHospitalLogo && hospitalInfo?.logo_url ? (
+        {/* 제일 왼쪽: 로고 */}
+        {printOptions.showHospitalLogo && (
+          <div className="mr-4">
+            {hospitalInfo?.logo_url ? (
               <img 
                 src={hospitalInfo.logo_url} 
                 alt="병원 로고" 
-                className="w-10 h-10 object-contain"
+                className="w-12 h-12 object-contain"
               />
-            ) : printOptions.showHospitalLogo && !hospitalInfo?.hospital_name ? (
-              <div className={`w-10 h-10 ${logoBgColor} rounded-lg flex items-center justify-center`}>
-                <span className="text-white font-bold text-lg">{logoText}</span>
-              </div>
-            ) : null}
-            <div className="text-xs">
-              {printOptions.showHospitalName && (
-                <p className="font-bold text-slate-800 text-sm mb-1">
-                  {hospitalInfo?.hospital_name || organizationName}
-                </p>
-              )}
-              {printOptions.showHospitalAddress && hospitalInfo?.hospital_address && (
-                <p className="text-slate-600">{hospitalInfo.hospital_address}</p>
-              )}
-              {printOptions.showHospitalPhone && hospitalInfo?.hospital_phone && (
-                <p className="text-slate-600">Tel: {hospitalInfo.hospital_phone}</p>
-              )}
-              {!hospitalInfo?.hospital_name && printOptions.showHospitalName && (
-                <>
-                  <p className="text-slate-600">{websiteUrl}</p>
-                  <p className="text-slate-600">{description}</p>
-                </>
-              )}
-            </div>
+            ) : (
+              <DefaultEyeIcon className="w-12 h-12" />
+            )}
+          </div>
+        )}
+        
+        {/* 왼쪽: 병원 정보 */}
+        <div className="flex-1">
+          <div className="text-xs">
+            {printOptions.showHospitalName && (
+              <p className="font-bold text-slate-800 text-sm mb-1">
+                {hospitalInfo?.hospital_name || organizationName}
+              </p>
+            )}
+            {printOptions.showHospitalAddress && hospitalInfo?.hospital_address && (
+              <p className="text-slate-600">{hospitalInfo.hospital_address}</p>
+            )}
+            {printOptions.showHospitalPhone && hospitalInfo?.hospital_phone && (
+              <p className="text-slate-600">Tel: {hospitalInfo.hospital_phone}</p>
+            )}
+            {!hospitalInfo?.hospital_name && printOptions.showHospitalName && (
+              <>
+                <p className="text-slate-600">{websiteUrl}</p>
+                <p className="text-slate-600">{description}</p>
+              </>
+            )}
           </div>
         </div>
 

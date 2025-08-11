@@ -4,6 +4,7 @@ import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EyeIcon } from '@heroicons/react/24/outline';
 import { getPrintOptions, type PrintOptions } from './print-options';
+import { DefaultEyeIcon } from '@/components/icons/default-eye-icon';
 
 interface PreviewCardProps {
   profile: {
@@ -58,26 +59,8 @@ export function PreviewCard({ profile }: PreviewCardProps) {
       </CardHeader>
       <CardContent className="p-6">
         <div className="border-2 border-slate-200 rounded-xl p-6 bg-white shadow-inner">
-          {/* 헤더 영역 - 간소화 */}
-          {printOptions.showHospitalName && profile.hospital_name && (
-            <div className="text-center pb-4 mb-4 border-b border-slate-200">
-              <div className="flex items-center justify-center space-x-3">
-                {printOptions.showHospitalLogo && profile.logo_url && (
-                  <img
-                    src={profile.logo_url}
-                    alt="병원 로고"
-                    className="w-12 h-12 object-contain"
-                  />
-                )}
-                <h3 className="text-xl font-bold text-slate-800">
-                  {profile.hospital_name}
-                </h3>
-              </div>
-            </div>
-          )}
-
-          {/* 검진 결과 제목 */}
-          <div className="text-center py-6">
+          {/* 검진 결과 제목 - 헤더 제거하고 바로 시작 */}
+          <div className="text-center py-4">
             <h2 className="text-2xl font-bold text-slate-800 mb-2">
               검진 결과서
             </h2>
@@ -120,6 +103,21 @@ export function PreviewCard({ profile }: PreviewCardProps) {
           {/* 푸터 영역 - 3단 구성 */}
           <div className="border-t-2 border-slate-400 pt-4 mt-8">
             <div className="flex justify-between items-end text-xs">
+              {/* 제일 왼쪽: 로고 */}
+              {printOptions.showHospitalLogo && (
+                <div className="mr-4">
+                  {profile.logo_url ? (
+                    <img
+                      src={profile.logo_url}
+                      alt="병원 로고"
+                      className="w-12 h-12 object-contain"
+                    />
+                  ) : (
+                    <DefaultEyeIcon className="w-12 h-12" />
+                  )}
+                </div>
+              )}
+              
               {/* 왼쪽: 병원 정보 */}
               <div className="flex-1">
                 <div className="space-y-1">

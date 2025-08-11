@@ -132,28 +132,22 @@ export const getHypertensionRetinopathyPlan = (odStage: string, osStage: string)
 export const getComprehensiveRiskInfo = (riskLevel: string) => {
   const riskInfo = {
     '정상': {
-      summary: '전반적 상태 양호 — 특이 소견 없이 건강한 눈 상태입니다',
-      mainFindings: '특이 소견 없음',
-      followUp: '12개월',
+      summary: '정상',
+      mainFindings: '특이사항 없음',
+      followUp: '1년',
       comprehensiveFinding: '정기적인 검진을 통해 건강한 눈 상태를 유지하시기 바랍니다.'
     },
-    '경미한': {
-      summary: '경미한 이상 — 일상생활에 지장 없는 가벼운 문제가 관찰됩니다',
-      mainFindings: '경미한 이상 소견',
-      followUp: '6개월',
-      comprehensiveFinding: '경미한 이상이 있으나 일상생활에는 지장이 없습니다. 정기적인 추적 관찰이 필요합니다.'
+    '주의': {
+      summary: '주의',
+      mainFindings: '경과 관찰이 필요한 소견',
+      followUp: '3-6개월',
+      comprehensiveFinding: '경과 관찰이 필요한 소견이 있습니다. 정기적인 추적 검사를 권장합니다.'
     },
-    '중등도': {
-      summary: '중등도 이상 — 정기적인 관찰과 관리가 필요한 상태입니다',
-      mainFindings: '중등도 이상 소견',
-      followUp: '3개월',
-      comprehensiveFinding: '적극적인 관리와 치료가 필요한 상태입니다. 담당의와 상의하여 치료 계획을 수립하시기 바랍니다.'
-    },
-    '심각한': {
-      summary: '심각한 이상 — 즉시 치료가 필요한 문제가 발견되었습니다',
-      mainFindings: '심각한 이상 소견',
-      followUp: '즉시 재검 필요',
-      comprehensiveFinding: '심각한 문제가 발견되어 즉각적인 치료가 필요합니다. 조속히 정밀 검사 및 치료를 시작하시기 바랍니다.'
+    '고위험': {
+      summary: '고위험',
+      mainFindings: '정밀 검사 및 치료가 필요한 소견',
+      followUp: '담당의 지시에 따라',
+      comprehensiveFinding: '정밀 검사 및 치료가 필요한 상태입니다. 담당의와 상의하여 조속한 치료 계획을 수립하시기 바랍니다.'
     }
   }
   
@@ -186,12 +180,10 @@ export const getComprehensiveRiskAssessment = (summary: {
 }) => {
   const riskLevel = summary.riskLevel
   
-  if (riskLevel === '심각한') {
+  if (riskLevel === '고위험') {
     return '여러 질환의 위험도가 높아 종합적인 관리가 필요합니다. 담당의와 상의하여 맞춤형 치료 계획을 수립하시기 바랍니다.'
-  } else if (riskLevel === '중등도') {
-    return '일부 질환의 위험도가 높아 해당 질환에 대한 집중 관리가 필요합니다. 정기적인 추적 검사를 권장합니다.'
-  } else if (riskLevel === '경미한') {
-    return '여러 질환의 위험도가 중간 수준으로 예방적 관리가 중요합니다. 생활습관 개선과 정기 검진을 권장합니다.'
+  } else if (riskLevel === '주의') {
+    return '일부 이상 소견이 있어 정기적인 추적 관찰이 필요합니다. 생활습관 개선과 정기 검진을 권장합니다.'
   } else {
     return '전반적인 눈 건강 상태가 양호합니다. 정기적인 검진으로 건강한 상태를 유지하시기 바랍니다.'
   }
@@ -217,14 +209,11 @@ export const getComprehensivePlan = (summary: {
   const plans: string[] = []
   
   // 위험도 수준에 따른 계획
-  if (summary.riskLevel === '심각한') {
+  if (summary.riskLevel === '고위험') {
     plans.push('<strong>• 즉각적인 치료가 필요합니다:</strong> 발견된 이상 소견에 대해 신속한 치료를 시작하세요.')
     plans.push('<strong>• 정밀 검사:</strong> 추가 정밀 검사를 통해 정확한 진단과 치료 계획을 수립하세요.')
-  } else if (summary.riskLevel === '중등도') {
-    plans.push('<strong>• 적극적인 관리가 필요합니다:</strong> 정기적인 추적 검사와 치료를 병행하세요.')
-    plans.push('<strong>• 생활습관 개선:</strong> 위험 요인을 줄이기 위한 생활습관 개선이 중요합니다.')
-  } else if (summary.riskLevel === '경미한') {
-    plans.push('<strong>• 정기적인 모니터링:</strong> 경미한 이상이 진행되지 않도록 주기적으로 확인하세요.')
+  } else if (summary.riskLevel === '주의') {
+    plans.push('<strong>• 정기적인 모니터링:</strong> 이상 소견이 진행되지 않도록 주기적으로 확인하세요.')
     plans.push('<strong>• 예방적 관리:</strong> 건강한 생활습관을 유지하여 진행을 예방하세요.')
   } else {
     plans.push('<strong>• 정기 검진 유지:</strong> 현재 상태를 유지하기 위해 연 1회 정기 검진을 권장합니다.')

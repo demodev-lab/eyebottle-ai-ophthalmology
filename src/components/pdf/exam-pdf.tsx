@@ -183,7 +183,7 @@ export const DiabeticReportPDF = ({ data }: { data: DiabeticReportData }) => (
           <Text>검사일: {data.examDate}</Text>
         </View>
         <View style={styles.patientItem}>
-          <Text>판독의: 이안과의원</Text>
+          <Text>판독의: {data.doctorName || '미입력'}</Text>
         </View>
       </View>
 
@@ -338,7 +338,7 @@ export const HypertensionReportPDF = ({ data }: { data: HypertensionReportData }
           <Text>검사일: {data.examDate}</Text>
         </View>
         <View style={styles.patientItem}>
-          <Text>판독의: 이안과의원</Text>
+          <Text>판독의: {data.doctorName || '미입력'}</Text>
         </View>
       </View>
 
@@ -499,10 +499,10 @@ export const ComprehensiveReportPDF = ({ data }: { data: ComprehensiveReportData
           <Text>생년월일: {data.birthDate}</Text>
         </View>
         <View style={styles.patientItem}>
-          <Text>검사기관: 이안과의원</Text>
+          <Text>검사일: {data.examDate}</Text>
         </View>
         <View style={styles.patientItem}>
-          <Text>판독의: 이안과의원</Text>
+          <Text>판독의: {data.doctorName || '미입력'}</Text>
         </View>
       </View>
 

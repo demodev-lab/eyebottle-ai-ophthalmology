@@ -140,9 +140,8 @@ export function ComprehensiveExamForm({ data, onDataChange }: ComprehensiveExamF
               className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
             >
               <option value="정상">정상</option>
-              <option value="경미한">경미한</option>
-              <option value="중등도">중등도</option>
-              <option value="심각한">심각한</option>
+              <option value="주의">주의</option>
+              <option value="고위험">고위험</option>
             </select>
           </div>
           <div>
@@ -156,6 +155,25 @@ export function ComprehensiveExamForm({ data, onDataChange }: ComprehensiveExamF
               className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
               placeholder="자동으로 채워지며, 직접 수정도 가능합니다"
             />
+          </div>
+          <div>
+            <label className="block text-sm font-medium mb-1">추적 검사 기간</label>
+            <select
+              value={data.summary.followUp}
+              onChange={(e) => updateData({
+                summary: { ...data.summary, followUp: e.target.value }
+              })}
+              className="w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500"
+            >
+              <option value="즉시">즉시</option>
+              <option value="1개월">1개월</option>
+              <option value="2개월">2개월</option>
+              <option value="3개월">3개월</option>
+              <option value="3-6개월">3-6개월</option>
+              <option value="6개월">6개월</option>
+              <option value="1년">1년</option>
+              <option value="담당의 지시에 따라">담당의 지시에 따라</option>
+            </select>
           </div>
           <div>
             <label className="block text-sm font-medium mb-1">종합 소견</label>
