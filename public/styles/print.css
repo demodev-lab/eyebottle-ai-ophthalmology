@@ -29,7 +29,7 @@
     display: none !important;
   }
   
-  /* exam-results-page만 표시 */
+  /* exam-results-page 표시 */
   body > .exam-results-page {
     display: block !important;
     background: white !important;
@@ -37,6 +37,18 @@
     padding: 0 !important;
     margin: 0 !important;
     position: relative !important;
+    width: 100% !important;
+  }
+  
+  /* MyoCare 페이지도 표시 - max-w-7xl 클래스를 포함하는 페이지 */
+  body > .min-h-screen:has(.max-w-7xl),
+  body > div:has(.printing),
+  body > div:has([data-print-date]) {
+    display: block !important;
+    background: white !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
     width: 100% !important;
   }
   
@@ -63,15 +75,16 @@
   .fixed,
   .sticky:not(.sticky.top-8),  /* sticky.top-8은 preview wrapper이므로 제외 */
   nav,
-  button:not(footer button),  /* 푸터의 버튼은 제외 */
+  /* 버튼 숨기기 - 푸터와 인쇄 페이지 내부 버튼은 제외 */
+  button:not(footer button):not(.max-w-7xl button):not(#comprehensive-preview button):not(#diabetic-preview button):not(#hypertension-preview button),
   .print-hide,
   .print\\:hidden,
   [role="navigation"],
-  .bg-white\\/90,
+  .bg-white\\/90:not(.max-w-7xl .bg-white\\/90),
   .backdrop-blur-md,
   /* AppHeader 관련 클래스들 */
-  [class*="top-0"][class*="left-0"][class*="right-0"],
-  [class*="z-50"],
+  [class*="top-0"][class*="left-0"][class*="right-0"]:not(.max-w-7xl *),
+  [class*="z-50"]:not(.max-w-7xl *),
   /* 탭 네비게이션 */
   [class*="ExamTabNavigation"],
   [class*="tab-navigation"],
@@ -79,8 +92,8 @@
   [class*="QuickNavMenu"],
   /* 데모 비디오 버튼 */
   [class*="DemoVideoButton"],
-  /* 헤더 높이 여백 - 미리보기 내부 요소는 제외 */
-  .h-16:not(#comprehensive-preview *):not(#diabetic-preview *):not(#hypertension-preview *) {
+  /* 헤더 높이 여백 - 미리보기와 MyoCare 내부 요소는 제외 */
+  .h-16:not(#comprehensive-preview *):not(#diabetic-preview *):not(#hypertension-preview *):not(.max-w-7xl *) {
     display: none !important;
     visibility: hidden !important;
     height: 0 !important;
@@ -222,12 +235,103 @@
     display: inline-block !important;
   }
   
-  /* MyoCare 차트 관련 (필요시) */
+  /* ===== MyoCare 차트 인쇄 스타일 (Production 버전 기반) ===== */
+  
+  /* MyoCare 메인 컨테이너 - A4 용지에 맞춤 */
+  .max-w-7xl.printing,
+  .max-w-7xl[data-print-date],
+  .max-w-7xl {
+    max-width: 190mm !important;  /* A4 너비(210mm) - 좌우 여백(20mm) */
+    margin: 0 auto !important;
+    padding: 0 !important;
+  }
+  
+  /* Recharts 차트 스타일 */
   .recharts-wrapper {
-    page-break-inside: avoid;
+    margin: 0 !important;
+    padding: 0 !important;
+    height: 220px !important;  /* 인쇄용 고정 높이 */
+    font-size: 8pt !important;
+    padding-right: 10px !important;
+    page-break-inside: avoid !important;
+  }
+  
+  .recharts-wrapper svg {
+    max-width: 100% !important;
   }
   
   .recharts-surface {
     overflow: visible !important;
+    margin: 0 !important;
+  }
+  
+  /* 차트 컨테이너 중앙 정렬 및 크기 제한 */
+  .recharts-responsive-container {
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 85mm !important;  /* 각 차트 최대 너비 */
+  }
+  
+  /* MyoCare 차트 페이지 - 2열 레이아웃 유지 */
+  .grid-cols-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 1rem !important;
+    page-break-inside: avoid !important;
+  }
+  
+  /* 그리드 레이아웃 조정 */
+  .md\:grid-cols-3 {
+    grid-template-columns: 1fr !important;
+  }
+  
+  .grid.md\:grid-cols-3 {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 0.2rem !important;
+  }
+  
+  .grid.lg\:grid-cols-2 {
+    display: grid !important;
+    grid-template-columns: 1fr !important;
+    gap: 0.3rem !important;
+  }
+  
+  /* 그래프 카드 전체 너비 사용 */
+  .col-span-1 {
+    grid-column: span 1 / span 1 !important;
+  }
+  
+  /* 차트 높이 조정 - A4 용지에 맞춤 */
+  .h-\[350px\] {
+    height: 220px !important;  /* 인쇄용 높이 축소 */
+  }
+  
+  /* MyoCare 차트 카드 */
+  .max-w-7xl .card,
+  .max-w-7xl [class*="Card"],
+  .shadow-md,
+  .shadow-lg {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    box-shadow: none !important;
+    border: 1px solid #e5e7eb !important;
+    margin-bottom: 1rem !important;
+  }
+  
+  /* 카드 헤더/컨텐츠 간격 축소 */
+  .card-header,
+  .CardHeader {
+    padding: 0.2rem 0.3rem !important;
+  }
+  
+  /* MyoCare 테이블 */
+  .max-w-7xl table {
+    page-break-inside: avoid !important;
+  }
+  
+  /* MyoCare 헤더 숨기기 */
+  .max-w-7xl > div:first-child:has(button),
+  .max-w-7xl .print\\:hidden {
+    display: none !important;
   }
 }
