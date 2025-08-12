@@ -15,10 +15,6 @@ interface PrintFooterProps {
   websiteUrl?: string;
   /** 기관 설명 */
   description?: string;
-  /** 로고 텍스트 (아이콘 대신 텍스트로 표시) */
-  logoText?: string;
-  /** 로고 배경색 */
-  logoBgColor?: string;
   /** 커스텀 클래스명 */
   className?: string;
 }
@@ -27,8 +23,6 @@ export function PrintFooter({
   organizationName = '아이보틀 근시진행관리 시스템',
   websiteUrl = 'eyebottle.kr',
   description = 'AI 기반 근시 진행 예측 및 관리 플랫폼',
-  logoText = '아',
-  logoBgColor = 'bg-blue-600',
   className = ''
 }: PrintFooterProps) {
   const [hospitalInfo, setHospitalInfo] = useState<Partial<UserProfile> | null>(null);
