@@ -65,6 +65,8 @@ export function NewPatientModal({ open, onClose, onSuccess }: NewPatientModalPro
         chart_number: formData.chart_number.trim() || undefined,
         treatment_method: formData.treatment_method as TreatmentMethod || undefined,
         notes: formData.notes.trim() || undefined,
+        type: 'MYOCARE',
+        gender: 'M', // 기본값, 향후 폼에서 입력받을 수 있음
       });
       
       onSuccess();

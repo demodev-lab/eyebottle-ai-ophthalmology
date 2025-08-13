@@ -5,7 +5,7 @@ import { dbPatientToPatient, patientToDBInsert } from '@/types/supabase-helpers'
 import { getCurrentUser } from './users';
 
 // 현재 사용자의 환자 목록 조회
-export async function getPatients(userId?: string): Promise<Patient[]> {
+export async function getPatients(userId?: string, patientType?: 'MYOCARE' | 'EXAM_RESULTS'): Promise<Patient[]> {
   console.log('[Supabase Patients] Getting patients');
   
   try {
@@ -22,11 +22,17 @@ export async function getPatients(userId?: string): Promise<Patient[]> {
       targetUserId = currentUser.id;
     }
     
-    const { data, error } = await supabase
+    let query = supabase
       .from('patients')
       .select('*')
-      .eq('user_id', targetUserId)
-      .order('created_at', { ascending: false });
+      .eq('user_id', targetUserId);
+    
+    // type 필터링이 요청된 경우 추가
+    if (patientType) {
+      query = query.eq('type', patientType);
+    }
+    
+    const { data, error } = await query.order('created_at', { ascending: false });
       
     if (error) {
       console.error('[Supabase Patients] Error fetching patients:', error);
@@ -68,7 +74,13 @@ export async function getPatientById(patientId: string): Promise<Patient | null>
 
 // 환자 생성
 export async function createPatient(
-  patientData: Omit<Patient, 'id' | 'user_id' | 'created_at' | 'updated_at'>
+  patientData: Omit<Patient, 'id' | 'user_id' | 'created_at' | 'updated_at'> & {
+    type?: 'MYOCARE' | 'EXAM_RESULTS';
+    gender?: 'M' | 'F';
+    phone?: string | null;
+    guardian_name?: string | null;
+    guardian_phone?: string | null;
+  }
 ): Promise<Patient | null> {
   console.log('[Supabase Patients] Creating patient');
   

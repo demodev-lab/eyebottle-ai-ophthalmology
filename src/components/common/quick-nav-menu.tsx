@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useUser } from '@clerk/nextjs';
+import { useAdmin } from '@/hooks/use-admin';
 import {
   Bars3Icon,
   XMarkIcon,
@@ -54,7 +54,7 @@ const menuItems: MenuItem[] = [
     href: '/myocare/dashboard',
     icon: ChartBarIcon,
     description: '환자별 진행도 시각화',
-    status: 'beta'
+    status: 'active'
   },
   {
     name: '병원 정보 설정',
@@ -78,11 +78,11 @@ const menuItems: MenuItem[] = [
     status: 'active'
   },
   {
-    name: 'AI 챗봇',
-    href: '#',
+    name: 'AI 진료보조',
+    href: '/chatbot',
     icon: ChatBubbleLeftRightIcon,
-    description: '수술확인서·진단서 자동 작성',
-    status: 'coming-soon'
+    description: '수술기록·의료기준 자동 생성',
+    status: 'beta'
   },
   {
     name: '진료녹음 메모',
@@ -117,6 +117,13 @@ const menuItems: MenuItem[] = [
 // 관리자 메뉴 리스트
 const adminMenuItems: MenuItem[] = [
   {
+    name: '챗봇 관리',
+    href: '/chatbot/admin',
+    icon: ChatBubbleLeftRightIcon,
+    description: '프롬프트 편집, API 설정',
+    status: 'active'
+  },
+  {
     name: '만화 관리',
     href: '/cartoons/admin',
     icon: FilmIcon,
@@ -143,7 +150,14 @@ export function QuickNavMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const pathname = usePathname();
-  const { user } = useUser();
+  const { isAdmin, isLoaded } = useAdmin();
+  
+  // 디버깅용 - 관리자 권한 확인
+  useEffect(() => {
+    if (isLoaded) {
+      console.log('🔐 햄버거 메뉴 - 관리자 권한:', isAdmin);
+    }
+  }, [isLoaded, isAdmin]);
 
   const toggleMenu = () => {
     setIsOpen(!isOpen);
@@ -184,7 +198,31 @@ export function QuickNavMenu() {
   }, [isOpen]);
 
   // 상태별 배지 스타일
-  const getStatusBadge = (status?: string) => {
+  const getStatusBadge = (status?: string, name?: string) => {
+    // 특정 메뉴에 Live 표시
+    const liveMenus = ['근시케어 차트', '검진결과 작성'];
+    if (liveMenus.includes(name || '')) {
+      return (
+        <span className="text-xs font-medium text-green-700 bg-green-100 px-2 py-0.5 rounded-full flex items-center gap-1">
+          <span className="relative flex h-1.5 w-1.5">
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+            <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+          </span>
+          Live
+        </span>
+      );
+    }
+    
+    // 특정 메뉴에 NEW 표시
+    const newMenus = ['안과 만화', '환자 안내자료'];
+    if (newMenus.includes(name || '')) {
+      return (
+        <span className="text-xs font-bold text-white bg-gradient-to-r from-emerald-500 to-green-500 px-2 py-0.5 rounded-full">
+          NEW
+        </span>
+      );
+    }
+    
     switch (status) {
       case 'beta':
         return (
@@ -279,7 +317,7 @@ export function QuickNavMenu() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center space-x-2">
                         <p className="text-sm font-medium truncate">{item.name}</p>
-                        {getStatusBadge(item.status)}
+                        {getStatusBadge(item.status, item.name)}
                       </div>
                       <p className="text-xs text-slate-500 truncate">{item.description}</p>
                     </div>
@@ -309,7 +347,7 @@ export function QuickNavMenu() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center space-x-2">
                       <p className="text-sm font-medium truncate">{item.name}</p>
-                      {getStatusBadge(item.status)}
+                      {getStatusBadge(item.status, item.name)}
                     </div>
                     <p className={cn(
                       "text-xs truncate",
@@ -323,7 +361,7 @@ export function QuickNavMenu() {
             })}
             
             {/* 관리자 메뉴 섹션 */}
-            {user?.publicMetadata?.role === 'admin' && (
+            {isAdmin && (
               <>
                 {/* 구분선 */}
                 <div className="my-4 mx-4 border-t border-slate-200" />
@@ -349,7 +387,7 @@ export function QuickNavMenu() {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-2">
                             <p className="text-sm font-medium truncate">{item.name}</p>
-                            {getStatusBadge(item.status)}
+                            {getStatusBadge(item.status, item.name)}
                           </div>
                           <p className="text-xs text-slate-500 truncate">{item.description}</p>
                         </div>
@@ -379,7 +417,7 @@ export function QuickNavMenu() {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center space-x-2">
                           <p className="text-sm font-medium truncate">{item.name}</p>
-                          {getStatusBadge(item.status)}
+                          {getStatusBadge(item.status, item.name)}
                         </div>
                         <p className={cn(
                           "text-xs truncate",

@@ -94,11 +94,11 @@ export default function Home() {
     },
     {
       id: "ai-chatbot",
-      title: "AI 챗봇 Eye Bottle (개발 중)",
+      title: "AI 챗봇 Eye Bottle (Beta)",
       description: "수술확인서와 진단서를 AI로 자동 작성하는 혁신적인 기능입니다.",
-      url: "#",
+      url: "/chatbot",
       thumbnail: "https://picsum.photos/480/270?random=3",
-      duration: "개발 중",
+      duration: "Beta",
       category: "AI 챗봇"
     }
   ];
@@ -647,17 +647,24 @@ export default function Home() {
             </Link>
 
             {/* 챗봇 Eye Bottle */}
-            <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
-              <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-rose-100 to-pink-200 rounded-2xl shadow-inner-sm">
-                <ChatBubbleLeftRightIcon className="h-8 w-8 text-rose-600" />
+            <ProtectedLink href="/chatbot" className="h-full">
+              <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer">
+                <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-rose-100 to-pink-200 rounded-2xl shadow-inner-sm">
+                  <ChatBubbleLeftRightIcon className="h-8 w-8 text-rose-600" />
+                </div>
+                <div className="flex items-center gap-x-3 mb-3">
+                  <h3 className="text-xl font-bold text-slate-800">챗봇 Eye Bottle</h3>
+                  <span className="text-xs font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-500 px-2.5 py-1 rounded-full">
+                    Beta
+                  </span>
+                </div>
+                <p className="text-slate-500 leading-relaxed">수술확인서·진단서 자동 작성</p>
+                <div className="mt-4 text-sm font-medium text-pink-600">
+                  <p>• AI 기반 서류 생성</p>
+                  <p>• 의료 기준 즉시 조회</p>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">챗봇 Eye Bottle</h3>
-              <p className="text-slate-500 leading-relaxed">수술확인서·진단서 자동 작성</p>
-              <div className="mt-4 text-sm font-medium text-pink-600">
-                <p>• AI 기반 서류 생성</p>
-                <p>• (업데이트 예정)</p>
-              </div>
-            </div>
+            </ProtectedLink>
 
             {/* 근시케어 차트 */}
             <ProtectedLink href="/myocare/dashboard" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 h-full">
@@ -667,7 +674,13 @@ export default function Home() {
                 </div>
                 <div className="flex items-center gap-x-3 mb-3">
                   <h3 className="text-xl font-bold text-slate-800">근시케어 차트</h3>
-                  <span className="text-xs font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-500 px-2.5 py-1 rounded-full">Beta</span>
+                  <span className="text-xs font-medium text-green-700 bg-green-100 px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+                    </span>
+                    Live
+                  </span>
                 </div>
                 <p className="text-slate-500 leading-relaxed">MyoCare Chart</p>
                 <div className="mt-4 text-sm font-medium text-sky-600">
@@ -685,7 +698,13 @@ export default function Home() {
                 </div>
                 <div className="flex items-center gap-x-3 mb-3">
                   <h3 className="text-xl font-bold text-slate-800">검진결과 작성</h3>
-                  <span className="text-xs font-bold text-white bg-gradient-to-r from-pink-500 to-orange-400 px-2.5 py-1 rounded-full">NEW!</span>
+                  <span className="text-xs font-medium text-green-700 bg-green-100 px-2.5 py-1 rounded-full flex items-center gap-1">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-green-500"></span>
+                    </span>
+                    Live
+                  </span>
                 </div>
                 <p className="text-slate-500 leading-relaxed">당뇨&고혈압망막 병증, 눈종합검진</p>
                 <div className="mt-4 text-sm font-medium text-cyan-600">

@@ -54,7 +54,13 @@ export const getPatientById = async (patientId: string): Promise<Patient | null>
   }
 };
 
-export const createPatient = async (patientData: Omit<Patient, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<Patient> => {
+export const createPatient = async (patientData: Omit<Patient, 'id' | 'user_id' | 'created_at' | 'updated_at'> & {
+  type?: 'MYOCARE' | 'EXAM_RESULTS';
+  gender?: 'M' | 'F';
+  phone?: string | null;
+  guardian_name?: string | null;
+  guardian_phone?: string | null;
+}): Promise<Patient> => {
   try {
     const patient = await patientsService.createPatient(patientData);
     if (!patient) {

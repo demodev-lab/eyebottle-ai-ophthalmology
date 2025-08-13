@@ -14,6 +14,38 @@ export type Database = {
   }
   public: {
     Tables: {
+      comments: {
+        Row: {
+          cartoon_id: string | null
+          content: string | null
+          created_at: string
+          id: number
+          nickname: string | null
+        }
+        Insert: {
+          cartoon_id?: string | null
+          content?: string | null
+          created_at?: string
+          id?: number
+          nickname?: string | null
+        }
+        Update: {
+          cartoon_id?: string | null
+          content?: string | null
+          created_at?: string
+          id?: number
+          nickname?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_cartoon_id_fkey"
+            columns: ["cartoon_id"]
+            isOneToOne: false
+            referencedRelation: "eye_cartoons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comprehensive_eye_exam: {
         Row: {
           additional_tests: Json | null
@@ -190,38 +222,41 @@ export type Database = {
       }
       eye_cartoons: {
         Row: {
+          cartoons_url: string[] | null
           created_at: string
           created_by: string
+          description: string
           id: string
           is_public: boolean
-          panels: Json
-          tags: string[] | null
+          sub_specialty: string[] | null
+          symptom: string[] | null
           title: string
-          topic: string
           updated_at: string
           view_count: number | null
         }
         Insert: {
+          cartoons_url?: string[] | null
           created_at?: string
           created_by: string
+          description?: string
           id?: string
           is_public?: boolean
-          panels: Json
-          tags?: string[] | null
+          sub_specialty?: string[] | null
+          symptom?: string[] | null
           title: string
-          topic: string
           updated_at?: string
           view_count?: number | null
         }
         Update: {
+          cartoons_url?: string[] | null
           created_at?: string
           created_by?: string
+          description?: string
           id?: string
           is_public?: boolean
-          panels?: Json
-          tags?: string[] | null
+          sub_specialty?: string[] | null
+          symptom?: string[] | null
           title?: string
-          topic?: string
           updated_at?: string
           view_count?: number | null
         }
@@ -481,6 +516,7 @@ export type Database = {
           id: string
           patient_name: string
           phone: string | null
+          type: Database["public"]["Enums"]["환자 타입"]
           updated_at: string
           user_id: string
         }
@@ -494,6 +530,7 @@ export type Database = {
           id?: string
           patient_name: string
           phone?: string | null
+          type?: Database["public"]["Enums"]["환자 타입"]
           updated_at?: string
           user_id: string
         }
@@ -507,6 +544,7 @@ export type Database = {
           id?: string
           patient_name?: string
           phone?: string | null
+          type?: Database["public"]["Enums"]["환자 타입"]
           updated_at?: string
           user_id?: string
         }
@@ -659,7 +697,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      "환자 타입": "MYOCARE" | "EXAM_RESULTS"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -786,6 +824,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      "환자 타입": ["MYOCARE", "EXAM_RESULTS"],
+    },
   },
 } as const

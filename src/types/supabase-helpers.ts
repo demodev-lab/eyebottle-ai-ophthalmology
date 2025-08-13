@@ -73,6 +73,7 @@ export function patientToDBInsert(patient: Omit<Patient, 'id' | 'created_at' | '
   phone?: string | null;
   guardian_name?: string | null;
   guardian_phone?: string | null;
+  type?: 'MYOCARE' | 'EXAM_RESULTS';
 }): DBPatientInsert {
   return {
     user_id: patient.user_id,
@@ -83,6 +84,7 @@ export function patientToDBInsert(patient: Omit<Patient, 'id' | 'created_at' | '
     phone: patient.phone || null,
     guardian_name: patient.guardian_name || null, // 전달된 guardian_name 사용 (컨텍스트 마커)
     guardian_phone: patient.guardian_phone || null,
+    type: patient.type || 'MYOCARE', // 기본값은 MYOCARE
   };
 }
 

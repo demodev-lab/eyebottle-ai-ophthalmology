@@ -64,8 +64,7 @@ export async function getPatientsByContext(
     
     switch (context) {
       case 'myopia':
-        // MyoCare 환자 조회: 모든 환자를 가져온 후 필터링
-        // left join을 사용하여 검사 기록이 없는 환자도 포함
+        // MyoCare 환자 조회: type='MYOCARE'인 환자만 조회
         query = supabase
           .from('patients')
           .select(`
@@ -75,12 +74,12 @@ export async function getPatientsByContext(
               exam_date
             )
           `)
-          .eq('user_id', targetUserId);
+          .eq('user_id', targetUserId)
+          .eq('type', 'MYOCARE');
         break;
         
       case 'exam':
-        // Exam-results 환자 조회: 모든 환자를 가져온 후 필터링
-        // left join을 사용하여 검사 기록이 없는 환자도 포함
+        // Exam-results 환자 조회: type='EXAM_RESULTS'인 환자만 조회
         query = supabase
           .from('patients')
           .select(`
@@ -91,7 +90,8 @@ export async function getPatientsByContext(
               exam_type
             )
           `)
-          .eq('user_id', targetUserId);
+          .eq('user_id', targetUserId)
+          .eq('type', 'EXAM_RESULTS');
         break;
         
       case 'all':
@@ -122,22 +122,8 @@ export async function getPatientsByContext(
       return [];
     }
     
-    // guardian_name이 컨텍스트 마커인 경우 필터링
-    const filteredData = data.filter((patient: any) => {
-      if (context === 'myopia') {
-        // MyoCare: 마커가 있거나 myopia_records가 있는 환자
-        return patient.guardian_name === 'MYOCARE_CTX' || 
-               (patient.myopia_records && patient.myopia_records.length > 0);
-      } else if (context === 'exam') {
-        // exam-results: 마커가 있거나 exam_common이 있는 환자
-        return patient.guardian_name === 'EXAM_CTX' || 
-               (patient.exam_common && patient.exam_common.length > 0);
-      }
-      return true; // 'all'의 경우 모두 포함
-    });
-    
-    // 통계 정보 추가
-    const patientsWithStats = filteredData.map((patient: any) => {
+    // 통계 정보 추가 (type 필터링은 이미 쿼리에서 완료됨)
+    const patientsWithStats = data.map((patient: any) => {
       const basePatient = dbPatientToPatient(patient);
       const myopiaRecords = patient.myopia_records || [];
       const examRecords = patient.exam_common || [];
@@ -188,52 +174,25 @@ export async function findOrCreatePatient(
       return null;
     }
     
-    // 1. 먼저 같은 이름과 생년월일의 환자가 있는지 확인
-    // 컨텍스트 기반으로 필터링
+    // 1. 먼저 같은 이름과 생년월일, 그리고 해당 type의 환자가 있는지 확인
+    const targetType = context === 'myopia' ? 'MYOCARE' : 'EXAM_RESULTS';
     
-    // context에 따라 검사 기록 존재 여부로 필터링
-    if (context === 'myopia') {
-      // MyoCare 환자: myopia_records가 있는 환자 찾기
-      const { data: existingPatientsWithRecords, error: searchError } = await supabase
-        .from('patients')
-        .select(`
-          *,
-          myopia_records!inner (id)
-        `)
-        .eq('user_id', userId)
-        .eq('patient_name', name)
-        .eq('birth_date', birthDate);
-      
-      if (searchError) {
-        console.error('[Patients Context] Error searching myopia patient:', searchError);
-        return null;
-      }
-      
-      if (existingPatientsWithRecords && existingPatientsWithRecords.length > 0) {
-        console.log('[Patients Context] Found existing myopia patient');
-        return dbPatientToPatient(existingPatientsWithRecords[0]);
-      }
-    } else if (context === 'exam') {
-      // Exam-results 환자: exam_common이 있는 환자 찾기
-      const { data: existingPatientsWithExams, error: searchError } = await supabase
-        .from('patients')
-        .select(`
-          *,
-          exam_common!inner (id)
-        `)
-        .eq('user_id', userId)
-        .eq('patient_name', name)
-        .eq('birth_date', birthDate);
-      
-      if (searchError) {
-        console.error('[Patients Context] Error searching exam patient:', searchError);
-        return null;
-      }
-      
-      if (existingPatientsWithExams && existingPatientsWithExams.length > 0) {
-        console.log('[Patients Context] Found existing exam patient');
-        return dbPatientToPatient(existingPatientsWithExams[0]);
-      }
+    const { data: existingPatients, error: searchError } = await supabase
+      .from('patients')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('patient_name', name)
+      .eq('birth_date', birthDate)
+      .eq('type', targetType);
+    
+    if (searchError) {
+      console.error('[Patients Context] Error searching existing patient:', searchError);
+      return null;
+    }
+    
+    if (existingPatients && existingPatients.length > 0) {
+      console.log(`[Patients Context] Found existing ${targetType} patient`);
+      return dbPatientToPatient(existingPatients[0]);
     }
     
     // 3. 새 환자 생성
@@ -244,6 +203,7 @@ export async function findOrCreatePatient(
       birth_date: birthDate,
       user_id: userId,
       gender: additionalData?.gender || 'M',
+      type: context === 'myopia' ? 'MYOCARE' : 'EXAM_RESULTS',
       ...additionalData,
     });
     
