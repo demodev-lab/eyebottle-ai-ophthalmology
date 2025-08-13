@@ -266,7 +266,7 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedColumns: ["clerk_user_id"]
           },
         ]
       }

@@ -22,28 +22,26 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import {
   getCartoonById,
-  incrementCartoonCount,
-  getComments,
+  incrementViewCount,
+  getCommentsByCartoonId,
   createComment,
   deleteComment,
-  getCartoons,
-} from "@/lib/cartoon-storage";
-import {
-  Cartoon,
-  CartoonComment,
-} from "@/types/cartoon";
-import { pdf } from "@react-pdf/renderer";
-import { CartoonPDFDocument } from "@/components/cartoons/CartoonPDFExport";
+  getPublicCartoons,
+} from "@/lib/supabase/cartoons";
+import type { Tables } from "@/database.types";
 import { useAdmin } from "@/hooks/use-admin";
+
+type EyeCartoon = Tables<'eye_cartoons'>;
+type Comment = Tables<'comments'>;
 
 export default function CartoonDetailPage() {
   const params = useParams();
   const router = useRouter();
   const cartoonId = params.id as string;
 
-  const [cartoon, setCartoon] = useState<Cartoon | null>(null);
-  const [comments, setComments] = useState<CartoonComment[]>([]);
-  const [relatedCartoons, setRelatedCartoons] = useState<Cartoon[]>([]);
+  const [cartoon, setCartoon] = useState<EyeCartoon | null>(null);
+  const [comments, setComments] = useState<Comment[]>([]);
+  const [relatedCartoons, setRelatedCartoons] = useState<EyeCartoon[]>([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [loading, setLoading] = useState(true);
   
@@ -65,34 +63,47 @@ export default function CartoonDetailPage() {
   const loadCartoonData = async () => {
     setLoading(true);
     try {
+      console.log('📖 만화 상세 데이터 로드 시작:', cartoonId);
+      
       // 만화 데이터 로드
-      const cartoonData = getCartoonById(cartoonId);
+      const cartoonData = await getCartoonById(cartoonId);
       if (!cartoonData) {
+        console.log('❌ 만화를 찾을 수 없음, /cartoons로 리다이렉트');
         router.push("/cartoons");
         return;
       }
       
       setCartoon(cartoonData);
+      console.log('✅ 만화 데이터 로드 완료:', cartoonData.title);
       
       // 조회수 증가
-      incrementCartoonCount(cartoonId, "viewCount");
+      await incrementViewCount(cartoonId);
       
       // 댓글 로드
-      const cartoonComments = getComments(cartoonId);
+      const cartoonComments = await getCommentsByCartoonId(cartoonId);
       setComments(cartoonComments);
+      console.log('✅ 댓글 로드 완료:', cartoonComments.length, '개');
       
       // 관련 만화 로드 (같은 태그를 가진 만화)
-      const allCartoons = getCartoons({ isPublished: true });
+      const allCartoons = await getPublicCartoons({ limit: 20 });
       const related = allCartoons
-        .filter(c => 
-          c.id !== cartoonId && 
-          c.tags.some(tag => cartoonData.tags.some(t => t.id === tag.id))
-        )
+        .filter(c => {
+          if (c.id === cartoonId) return false;
+          
+          // 전문분야나 증상 태그가 겹치는 만화 찾기
+          const hasCommonSubSpecialty = cartoonData.sub_specialty && c.sub_specialty &&
+            cartoonData.sub_specialty.some(tag => c.sub_specialty!.includes(tag));
+          const hasCommonSymptom = cartoonData.symptom && c.symptom &&
+            cartoonData.symptom.some(tag => c.symptom!.includes(tag));
+          
+          return hasCommonSubSpecialty || hasCommonSymptom;
+        })
         .slice(0, 4);
       setRelatedCartoons(related);
+      console.log('✅ 관련 만화 로드 완료:', related.length, '개');
       
     } catch (error) {
-      console.error("만화 로드 실패:", error);
+      console.error("❌ 만화 로드 실패:", error);
       router.push("/cartoons");
     } finally {
       setLoading(false);
@@ -100,47 +111,40 @@ export default function CartoonDetailPage() {
   };
 
   const handlePreviousImage = () => {
-    if (cartoon && currentImageIndex > 0) {
+    if (cartoon && cartoon.cartoons_url && currentImageIndex > 0) {
       setCurrentImageIndex(currentImageIndex - 1);
     }
   };
 
   const handleNextImage = () => {
-    if (cartoon && currentImageIndex < cartoon.images.length - 1) {
+    if (cartoon && cartoon.cartoons_url && currentImageIndex < cartoon.cartoons_url.length - 1) {
       setCurrentImageIndex(currentImageIndex + 1);
     }
   };
 
-  const handleDownloadPDF = async () => {
-    if (!cartoon) return;
+  const handleDownloadImages = () => {
+    if (!cartoon || !cartoon.cartoons_url || cartoon.cartoons_url.length === 0) return;
     
     try {
-      incrementCartoonCount(cartoonId, "downloadCount");
-      
-      // PDF 생성
-      const doc = <CartoonPDFDocument cartoon={cartoon} />;
-      const blob = await pdf(doc).toBlob();
-      
-      // 다운로드
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `${cartoon.title}.pdf`;
-      a.click();
-      URL.revokeObjectURL(url);
+      // 각 이미지를 새 창에서 열어서 다운로드할 수 있도록 함
+      cartoon.cartoons_url.forEach((imageUrl, index) => {
+        const a = document.createElement("a");
+        a.href = imageUrl;
+        a.download = `${cartoon.title}_${index + 1}.jpg`;
+        a.target = "_blank";
+        a.click();
+      });
     } catch (error) {
-      console.error("PDF 생성 실패:", error);
-      alert("PDF 생성에 실패했습니다.");
+      console.error("이미지 다운로드 실패:", error);
+      alert("이미지 다운로드에 실패했습니다.");
     }
   };
 
   const handlePrint = async () => {
-    if (!cartoon) return;
+    if (!cartoon || !cartoon.cartoons_url) return;
     
-    incrementCartoonCount(cartoonId, "printCount");
-    
-    // 디버깅: 이미지 URL 확인
-    console.log("인쇄할 이미지들:", cartoon.images.map(img => img.url));
+    console.log("🖨️ 인쇄 시작:", cartoon.title);
+    console.log("인쇄할 이미지들:", cartoon.cartoons_url);
     
     // 모든 이미지 로드 대기
     const printImages = document.querySelectorAll('.print-only img');
@@ -223,7 +227,12 @@ export default function CartoonDetailPage() {
     
     setIsCommentSubmitting(true);
     try {
-      const newComment = createComment({
+      console.log('💬 댓글 생성 시작:', {
+        cartoon_id: cartoonId,
+        nickname: commentForm.nickname.trim(),
+      });
+      
+      const newComment = await createComment({
         cartoon_id: cartoonId,
         nickname: commentForm.nickname.trim(),
         content: commentForm.content.trim(),
@@ -231,23 +240,26 @@ export default function CartoonDetailPage() {
       
       setComments([newComment, ...comments]);
       setCommentForm({ nickname: "", content: "" });
+      console.log('✅ 댓글 생성 완료:', newComment.id);
       alert("댓글이 등록되었습니다.");
     } catch (error) {
-      console.error("댓글 등록 실패:", error);
+      console.error("❌ 댓글 등록 실패:", error);
       alert("댓글 등록에 실패했습니다.");
     } finally {
       setIsCommentSubmitting(false);
     }
   };
 
-  const handleDeleteComment = (commentId: string) => {
+  const handleDeleteComment = async (commentId: number) => {
     if (!confirm("댓글을 삭제하시겠습니까?")) return;
     
     try {
-      deleteComment(commentId);
+      console.log('🗑️ 댓글 삭제 시작:', commentId);
+      await deleteComment(commentId);
       setComments(comments.filter(c => c.id !== commentId));
+      console.log('✅ 댓글 삭제 완료:', commentId);
     } catch (error) {
-      console.error("댓글 삭제 실패:", error);
+      console.error("❌ 댓글 삭제 실패:", error);
       alert("댓글 삭제에 실패했습니다.");
     }
   };
@@ -264,28 +276,28 @@ export default function CartoonDetailPage() {
     return null;
   }
 
-  const currentImage = cartoon.images[currentImageIndex];
+  const currentImageUrl = cartoon?.cartoons_url?.[currentImageIndex];
 
   return (
     <div className="space-y-6 cartoon-detail-page">
       {/* 인쇄 모드 - 이미지만 표시 (최상위에 배치) */}
       <div className="print-only">
-        {cartoon.images.map((image, index) => (
+        {cartoon.cartoons_url?.map((imageUrl, index) => (
           <img
-            key={image.id}
-            src={image.url}
+            key={`print-${index}`}
+            src={imageUrl}
             alt={`${cartoon.title} - ${index + 1}`}
             className="w-full h-auto object-contain"
             loading="eager"
             crossOrigin="anonymous"
             onError={(e) => {
-              console.error(`이미지 로드 실패: ${image.url}`);
+              console.error(`이미지 로드 실패: ${imageUrl}`);
               const target = e.target as HTMLImageElement;
               // 대체 이미지 표시
               target.src = '/eyebottle-logo.png';
             }}
           />
-        ))}
+        )) || []}
       </div>
       
       {/* 페이지 헤더 */}
@@ -313,11 +325,11 @@ export default function CartoonDetailPage() {
             인쇄
           </Button>
           <Button 
-            onClick={handleDownloadPDF}
+            onClick={handleDownloadImages}
             className="h-11 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200 transform hover:scale-[1.02]"
           >
             <Download className="w-5 h-5 mr-2" />
-            PDF 저장
+            이미지 저장
           </Button>
         </div>
       </div>
@@ -330,19 +342,19 @@ export default function CartoonDetailPage() {
             <CardContent className="p-0">
               {/* 이미지 뷰어 */}
               <div className="relative bg-slate-100 cartoon-images print:bg-white">
-                {cartoon.images.length > 0 ? (
+                {cartoon.cartoons_url && cartoon.cartoons_url.length > 0 ? (
                   <>
                     {/* 일반 보기 모드 - 현재 이미지만 표시 */}
                     <div className="aspect-[4/5] flex items-center justify-center print:hidden">
                       <img
-                        src={currentImage?.url || cartoon.thumbnail || ""}
+                        src={currentImageUrl || ""}
                         alt={`${cartoon.title} - ${currentImageIndex + 1}`}
                         className="max-w-full max-h-full object-contain"
                       />
                     </div>
                     
                     {/* 네비게이션 버튼 */}
-                    {cartoon.images.length > 1 && (
+                    {cartoon.cartoons_url.length > 1 && (
                       <div className="navigation-buttons print:hidden">
                         <button
                           onClick={handlePreviousImage}
@@ -353,7 +365,7 @@ export default function CartoonDetailPage() {
                         </button>
                         <button
                           onClick={handleNextImage}
-                          disabled={currentImageIndex === cartoon.images.length - 1}
+                          disabled={currentImageIndex === cartoon.cartoons_url.length - 1}
                           className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/90 backdrop-blur-sm rounded-full p-3 shadow-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-white transition-all hover:scale-110"
                         >
                           <ChevronRight className="w-6 h-6 text-slate-700" />
@@ -362,9 +374,9 @@ export default function CartoonDetailPage() {
                     )}
                     
                     {/* 페이지 인디케이터 */}
-                    {cartoon.images.length > 1 && (
+                    {cartoon.cartoons_url.length > 1 && (
                       <div className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-black/50 text-white px-3 py-1 rounded-full text-sm print:hidden">
-                        {currentImageIndex + 1} / {cartoon.images.length}
+                        {currentImageIndex + 1} / {cartoon.cartoons_url.length}
                       </div>
                     )}
                   </>
@@ -376,13 +388,13 @@ export default function CartoonDetailPage() {
               </div>
               
               {/* 썸네일 리스트 */}
-              {cartoon.images.length > 1 && (
+              {cartoon.cartoons_url && cartoon.cartoons_url.length > 1 && (
                 <div className="thumbnail-list print:hidden">
                 <div className="p-6 border-t bg-slate-50">
                   <div className="flex gap-3 overflow-x-auto pb-2">
-                    {cartoon.images.map((image, index) => (
+                    {cartoon.cartoons_url.map((imageUrl, index) => (
                       <button
-                        key={image.id}
+                        key={`thumbnail-${index}`}
                         onClick={() => setCurrentImageIndex(index)}
                         className={`flex-shrink-0 w-24 h-24 rounded-xl overflow-hidden border-2 transition-all transform hover:scale-105 ${
                           index === currentImageIndex
@@ -391,7 +403,7 @@ export default function CartoonDetailPage() {
                         }`}
                       >
                         <img
-                          src={image.url}
+                          src={imageUrl}
                           alt={`썸네일 ${index + 1}`}
                           className="w-full h-full object-cover"
                         />
@@ -510,45 +522,38 @@ export default function CartoonDetailPage() {
               
               {/* 태그 */}
               <div className="flex flex-wrap gap-2">
-                {cartoon.tags.map(tag => (
+                {/* 전문분야 태그 */}
+                {cartoon.sub_specialty?.map(specialty => (
                   <Badge 
-                    key={tag.id} 
+                    key={`specialty-${specialty}`}
                     variant="secondary"
                     className="h-8 px-3 text-sm font-medium bg-blue-50 text-blue-700 border-blue-200"
                   >
-                    {tag.name}
+                    {specialty}
+                  </Badge>
+                ))}
+                {/* 증상 태그 */}
+                {cartoon.symptom?.map(symptom => (
+                  <Badge 
+                    key={`symptom-${symptom}`}
+                    variant="secondary"
+                    className="h-8 px-3 text-sm font-medium bg-green-50 text-green-700 border-green-200"
+                  >
+                    {symptom}
                   </Badge>
                 ))}
               </div>
               
               {/* 통계 */}
-              <div className="grid grid-cols-3 gap-4 pt-4 border-t border-slate-200 stats-section">
+              <div className="grid grid-cols-1 gap-4 pt-4 border-t border-slate-200 stats-section">
                 <div className="text-center group cursor-pointer">
                   <div className="flex items-center justify-center mb-2">
                     <div className="p-3 bg-blue-50 rounded-xl group-hover:bg-blue-100 transition-colors">
                       <Eye className="w-6 h-6 text-blue-600" />
                     </div>
                   </div>
-                  <p className="text-2xl font-bold text-slate-800">{cartoon.viewCount.toLocaleString()}</p>
+                  <p className="text-2xl font-bold text-slate-800">{(cartoon.view_count || 0).toLocaleString()}</p>
                   <p className="text-sm text-slate-500">조회수</p>
-                </div>
-                <div className="text-center group cursor-pointer">
-                  <div className="flex items-center justify-center mb-2">
-                    <div className="p-3 bg-green-50 rounded-xl group-hover:bg-green-100 transition-colors">
-                      <Download className="w-6 h-6 text-green-600" />
-                    </div>
-                  </div>
-                  <p className="text-2xl font-bold text-slate-800">{cartoon.downloadCount.toLocaleString()}</p>
-                  <p className="text-sm text-slate-500">다운로드</p>
-                </div>
-                <div className="text-center group cursor-pointer">
-                  <div className="flex items-center justify-center mb-2">
-                    <div className="p-3 bg-purple-50 rounded-xl group-hover:bg-purple-100 transition-colors">
-                      <Printer className="w-6 h-6 text-purple-600" />
-                    </div>
-                  </div>
-                  <p className="text-2xl font-bold text-slate-800">{cartoon.printCount.toLocaleString()}</p>
-                  <p className="text-sm text-slate-500">인쇄</p>
                 </div>
               </div>
             </CardContent>
@@ -567,9 +572,9 @@ export default function CartoonDetailPage() {
                       className="flex items-center space-x-3 p-3 rounded-lg hover:bg-slate-50 transition-colors border border-transparent hover:border-slate-200"
                     >
                       <div className="w-16 h-16 bg-gradient-to-br from-blue-50 to-blue-100 rounded-lg overflow-hidden flex-shrink-0">
-                        {related.thumbnail ? (
+                        {related.cartoons_url && related.cartoons_url.length > 0 ? (
                           <img
-                            src={related.thumbnail}
+                            src={related.cartoons_url[0]}
                             alt={related.title}
                             className="w-full h-full object-cover"
                           />
@@ -584,7 +589,7 @@ export default function CartoonDetailPage() {
                           {related.title}
                         </p>
                         <p className="text-xs text-slate-500 mt-1">
-                          조회 {related.viewCount.toLocaleString()}
+                          조회 {(related.view_count || 0).toLocaleString()}
                         </p>
                       </div>
                     </Link>

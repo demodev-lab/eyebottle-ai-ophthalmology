@@ -37,15 +37,17 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import {
-  getCartoons,
+  getAllCartoons,
   updateCartoon,
   deleteCartoon,
-} from "@/lib/cartoon-storage";
-import { Cartoon } from "@/types/cartoon";
+} from "@/lib/supabase/cartoons";
+import type { Tables } from "@/database.types";
+
+type EyeCartoon = Tables<'eye_cartoons'>;
 
 export default function AdminPage() {
   const router = useRouter();
-  const [cartoons, setCartoons] = useState<Cartoon[]>([]);
+  const [cartoons, setCartoons] = useState<EyeCartoon[]>([]);
   const [loading, setLoading] = useState(true);
   const { isAdmin, isLoaded } = useAdmin();
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
@@ -70,11 +72,13 @@ export default function AdminPage() {
   const loadCartoons = async () => {
     setLoading(true);
     try {
+      console.log('📚 관리자 - 전체 만화 로드 시작');
       // 모든 만화 로드 (게시/미게시 포함)
-      const allCartoons = getCartoons();
+      const allCartoons = await getAllCartoons();
       setCartoons(allCartoons);
+      console.log('✅ 관리자 - 전체 만화 로드 완료:', allCartoons.length, '개');
     } catch (error) {
-      console.error("만화 로드 실패:", error);
+      console.error("❌ 만화 로드 실패:", error);
     } finally {
       setLoading(false);
     }
@@ -82,12 +86,14 @@ export default function AdminPage() {
 
   const handleTogglePublish = async (cartoonId: string, currentStatus: boolean) => {
     try {
+      console.log('🔄 게시 상태 변경:', { cartoonId, currentStatus, newStatus: !currentStatus });
       await updateCartoon(cartoonId, {
-        isPublished: !currentStatus,
+        is_public: !currentStatus,
       });
       loadCartoons();
+      console.log('✅ 게시 상태 변경 완료');
     } catch (error) {
-      console.error("게시 상태 변경 실패:", error);
+      console.error("❌ 게시 상태 변경 실패:", error);
       alert("게시 상태 변경에 실패했습니다.");
     }
   };
@@ -96,13 +102,15 @@ export default function AdminPage() {
     if (!selectedCartoonId) return;
 
     try {
-      deleteCartoon(selectedCartoonId);
+      console.log('🗑️ 관리자 - 만화 삭제 시작:', selectedCartoonId);
+      await deleteCartoon(selectedCartoonId);
       setDeleteDialogOpen(false);
       setSelectedCartoonId(null);
       loadCartoons();
+      console.log('✅ 관리자 - 만화 삭제 완료');
       alert("만화가 삭제되었습니다.");
     } catch (error) {
-      console.error("만화 삭제 실패:", error);
+      console.error("❌ 만화 삭제 실패:", error);
       alert("만화 삭제에 실패했습니다.");
     }
   };
@@ -183,7 +191,7 @@ export default function AdminPage() {
           <CardContent>
             <div className="flex items-center justify-between">
               <p className="text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
-                {cartoons.filter(c => c.isPublished).length}
+                {cartoons.filter(c => c.is_public).length}
               </p>
               <div className="p-3 bg-green-50 rounded-xl group-hover:bg-green-100 transition-colors">
                 <Eye className="w-6 h-6 text-green-600" />
@@ -201,7 +209,7 @@ export default function AdminPage() {
           <CardContent>
             <div className="flex items-center justify-between">
               <p className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                {cartoons.reduce((sum, c) => sum + c.viewCount, 0).toLocaleString()}
+                {cartoons.reduce((sum, c) => sum + (c.view_count || 0), 0).toLocaleString()}
               </p>
               <div className="p-3 bg-purple-50 rounded-xl group-hover:bg-purple-100 transition-colors">
                 <Eye className="w-6 h-6 text-purple-600" />
@@ -219,7 +227,7 @@ export default function AdminPage() {
           <CardContent>
             <div className="flex items-center justify-between">
               <p className="text-3xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
-                {cartoons.reduce((sum, c) => sum + c.downloadCount, 0).toLocaleString()}
+                0
               </p>
               <div className="p-3 bg-orange-50 rounded-xl group-hover:bg-orange-100 transition-colors">
                 <Download className="w-6 h-6 text-orange-600" />
@@ -269,42 +277,58 @@ export default function AdminPage() {
                       </TableCell>
                       <TableCell>
                         <div className="flex flex-wrap gap-1">
-                          {cartoon.tags.slice(0, 2).map(tag => (
-                            <Badge key={tag.id} variant="secondary" className="text-xs">
-                              {tag.name}
-                            </Badge>
-                          ))}
-                          {cartoon.tags.length > 2 && (
-                            <Badge variant="secondary" className="text-xs">
-                              +{cartoon.tags.length - 2}
+                          {/* 전문분야 태그 1개 */}
+                          {cartoon.sub_specialty && cartoon.sub_specialty.length > 0 && (
+                            <Badge variant="secondary" className="text-xs bg-blue-50 text-blue-700">
+                              {cartoon.sub_specialty[0]}
                             </Badge>
                           )}
+                          {/* 증상 태그 1개 */}
+                          {cartoon.symptom && cartoon.symptom.length > 0 && (
+                            <Badge variant="secondary" className="text-xs bg-green-50 text-green-700">
+                              {cartoon.symptom[0]}
+                            </Badge>
+                          )}
+                          {/* 추가 태그 개수 */}
+                          {(() => {
+                            const totalTags = (cartoon.sub_specialty?.length || 0) + (cartoon.symptom?.length || 0);
+                            const displayedTags = 
+                              (cartoon.sub_specialty && cartoon.sub_specialty.length > 0 ? 1 : 0) + 
+                              (cartoon.symptom && cartoon.symptom.length > 0 ? 1 : 0);
+                            const remainingTags = totalTags - displayedTags;
+                            
+                            return remainingTags > 0 ? (
+                              <Badge variant="secondary" className="text-xs">
+                                +{remainingTags}
+                              </Badge>
+                            ) : null;
+                          })()}
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
                         <Badge
-                          variant={cartoon.isPublished ? "default" : "secondary"}
+                          variant={cartoon.is_public ? "default" : "secondary"}
                           className="text-xs"
                         >
-                          {cartoon.isPublished ? "게시" : "미게시"}
+                          {cartoon.is_public ? "게시" : "미게시"}
                         </Badge>
                       </TableCell>
                       <TableCell className="text-center">
                         <div className="flex items-center justify-center gap-1">
                           <Eye className="w-3 h-3 text-slate-500" />
-                          {cartoon.viewCount.toLocaleString()}
+                          {(cartoon.view_count || 0).toLocaleString()}
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
                         <div className="flex items-center justify-center gap-1">
                           <Download className="w-3 h-3 text-slate-500" />
-                          {cartoon.downloadCount.toLocaleString()}
+                          0
                         </div>
                       </TableCell>
                       <TableCell className="text-center">
                         <div className="flex items-center justify-center gap-1">
                           <Printer className="w-3 h-3 text-slate-500" />
-                          {cartoon.printCount.toLocaleString()}
+                          0
                         </div>
                       </TableCell>
                       <TableCell>{formatDate(cartoon.created_at)}</TableCell>
@@ -313,10 +337,10 @@ export default function AdminPage() {
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => handleTogglePublish(cartoon.id, cartoon.isPublished)}
+                            onClick={() => handleTogglePublish(cartoon.id, cartoon.is_public)}
                             className="hover:bg-slate-100"
                           >
-                            {cartoon.isPublished ? (
+                            {cartoon.is_public ? (
                               <EyeOff className="w-4 h-4 text-slate-600" />
                             ) : (
                               <Eye className="w-4 h-4 text-slate-600" />

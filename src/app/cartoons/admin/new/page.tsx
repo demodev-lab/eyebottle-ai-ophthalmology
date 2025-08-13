@@ -11,24 +11,34 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
-import {
-  createCartoon,
-  createCartoonImage,
-  generateThumbnail,
-} from "@/lib/cartoon-storage";
 import { useAdmin } from "@/hooks/use-admin";
 import {
-  CartoonImage,
-  CartoonTag,
-  DEFAULT_TAGS,
-  CartoonTagCategory,
-} from "@/types/cartoon";
+  createCartoon,
+  uploadCartoonImage,
+  updateCartoon,
+} from "@/lib/supabase/cartoons";
+
+// 사용 가능한 태그 정의
+const AVAILABLE_SUB_SPECIALTIES = [
+  '백내장', '녹내장', '망막', '각막', '소아안과', '성형안과', '근시교정'
+];
+
+const AVAILABLE_SYMPTOMS = [
+  '시력저하', '눈부심', '야맹증', '복시', '안구건조', '충혈', '가려움', '이물감', '눈물과다'
+];
+
+interface UploadedImage {
+  id: string;
+  file: File;
+  preview: string;
+  order: number;
+}
 
 export default function NewCartoonPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
-  const { isAdmin, isLoaded } = useAdmin();
+  const { isAdmin, isLoaded, user } = useAdmin();
   
   // 폼 데이터
   const [formData, setFormData] = useState({
@@ -36,8 +46,9 @@ export default function NewCartoonPage() {
     description: "",
     isPublished: false,
   });
-  const [selectedTags, setSelectedTags] = useState<CartoonTag[]>([]);
-  const [images, setImages] = useState<CartoonImage[]>([]);
+  const [selectedSubSpecialties, setSelectedSubSpecialties] = useState<string[]>([]);
+  const [selectedSymptoms, setSelectedSymptoms] = useState<string[]>([]);
+  const [images, setImages] = useState<UploadedImage[]>([]);
 
   useEffect(() => {
     // Clerk admin 권한 확인
@@ -54,7 +65,7 @@ export default function NewCartoonPage() {
     const files = e.target.files;
     if (!files) return;
 
-    const newImages: CartoonImage[] = [];
+    const newImages: UploadedImage[] = [];
     
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
@@ -78,14 +89,20 @@ export default function NewCartoonPage() {
       }
       
       try {
-        const cartoonImage = await createCartoonImage(
+        // 이미지 미리보기 URL 생성
+        const preview = URL.createObjectURL(file);
+        
+        const uploadedImage: UploadedImage = {
+          id: `temp-${Date.now()}-${i}`,
           file,
-          images.length + newImages.length
-        );
-        newImages.push(cartoonImage);
+          preview,
+          order: images.length + newImages.length,
+        };
+        
+        newImages.push(uploadedImage);
       } catch (error) {
-        console.error("이미지 업로드 실패:", error);
-        alert(`${file.name} 업로드에 실패했습니다.`);
+        console.error("이미지 처리 실패:", error);
+        alert(`${file.name} 처리에 실패했습니다.`);
       }
     }
     
@@ -93,9 +110,13 @@ export default function NewCartoonPage() {
   };
 
   const handleRemoveImage = (imageId: string) => {
-    setImages(images.filter(img => img.id !== imageId));
+    const imageToRemove = images.find(img => img.id === imageId);
+    if (imageToRemove) {
+      // 미리보기 URL 정리
+      URL.revokeObjectURL(imageToRemove.preview);
+    }
     
-    // 순서 재정렬
+    // 이미지 제거하고 순서 재정렬
     setImages(prev => 
       prev.filter(img => img.id !== imageId)
         .map((img, index) => ({ ...img, order: index }))
@@ -132,14 +153,20 @@ export default function NewCartoonPage() {
     setDraggedIndex(null);
   };
 
-  const toggleTag = (tag: CartoonTag) => {
-    const isSelected = selectedTags.some(t => t.id === tag.id);
-    
-    if (isSelected) {
-      setSelectedTags(selectedTags.filter(t => t.id !== tag.id));
-    } else {
-      setSelectedTags([...selectedTags, tag]);
-    }
+  const toggleSubSpecialty = (specialty: string) => {
+    setSelectedSubSpecialties(prev =>
+      prev.includes(specialty)
+        ? prev.filter(s => s !== specialty)
+        : [...prev, specialty]
+    );
+  };
+
+  const toggleSymptom = (symptom: string) => {
+    setSelectedSymptoms(prev =>
+      prev.includes(symptom)
+        ? prev.filter(s => s !== symptom)
+        : [...prev, symptom]
+    );
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -156,32 +183,137 @@ export default function NewCartoonPage() {
       return;
     }
     
-    if (selectedTags.length === 0) {
+    if (selectedSubSpecialties.length === 0 && selectedSymptoms.length === 0) {
       alert("최소 1개 이상의 태그를 선택해주세요.");
+      return;
+    }
+
+    if (!user?.id) {
+      alert("사용자 정보를 확인할 수 없습니다. 다시 로그인해주세요.");
       return;
     }
     
     setLoading(true);
     
     try {
-      // 썸네일 생성
-      const thumbnail = generateThumbnail(images);
+      console.log('📝 관리자 - 새 만화 생성 시작:', formData.title.trim());
       
-      // 만화 생성
-      createCartoon({
+      // 먼저 만화 레코드를 생성
+      const newCartoon = await createCartoon({
         title: formData.title.trim(),
-        description: formData.description.trim(),
-        tags: selectedTags,
-        images: images,
-        thumbnail,
-        isPublished: formData.isPublished,
+        description: formData.description.trim() || null,
+        sub_specialty: selectedSubSpecialties,
+        symptom: selectedSymptoms,
+        cartoons_url: [], // 이미지 업로드 후 업데이트
+        is_public: formData.isPublished,
+        created_by: user.id, // 현재 사용자 ID 추가
       });
       
-      alert("만화가 등록되었습니다.");
+      console.log('✅ 만화 레코드 생성 완료:', newCartoon.id);
+      
+      // 이미지 업로드
+      console.log('🚀 이미지 업로드 프로세스 시작 - 전체 이미지 수:', images.length);
+      const uploadedUrls: string[] = [];
+      const uploadErrors: { index: number, fileName: string, error: any }[] = [];
+      
+      for (let i = 0; i < images.length; i++) {
+        const image = images[i];
+        let uploadSuccess = false;
+        let retryCount = 0;
+        const maxRetries = 2;
+        
+        while (!uploadSuccess && retryCount <= maxRetries) {
+          try {
+            const retryText = retryCount > 0 ? ` (재시도 ${retryCount}/${maxRetries})` : '';
+            console.group(`🖼️ 이미지 업로드 진행 중: ${i + 1}/${images.length}${retryText}`);
+            console.log('📁 파일 정보:', {
+              name: image.file.name,
+              size: `${(image.file.size / (1024 * 1024)).toFixed(2)} MB`,
+              type: image.file.type,
+              cartoonId: newCartoon.id,
+              imageIndex: i,
+              retryAttempt: retryCount
+            });
+            
+            // 재시도 시 잠시 대기 (네트워크 이슈 방지)
+            if (retryCount > 0) {
+              console.log(`⏳ 재시도 전 대기 중... (${retryCount * 1000}ms)`);
+              await new Promise(resolve => setTimeout(resolve, retryCount * 1000));
+            }
+            
+            const imageUrl = await uploadCartoonImage(image.file, newCartoon.id, i);
+            
+            console.log('✅ 업로드 성공 - URL:', imageUrl);
+            uploadedUrls.push(imageUrl);
+            uploadSuccess = true;
+            console.groupEnd();
+            
+          } catch (error) {
+            retryCount++;
+            console.error(`❌ 이미지 ${i + 1} 업로드 시도 ${retryCount} 실패:`, {
+              fileName: image.file.name,
+              fileSize: image.file.size,
+              fileType: image.file.type,
+              error: error,
+              willRetry: retryCount <= maxRetries
+            });
+            
+            // 에러 세부 정보 로깅
+            if (error instanceof Error) {
+              console.error('에러 상세:', {
+                name: error.name,
+                message: error.message,
+                stack: error.stack?.substring(0, 200)
+              });
+            }
+            
+            // 최종 실패시에만 에러 목록에 추가
+            if (retryCount > maxRetries) {
+              uploadErrors.push({
+                index: i,
+                fileName: image.file.name,
+                error: error
+              });
+              console.error(`❌ 이미지 ${i + 1} 최종 업로드 실패 (${maxRetries + 1}회 시도 후 포기)`);
+            }
+            
+            console.groupEnd();
+          }
+        }
+      }
+      
+      console.log('🎯 업로드 프로세스 완료 결과:', {
+        총_이미지수: images.length,
+        성공한_업로드: uploadedUrls.length,
+        실패한_업로드: uploadErrors.length,
+        실패_목록: uploadErrors.map(err => `${err.fileName} (인덱스: ${err.index})`)
+      });
+      
+      // 업로드된 이미지 URL을 만화에 업데이트
+      if (uploadedUrls.length > 0) {
+        await updateCartoon(newCartoon.id, {
+          cartoons_url: uploadedUrls,
+        });
+        console.log('✅ 이미지 URL 업데이트 완료:', uploadedUrls.length, '개');
+      }
+      
+      // 미리보기 URL 정리
+      images.forEach(img => URL.revokeObjectURL(img.preview));
+      
+      // 결과에 따른 메시지 표시
+      if (uploadErrors.length === 0) {
+        alert(`✅ 만화가 성공적으로 등록되었습니다! (이미지 ${uploadedUrls.length}개 모두 업로드 완료)`);
+      } else if (uploadedUrls.length > 0) {
+        const failedFileNames = uploadErrors.map(err => err.fileName).join(', ');
+        alert(`⚠️ 만화가 등록되었지만 일부 이미지 업로드에 실패했습니다.\n\n✅ 성공: ${uploadedUrls.length}개\n❌ 실패: ${uploadErrors.length}개\n\n실패한 파일: ${failedFileNames}\n\n브라우저 개발자 도구(F12)의 콘솔을 확인하시면 자세한 에러 정보를 볼 수 있습니다.`);
+      } else {
+        const failedFileNames = uploadErrors.map(err => err.fileName).join(', ');
+        alert(`❌ 만화는 등록되었지만 모든 이미지 업로드에 실패했습니다.\n\n실패한 파일: ${failedFileNames}\n\n브라우저 개발자 도구(F12)의 콘솔을 확인하신 후 다시 시도해주세요.`);
+      }
       router.push("/cartoons/admin");
     } catch (error) {
-      console.error("만화 등록 실패:", error);
-      alert("만화 등록에 실패했습니다.");
+      console.error("❌ 만화 등록 실패:", error);
+      alert("만화 등록에 실패했습니다. 다시 시도해주세요.");
     } finally {
       setLoading(false);
     }
@@ -258,18 +390,18 @@ export default function NewCartoonPage() {
             <div>
               <h3 className="text-sm font-semibold text-slate-700 mb-2">전문분야</h3>
               <div className="flex flex-wrap gap-2">
-                {DEFAULT_TAGS.filter(tag => tag.category === CartoonTagCategory.SPECIALTY).map(tag => (
+                {AVAILABLE_SUB_SPECIALTIES.map(specialty => (
                   <Badge
-                    key={tag.id}
-                    variant={selectedTags.some(t => t.id === tag.id) ? "default" : "outline"}
+                    key={specialty}
+                    variant={selectedSubSpecialties.includes(specialty) ? "default" : "outline"}
                     className={`cursor-pointer h-8 px-3 text-sm font-medium transition-all ${
-                      selectedTags.some(t => t.id === tag.id)
+                      selectedSubSpecialties.includes(specialty)
                         ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600"
                         : "hover:bg-slate-100 border-slate-300"
                     }`}
-                    onClick={() => toggleTag(tag)}
+                    onClick={() => toggleSubSpecialty(specialty)}
                   >
-                    {tag.name}
+                    {specialty}
                   </Badge>
                 ))}
               </div>
@@ -279,27 +411,29 @@ export default function NewCartoonPage() {
             <div>
               <h3 className="text-sm font-semibold text-slate-700 mb-2">증상</h3>
               <div className="flex flex-wrap gap-2">
-                {DEFAULT_TAGS.filter(tag => tag.category === CartoonTagCategory.CONDITION).map(tag => (
+                {AVAILABLE_SYMPTOMS.map(symptom => (
                   <Badge
-                    key={tag.id}
-                    variant={selectedTags.some(t => t.id === tag.id) ? "default" : "outline"}
+                    key={symptom}
+                    variant={selectedSymptoms.includes(symptom) ? "default" : "outline"}
                     className={`cursor-pointer h-8 px-3 text-sm font-medium transition-all ${
-                      selectedTags.some(t => t.id === tag.id)
+                      selectedSymptoms.includes(symptom)
                         ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600"
                         : "hover:bg-slate-100 border-slate-300"
                     }`}
-                    onClick={() => toggleTag(tag)}
+                    onClick={() => toggleSymptom(symptom)}
                   >
-                    {tag.name}
+                    {symptom}
                   </Badge>
                 ))}
               </div>
             </div>
             
-            {selectedTags.length > 0 && (
+            {(selectedSubSpecialties.length > 0 || selectedSymptoms.length > 0) && (
               <div className="pt-4 border-t">
                 <p className="text-sm font-medium text-slate-600">
-                  선택된 태그: <span className="text-blue-600">{selectedTags.map(t => t.name).join(", ")}</span>
+                  선택된 태그: <span className="text-blue-600">
+                    {[...selectedSubSpecialties, ...selectedSymptoms].join(", ")}
+                  </span>
                 </p>
               </div>
             )}
@@ -353,18 +487,16 @@ export default function NewCartoonPage() {
                       <GripVertical className="w-4 h-4 text-slate-400" />
                       <div className="w-16 h-16 bg-slate-200 rounded overflow-hidden flex-shrink-0">
                         <img
-                          src={image.url}
+                          src={image.preview}
                           alt={`이미지 ${index + 1}`}
                           className="w-full h-full object-cover"
                         />
                       </div>
                       <div className="flex-1">
                         <p className="text-sm font-medium">이미지 {index + 1}</p>
-                        {image.width && image.height && (
-                          <p className="text-xs text-slate-500">
-                            {image.width} x {image.height}
-                          </p>
-                        )}
+                        <p className="text-xs text-slate-500">
+                          {image.file.name} ({(image.file.size / (1024 * 1024)).toFixed(2)} MB)
+                        </p>
                       </div>
                       <Button
                         type="button"

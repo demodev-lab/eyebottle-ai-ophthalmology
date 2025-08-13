@@ -14,26 +14,32 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
-  getCartoons,
-  sortCartoons,
-  createSampleCartoons,
-} from "@/lib/cartoon-storage";
-import {
-  Cartoon,
+  getPublicCartoons,
   CartoonFilter,
   CartoonSortOption,
-  DEFAULT_TAGS,
-  CartoonTagCategory,
-} from "@/types/cartoon";
+} from "@/lib/supabase/cartoons";
+import type { Tables } from "@/database.types";
 import { StickyAppHeader } from "@/components/common/app-header";
 import { useAdmin } from "@/hooks/use-admin";
 
+type EyeCartoon = Tables<'eye_cartoons'>;
+
+// 사용 가능한 태그 정의
+const AVAILABLE_SUB_SPECIALTIES = [
+  '백내장', '녹내장', '망막', '각막', '소아안과', '성형안과', '근시교정'
+];
+
+const AVAILABLE_SYMPTOMS = [
+  '시력저하', '눈부심', '야맹증', '복시', '안구건조', '충혈', '가려움', '이물감', '눈물과다'
+];
+
 export default function CartoonsPage() {
-  const [cartoons, setCartoons] = useState<Cartoon[]>([]);
-  const [filteredCartoons, setFilteredCartoons] = useState<Cartoon[]>([]);
+  const [cartoons, setCartoons] = useState<EyeCartoon[]>([]);
+  const [filteredCartoons, setFilteredCartoons] = useState<EyeCartoon[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [sortOption, setSortOption] = useState<CartoonSortOption>(CartoonSortOption.LATEST);
+  const [selectedSubSpecialty, setSelectedSubSpecialty] = useState<string[]>([]);
+  const [selectedSymptom, setSelectedSymptom] = useState<string[]>([]);
+  const [sortOption, setSortOption] = useState<CartoonSortOption>("latest");
   const [loading, setLoading] = useState(true);
   
   // Clerk admin 체크
@@ -41,10 +47,6 @@ export default function CartoonsPage() {
 
   // 초기 데이터 로드
   useEffect(() => {
-    // 샘플 데이터 생성 (처음 실행 시)
-    createSampleCartoons();
-    
-    // 만화 목록 로드
     loadCartoons();
   }, []);
   
@@ -56,19 +58,17 @@ export default function CartoonsPage() {
   // 필터링 및 정렬
   useEffect(() => {
     applyFiltersAndSort();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cartoons, searchQuery, selectedTags, sortOption]);
+  }, [cartoons, searchQuery, selectedSubSpecialty, selectedSymptom, sortOption]);
 
-  const loadCartoons = () => {
+  const loadCartoons = async () => {
     setLoading(true);
     try {
-      const filter: CartoonFilter = {
-        isPublished: true, // 게시된 만화만 표시
-      };
-      const allCartoons = getCartoons(filter);
-      setCartoons(allCartoons);
+      console.log('📚 공개 만화 목록 로드 시작');
+      const cartoonsData = await getPublicCartoons();
+      setCartoons(cartoonsData);
+      console.log('✅ 공개 만화 목록 로드 완료:', cartoonsData.length, '개');
     } catch (error) {
-      console.error("만화 로드 실패:", error);
+      console.error("❌ 만화 로드 실패:", error);
     } finally {
       setLoading(false);
     }
@@ -77,10 +77,19 @@ export default function CartoonsPage() {
   const applyFiltersAndSort = () => {
     let filtered = [...cartoons];
 
-    // 태그 필터
-    if (selectedTags.length > 0) {
+    // 전문분야 태그 필터
+    if (selectedSubSpecialty.length > 0) {
       filtered = filtered.filter(cartoon =>
-        cartoon.tags.some(tag => selectedTags.includes(tag.id))
+        cartoon.sub_specialty && 
+        cartoon.sub_specialty.some(specialty => selectedSubSpecialty.includes(specialty))
+      );
+    }
+
+    // 증상 태그 필터
+    if (selectedSymptom.length > 0) {
+      filtered = filtered.filter(cartoon =>
+        cartoon.symptom && 
+        cartoon.symptom.some(symptom => selectedSymptom.includes(symptom))
       );
     }
 
@@ -91,7 +100,8 @@ export default function CartoonsPage() {
         cartoon =>
           cartoon.title.toLowerCase().includes(query) ||
           cartoon.description?.toLowerCase().includes(query) ||
-          cartoon.tags.some(tag => tag.name.toLowerCase().includes(query))
+          (cartoon.sub_specialty && cartoon.sub_specialty.some(tag => tag.toLowerCase().includes(query))) ||
+          (cartoon.symptom && cartoon.symptom.some(tag => tag.toLowerCase().includes(query)))
       );
     }
 
@@ -101,11 +111,35 @@ export default function CartoonsPage() {
     setFilteredCartoons(filtered);
   };
 
-  const toggleTag = (tagId: string) => {
-    setSelectedTags(prev =>
-      prev.includes(tagId)
-        ? prev.filter(id => id !== tagId)
-        : [...prev, tagId]
+  const sortCartoons = (cartoons: EyeCartoon[], sortBy: CartoonSortOption): EyeCartoon[] => {
+    const sorted = [...cartoons];
+    
+    switch (sortBy) {
+      case "latest":
+        return sorted.sort((a, b) => 
+          new Date(b.created_at).getTime() - new Date(a.created_at).getTime()
+        );
+      case "popular":
+      case "view_count":
+        return sorted.sort((a, b) => (b.view_count || 0) - (a.view_count || 0));
+      default:
+        return sorted;
+    }
+  };
+
+  const toggleSubSpecialty = (specialty: string) => {
+    setSelectedSubSpecialty(prev =>
+      prev.includes(specialty)
+        ? prev.filter(id => id !== specialty)
+        : [...prev, specialty]
+    );
+  };
+
+  const toggleSymptom = (symptom: string) => {
+    setSelectedSymptom(prev =>
+      prev.includes(symptom)
+        ? prev.filter(id => id !== symptom)
+        : [...prev, symptom]
     );
   };
 
@@ -169,9 +203,9 @@ export default function CartoonsPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={CartoonSortOption.LATEST}>최신순</SelectItem>
-              <SelectItem value={CartoonSortOption.POPULAR}>인기순</SelectItem>
-              <SelectItem value={CartoonSortOption.DOWNLOAD}>다운로드순</SelectItem>
+              <SelectItem value="latest">최신순</SelectItem>
+              <SelectItem value="popular">인기순</SelectItem>
+              <SelectItem value="view_count">조회순</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -193,18 +227,18 @@ export default function CartoonsPage() {
           <div>
             <h3 className="text-sm font-semibold text-slate-700 mb-3">전문분야</h3>
             <div className="flex flex-wrap gap-2">
-              {DEFAULT_TAGS.filter(tag => tag.category === CartoonTagCategory.SPECIALTY).map(tag => (
+              {AVAILABLE_SUB_SPECIALTIES.map(specialty => (
                 <Badge
-                  key={tag.id}
-                  variant={selectedTags.includes(tag.id) ? "default" : "outline"}
+                  key={specialty}
+                  variant={selectedSubSpecialty.includes(specialty) ? "default" : "outline"}
                   className={`cursor-pointer h-8 px-3 text-sm font-medium transition-all ${
-                    selectedTags.includes(tag.id) 
+                    selectedSubSpecialty.includes(specialty) 
                       ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600" 
                       : "hover:bg-slate-100 border-slate-300"
                   }`}
-                  onClick={() => toggleTag(tag.id)}
+                  onClick={() => toggleSubSpecialty(specialty)}
                 >
-                  {tag.name}
+                  {specialty}
                 </Badge>
               ))}
             </div>
@@ -214,18 +248,18 @@ export default function CartoonsPage() {
           <div>
             <h3 className="text-sm font-semibold text-slate-700 mb-3">증상</h3>
             <div className="flex flex-wrap gap-2">
-              {DEFAULT_TAGS.filter(tag => tag.category === CartoonTagCategory.CONDITION).map(tag => (
+              {AVAILABLE_SYMPTOMS.map(symptom => (
                 <Badge
-                  key={tag.id}
-                  variant={selectedTags.includes(tag.id) ? "default" : "outline"}
+                  key={symptom}
+                  variant={selectedSymptom.includes(symptom) ? "default" : "outline"}
                   className={`cursor-pointer h-8 px-3 text-sm font-medium transition-all ${
-                    selectedTags.includes(tag.id) 
+                    selectedSymptom.includes(symptom) 
                       ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600" 
                       : "hover:bg-slate-100 border-slate-300"
                   }`}
-                  onClick={() => toggleTag(tag.id)}
+                  onClick={() => toggleSymptom(symptom)}
                 >
-                  {tag.name}
+                  {symptom}
                 </Badge>
               ))}
             </div>
@@ -259,7 +293,7 @@ export default function CartoonsPage() {
                         </span>
                       </div>
                     )}
-                    {cartoon.viewCount > 100 && (
+                    {(cartoon.view_count || 0) > 100 && (
                       <div className="absolute top-3 right-3 z-10">
                         <span className="inline-flex items-center px-3 py-1 text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-red-500 rounded-full shadow-lg">
                           🔥 HOT
@@ -267,9 +301,9 @@ export default function CartoonsPage() {
                       </div>
                     )}
                     
-                    {cartoon.thumbnail ? (
+                    {cartoon.cartoons_url && cartoon.cartoons_url.length > 0 ? (
                       <img
-                        src={cartoon.thumbnail}
+                        src={cartoon.cartoons_url[0]}
                         alt={cartoon.title}
                         className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
                       />
@@ -289,11 +323,7 @@ export default function CartoonsPage() {
                         <div className="flex items-center gap-4 text-white/90 text-xs">
                           <span className="flex items-center gap-1">
                             <Eye className="w-3 h-3" />
-                            {formatCount(cartoon.viewCount)}
-                          </span>
-                          <span className="flex items-center gap-1">
-                            <Download className="w-3 h-3" />
-                            {formatCount(cartoon.downloadCount)}
+                            {formatCount(cartoon.view_count || 0)}
                           </span>
                         </div>
                       </div>
@@ -308,41 +338,43 @@ export default function CartoonsPage() {
                     
                     {/* 태그 */}
                     <div className="flex flex-wrap gap-2 mb-4">
-                      {cartoon.tags.slice(0, 2).map(tag => (
-                        <Badge key={tag.id} variant="secondary" className="text-xs h-7 px-3 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border-blue-200 font-medium shadow-sm">
-                          {tag.name}
-                        </Badge>
-                      ))}
-                      {cartoon.tags.length > 2 && (
-                        <Badge variant="secondary" className="text-xs h-7 px-3 bg-gradient-to-r from-slate-50 to-gray-50 text-slate-600 border-slate-200 font-medium shadow-sm">
-                          +{cartoon.tags.length - 2}
+                      {/* 전문분야 태그 최대 1개 */}
+                      {cartoon.sub_specialty && cartoon.sub_specialty.length > 0 && (
+                        <Badge variant="secondary" className="text-xs h-7 px-3 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border-blue-200 font-medium shadow-sm">
+                          {cartoon.sub_specialty[0]}
                         </Badge>
                       )}
+                      {/* 증상 태그 최대 1개 */}
+                      {cartoon.symptom && cartoon.symptom.length > 0 && (
+                        <Badge variant="secondary" className="text-xs h-7 px-3 bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-green-200 font-medium shadow-sm">
+                          {cartoon.symptom[0]}
+                        </Badge>
+                      )}
+                      {/* 추가 태그 개수 표시 */}
+                      {(() => {
+                        const totalTags = (cartoon.sub_specialty?.length || 0) + (cartoon.symptom?.length || 0);
+                        const displayedTags = 
+                          (cartoon.sub_specialty && cartoon.sub_specialty.length > 0 ? 1 : 0) + 
+                          (cartoon.symptom && cartoon.symptom.length > 0 ? 1 : 0);
+                        const remainingTags = totalTags - displayedTags;
+                        
+                        return remainingTags > 0 ? (
+                          <Badge variant="secondary" className="text-xs h-7 px-3 bg-gradient-to-r from-slate-50 to-gray-50 text-slate-600 border-slate-200 font-medium shadow-sm">
+                            +{remainingTags}
+                          </Badge>
+                        ) : null;
+                      })()}
                     </div>
 
                     {/* 통계 */}
                     <div className="pt-4 border-t border-slate-100">
-                      <div className="grid grid-cols-3 gap-3">
+                      <div className="grid grid-cols-1 gap-3">
                         <div className="flex flex-col items-center">
                           <div className="p-2 bg-blue-50 rounded-lg mb-1 group-hover:bg-blue-100 transition-colors">
                             <Eye className="w-4 h-4 text-blue-600" />
                           </div>
-                          <span className="text-sm font-bold text-slate-700">{formatCount(cartoon.viewCount)}</span>
+                          <span className="text-sm font-bold text-slate-700">{formatCount(cartoon.view_count || 0)}</span>
                           <span className="text-xs text-slate-500">조회</span>
-                        </div>
-                        <div className="flex flex-col items-center">
-                          <div className="p-2 bg-green-50 rounded-lg mb-1 group-hover:bg-green-100 transition-colors">
-                            <Download className="w-4 h-4 text-green-600" />
-                          </div>
-                          <span className="text-sm font-bold text-slate-700">{formatCount(cartoon.downloadCount)}</span>
-                          <span className="text-xs text-slate-500">다운로드</span>
-                        </div>
-                        <div className="flex flex-col items-center">
-                          <div className="p-2 bg-purple-50 rounded-lg mb-1 group-hover:bg-purple-100 transition-colors">
-                            <Printer className="w-4 h-4 text-purple-600" />
-                          </div>
-                          <span className="text-sm font-bold text-slate-700">{formatCount(cartoon.printCount)}</span>
-                          <span className="text-xs text-slate-500">인쇄</span>
                         </div>
                       </div>
                     </div>
