@@ -25,6 +25,9 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
+# prompts folder (contains sensitive information)
+prompts/
+
 # local env files
 .env*.local
 .env.production
