@@ -1,0 +1,595 @@
+"use client";
+
+import { useState, useEffect, useCallback } from 'react';
+import { useUser } from '@clerk/nextjs';
+import { chatbotV2Storage } from '@/lib/chatbot-v2/storage';
+import type { ChatbotV2UserExample, ExampleCategory } from '@/lib/chatbot-v2/storage';
+
+export default function ChatbotV2ExamplesPage() {
+  const { user, isLoaded } = useUser();
+  const [examples, setExamples] = useState<ChatbotV2UserExample[]>([]);
+  const [categories, setCategories] = useState<ExampleCategory[]>([]);
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  
+  // 예시 편집 상태
+  const [editingExample, setEditingExample] = useState<ChatbotV2UserExample | null>(null);
+  const [showAddForm, setShowAddForm] = useState(false);
+  
+  // 새 예시 폼 데이터
+  const [newExample, setNewExample] = useState({
+    category: 'diagnosis_certificate',
+    title: '',
+    input_example: '',
+    output_example: '',
+    tags: [] as string[]
+  });
+
+  const loadData = useCallback(() => {
+    if (!user?.id) return;
+    
+    try {
+      const userExamples = chatbotV2Storage.examples.getUserExamples(user.id);
+      const availableCategories = chatbotV2Storage.examples.getCategories();
+      
+      setExamples(userExamples);
+      setCategories(availableCategories);
+      
+      console.log('📝 예시 데이터 로드 완료:', {
+        examples: userExamples.length,
+        categories: availableCategories.length
+      });
+    } catch (error) {
+      console.error('❌ 예시 데이터 로드 실패:', error);
+      showMessage('error', '데이터를 불러오는데 실패했습니다');
+    }
+  }, [user?.id]);
+
+  // 초기 데이터 로드
+  useEffect(() => {
+    if (!user?.id) return;
+    
+    loadData();
+  }, [user?.id, loadData]);
+
+  const showMessage = (type: 'success' | 'error', text: string) => {
+    setMessage({ type, text });
+    setTimeout(() => setMessage(null), 5000);
+  };
+
+  // 필터링된 예시 목록
+  const filteredExamples = examples.filter(example => {
+    const matchesCategory = selectedCategory === 'all' || example.category === selectedCategory;
+    const matchesSearch = !searchQuery || 
+      example.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      example.input_example.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      example.output_example.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      example.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+    
+    return matchesCategory && matchesSearch;
+  });
+
+  // 예시 추가
+  const handleAddExample = async () => {
+    if (!user?.id || !newExample.title.trim() || !newExample.input_example.trim() || !newExample.output_example.trim()) {
+      showMessage('error', '모든 필수 항목을 입력해주세요');
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const added = chatbotV2Storage.examples.addExample(user.id, {
+        ...newExample,
+        order_index: examples.length,
+        is_active: true
+      });
+      
+      setExamples(prev => [...prev, added]);
+      setNewExample({
+        category: 'diagnosis_certificate',
+        title: '',
+        input_example: '',
+        output_example: '',
+        tags: []
+      });
+      setShowAddForm(false);
+      
+      showMessage('success', '예시가 추가되었습니다');
+    } catch (error) {
+      console.error('❌ 예시 추가 실패:', error);
+      showMessage('error', '예시 추가에 실패했습니다');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 예시 수정
+  const handleUpdateExample = async () => {
+    if (!user?.id || !editingExample) return;
+
+    setIsLoading(true);
+    try {
+      const updated = chatbotV2Storage.examples.updateExample(user.id, editingExample.id, editingExample);
+      
+      if (updated) {
+        setExamples(prev => prev.map(ex => ex.id === updated.id ? updated : ex));
+        setEditingExample(null);
+        showMessage('success', '예시가 수정되었습니다');
+      }
+    } catch (error) {
+      console.error('❌ 예시 수정 실패:', error);
+      showMessage('error', '예시 수정에 실패했습니다');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 예시 삭제
+  const handleDeleteExample = async (exampleId: string) => {
+    if (!user?.id || !confirm('정말 이 예시를 삭제하시겠습니까?')) return;
+
+    setIsLoading(true);
+    try {
+      const success = chatbotV2Storage.examples.deleteExample(user.id, exampleId);
+      
+      if (success) {
+        setExamples(prev => prev.filter(ex => ex.id !== exampleId));
+        showMessage('success', '예시가 삭제되었습니다');
+      }
+    } catch (error) {
+      console.error('❌ 예시 삭제 실패:', error);
+      showMessage('error', '예시 삭제에 실패했습니다');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 예시 활성화/비활성화
+  const handleToggleExample = async (exampleId: string) => {
+    if (!user?.id) return;
+
+    try {
+      const success = chatbotV2Storage.examples.toggleExample(user.id, exampleId);
+      
+      if (success) {
+        setExamples(prev => prev.map(ex => 
+          ex.id === exampleId ? { ...ex, is_active: !ex.is_active } : ex
+        ));
+      }
+    } catch (error) {
+      console.error('❌ 예시 상태 변경 실패:', error);
+      showMessage('error', '상태 변경에 실패했습니다');
+    }
+  };
+
+  // 기본 템플릿 설치
+  const handleInstallTemplates = async () => {
+    if (!user?.id || !confirm('기본 예시 템플릿을 설치하시겠습니까?')) return;
+
+    setIsLoading(true);
+    try {
+      const installed = chatbotV2Storage.examples.installDefaultTemplates(user.id);
+      setExamples(prev => [...prev, ...installed]);
+      showMessage('success', `${installed.length}개의 기본 템플릿이 설치되었습니다`);
+    } catch (error) {
+      console.error('❌ 템플릿 설치 실패:', error);
+      showMessage('error', '템플릿 설치에 실패했습니다');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // 예시 내보내기
+  const handleExportExamples = () => {
+    if (!user?.id) return;
+
+    try {
+      const exportData = chatbotV2Storage.examples.exportExamples(user.id);
+      const blob = new Blob([exportData], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `chatbot-v2-examples-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      
+      showMessage('success', '예시 데이터가 내보내기되었습니다');
+    } catch (error) {
+      console.error('❌ 예시 내보내기 실패:', error);
+      showMessage('error', '내보내기에 실패했습니다');
+    }
+  };
+
+  // 예시 가져오기
+  const handleImportExamples = (event: React.ChangeEvent<HTMLInputElement>) => {
+    if (!user?.id) return;
+    
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const content = e.target?.result as string;
+        const imported = chatbotV2Storage.examples.importExamples(user.id, content);
+        setExamples(prev => [...prev, ...imported]);
+        showMessage('success', `${imported.length}개의 예시가 가져오기되었습니다`);
+      } catch (error) {
+        console.error('❌ 예시 가져오기 실패:', error);
+        showMessage('error', '가져오기에 실패했습니다');
+      }
+    };
+    reader.readAsText(file);
+    
+    // 파일 입력 초기화
+    event.target.value = '';
+  };
+
+  const getCategoryInfo = (categoryId: string) => {
+    return categories.find(cat => cat.id === categoryId) || {
+      name: categoryId,
+      color: '#6B7280'
+    };
+  };
+
+  if (!isLoaded) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
+
+  if (!user) {
+    return (
+      <div className="text-center py-12">
+        <h2 className="text-xl font-semibold text-gray-900 mb-4">로그인이 필요합니다</h2>
+        <p className="text-gray-600">예시 관리를 사용하려면 로그인해주세요.</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-6xl mx-auto">
+      {/* 헤더 */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200/60 p-6 mb-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-gray-900">예시 관리</h1>
+            <p className="text-gray-600 mt-1">Few-Shot Learning을 위한 사용자 예시 관리</p>
+          </div>
+          
+          <div className="flex items-center space-x-3">
+            <button
+              onClick={() => setShowAddForm(true)}
+              className="px-4 py-2 text-sm bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              ➕ 예시 추가
+            </button>
+            <button
+              onClick={handleInstallTemplates}
+              disabled={isLoading}
+              className="px-4 py-2 text-sm bg-green-600 text-white rounded-lg hover:bg-green-700 disabled:opacity-50 transition-colors"
+            >
+              📦 기본 템플릿
+            </button>
+            <button
+              onClick={handleExportExamples}
+              className="px-4 py-2 text-sm bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
+            >
+              📤 내보내기
+            </button>
+            <label className="px-4 py-2 text-sm bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors cursor-pointer">
+              📥 가져오기
+              <input
+                type="file"
+                accept=".json"
+                onChange={handleImportExamples}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
+        
+        {message && (
+          <div className={`mt-4 p-3 rounded-lg ${
+            message.type === 'success' 
+              ? 'bg-green-50 border border-green-200 text-green-700' 
+              : 'bg-red-50 border border-red-200 text-red-700'
+          }`}>
+            {message.text}
+          </div>
+        )}
+      </div>
+
+      {/* 필터 및 검색 */}
+      <div className="bg-white rounded-xl shadow-sm border border-slate-200/60 p-6 mb-6">
+        <div className="flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+          {/* 카테고리 필터 */}
+          <div className="flex items-center space-x-3">
+            <span className="text-sm font-medium text-gray-700">카테고리:</span>
+            <select
+              value={selectedCategory}
+              onChange={(e) => setSelectedCategory(e.target.value)}
+              className="px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm"
+            >
+              <option value="all">전체</option>
+              {categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {category.name}
+                </option>
+              ))}
+            </select>
+          </div>
+          
+          {/* 검색 */}
+          <div className="flex items-center space-x-3">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="예시 검색..."
+              className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm w-64"
+            />
+            <div className="text-sm text-gray-500">
+              {filteredExamples.length}개 / 전체 {examples.length}개
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* 예시 목록 */}
+      <div className="space-y-4">
+        {filteredExamples.length === 0 ? (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200/60 p-12 text-center">
+            <div className="text-gray-400 text-6xl mb-4">📝</div>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">예시가 없습니다</h3>
+            <p className="text-gray-600 mb-4">
+              {examples.length === 0 
+                ? "첫 번째 예시를 추가하거나 기본 템플릿을 설치해보세요"
+                : "검색 조건과 일치하는 예시가 없습니다"
+              }
+            </p>
+            {examples.length === 0 && (
+              <div className="flex justify-center space-x-3">
+                <button
+                  onClick={() => setShowAddForm(true)}
+                  className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+                >
+                  예시 추가
+                </button>
+                <button
+                  onClick={handleInstallTemplates}
+                  className="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors"
+                >
+                  기본 템플릿 설치
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          filteredExamples.map((example) => {
+            const categoryInfo = getCategoryInfo(example.category);
+            
+            return (
+              <div
+                key={example.id}
+                className="bg-white rounded-xl shadow-sm border border-slate-200/60 p-6"
+              >
+                <div className="flex items-start justify-between mb-4">
+                  <div className="flex items-center space-x-3">
+                    <div 
+                      className="w-3 h-3 rounded-full"
+                      style={{ backgroundColor: categoryInfo.color }}
+                    />
+                    <div>
+                      <h3 className="text-lg font-semibold text-gray-900">{example.title}</h3>
+                      <div className="flex items-center space-x-2 mt-1">
+                        <span className="text-sm text-gray-500">{categoryInfo.name}</span>
+                        <span className={`px-2 py-1 rounded text-xs font-medium ${
+                          example.is_active 
+                            ? 'bg-green-100 text-green-800' 
+                            : 'bg-gray-100 text-gray-800'
+                        }`}>
+                          {example.is_active ? '활성' : '비활성'}
+                        </span>
+                        {example.tags.length > 0 && (
+                          <div className="flex space-x-1">
+                            {example.tags.map((tag, index) => (
+                              <span
+                                key={index}
+                                className="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs"
+                              >
+                                #{tag}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="flex items-center space-x-2">
+                    <button
+                      onClick={() => handleToggleExample(example.id)}
+                      className={`px-3 py-1 text-xs rounded-lg transition-colors ${
+                        example.is_active
+                          ? 'text-orange-600 hover:bg-orange-50'
+                          : 'text-green-600 hover:bg-green-50'
+                      }`}
+                    >
+                      {example.is_active ? '비활성화' : '활성화'}
+                    </button>
+                    <button
+                      onClick={() => setEditingExample(example)}
+                      className="px-3 py-1 text-xs text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+                    >
+                      편집
+                    </button>
+                    <button
+                      onClick={() => handleDeleteExample(example.id)}
+                      className="px-3 py-1 text-xs text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                    >
+                      삭제
+                    </button>
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-700 mb-2">입력 예시</h4>
+                    <div className="bg-gray-50 rounded-lg p-3">
+                      <pre className="whitespace-pre-wrap text-sm text-gray-800 font-mono">
+                        {example.input_example}
+                      </pre>
+                    </div>
+                  </div>
+                  <div>
+                    <h4 className="text-sm font-medium text-gray-700 mb-2">출력 예시</h4>
+                    <div className="bg-blue-50 rounded-lg p-3">
+                      <pre className="whitespace-pre-wrap text-sm text-gray-800 font-mono">
+                        {example.output_example}
+                      </pre>
+                    </div>
+                  </div>
+                </div>
+                
+                <div className="mt-3 text-xs text-gray-500">
+                  생성: {new Date(example.created_at).toLocaleString()} | 
+                  수정: {new Date(example.updated_at).toLocaleString()}
+                </div>
+              </div>
+            );
+          })
+        )}
+      </div>
+
+      {/* 예시 추가/편집 모달 */}
+      {(showAddForm || editingExample) && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+          <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="p-6 border-b border-gray-200">
+              <h2 className="text-xl font-bold text-gray-900">
+                {editingExample ? '예시 편집' : '예시 추가'}
+              </h2>
+            </div>
+            
+            <div className="p-6 space-y-4">
+              {/* 기본 정보 */}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    카테고리 *
+                  </label>
+                  <select
+                    value={editingExample?.category || newExample.category}
+                    onChange={(e) => {
+                      if (editingExample) {
+                        setEditingExample({ ...editingExample, category: e.target.value });
+                      } else {
+                        setNewExample({ ...newExample, category: e.target.value });
+                      }
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  >
+                    {categories.map((category) => (
+                      <option key={category.id} value={category.id}>
+                        {category.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    제목 *
+                  </label>
+                  <input
+                    type="text"
+                    value={editingExample?.title || newExample.title}
+                    onChange={(e) => {
+                      if (editingExample) {
+                        setEditingExample({ ...editingExample, title: e.target.value });
+                      } else {
+                        setNewExample({ ...newExample, title: e.target.value });
+                      }
+                    }}
+                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    placeholder="예시 제목을 입력하세요"
+                  />
+                </div>
+              </div>
+              
+              {/* 입력/출력 예시 */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    입력 예시 *
+                  </label>
+                  <textarea
+                    value={editingExample?.input_example || newExample.input_example}
+                    onChange={(e) => {
+                      if (editingExample) {
+                        setEditingExample({ ...editingExample, input_example: e.target.value });
+                      } else {
+                        setNewExample({ ...newExample, input_example: e.target.value });
+                      }
+                    }}
+                    className="w-full h-48 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono text-sm"
+                    placeholder="사용자가 입력할 내용의 예시를 작성하세요"
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                    출력 예시 *
+                  </label>
+                  <textarea
+                    value={editingExample?.output_example || newExample.output_example}
+                    onChange={(e) => {
+                      if (editingExample) {
+                        setEditingExample({ ...editingExample, output_example: e.target.value });
+                      } else {
+                        setNewExample({ ...newExample, output_example: e.target.value });
+                      }
+                    }}
+                    className="w-full h-48 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none font-mono text-sm"
+                    placeholder="AI가 생성해야 할 내용의 예시를 작성하세요"
+                  />
+                </div>
+              </div>
+            </div>
+            
+            <div className="p-6 border-t border-gray-200 flex justify-end space-x-3">
+              <button
+                onClick={() => {
+                  setEditingExample(null);
+                  setShowAddForm(false);
+                  setNewExample({
+                    category: 'diagnosis_certificate',
+                    title: '',
+                    input_example: '',
+                    output_example: '',
+                    tags: []
+                  });
+                }}
+                className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+              >
+                취소
+              </button>
+              <button
+                onClick={editingExample ? handleUpdateExample : handleAddExample}
+                disabled={isLoading}
+                className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+              >
+                {isLoading ? '저장 중...' : '저장'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
