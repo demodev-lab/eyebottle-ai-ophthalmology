@@ -8,7 +8,7 @@ const API_KEYS = {
   gemini: process.env.GEMINI_API_KEY
 };
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     // 사용자 인증
     const { userId } = await auth();
@@ -69,7 +69,7 @@ export async function POST(request: NextRequest) {
     }
 
     const body = await request.json();
-    const { provider, systemPrompt } = body;
+    const { provider, systemPrompt: _systemPrompt } = body;
 
     // 실제 프로덕션에서는 이 설정들을 데이터베이스에 저장해야 함
     // 현재는 환경변수를 직접 수정할 수 없으므로 localStorage 사용을 유지

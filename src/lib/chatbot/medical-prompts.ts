@@ -243,7 +243,7 @@ ${Object.entries(MILITARY_SERVICE_CRITERIA.conditions).map(([condition, criteria
 ${INJURY_DIAGNOSIS_CRITERIA.subtitle}
 
 ${Object.entries(INJURY_DIAGNOSIS_CRITERIA.categories).map(([severity, conditions]) => 
-  `#### ${severity}\n${Object.entries(conditions).map(([name, criteria]) => `- ${criteria}`).join('\n')}`
+  `#### ${severity}\n${Object.entries(conditions).map(([_name, criteria]) => `- ${criteria}`).join('\n')}`
 ).join('\n\n')}
 
 ### 4. ${DRIVING_LICENSE_CRITERIA.title}

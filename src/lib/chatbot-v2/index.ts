@@ -20,7 +20,7 @@ export * from './providers/provider-manager';
 // 메인 챗봇 클래스
 import { assembleFullPrompt } from './loaders/prompt-assembler';
 import { generateAIResponse, getProviderManager } from './providers/provider-manager';
-import { chatbotV2Storage } from './storage';
+import { chatbotV2Storage as _chatbotV2Storage } from './storage';
 import type { ChatbotRequest, ChatbotResponse, ChatMessage } from './types';
 
 /**
@@ -63,7 +63,7 @@ export class ChatbotV2 {
       
       // Provider Manager 초기화 상태 확인
       console.log('🔧 Provider Manager 상태 확인...');
-      const manager = getProviderManager();
+      const _manager = getProviderManager();
       console.log('✅ Provider Manager 인스턴스 획득 완료');
       
       // 1. 프롬프트 조합 (파일 + DB + 전달받은 설정)
@@ -222,7 +222,7 @@ export class ChatbotV2 {
     try {
       const manager = getProviderManager();
       const providerHealth = await manager.healthCheck();
-      const stats = manager.getProviderStats();
+      const _stats = manager.getProviderStats();
       
       const healthyProviders = Object.values(providerHealth).filter(Boolean).length;
       const totalProviders = Object.keys(providerHealth).length;

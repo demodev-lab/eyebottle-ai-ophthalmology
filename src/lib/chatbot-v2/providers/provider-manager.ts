@@ -361,7 +361,7 @@ export class ProviderManager {
   /**
    * 모든 제공자 실패 시 Mock 응답 생성
    */
-  private createMockResponse(userMessage: string, lastError?: any): ProviderResponse {
+  private createMockResponse(userMessage: string, _lastError?: any): ProviderResponse {
     console.log('🎭 Mock 응답 생성 중...');
     
     // Mock 응답 내용 생성

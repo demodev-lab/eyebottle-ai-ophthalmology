@@ -3,7 +3,7 @@
  * 자연어로 입력된 날짜를 파싱
  */
 
-import { format, parse, addDays, subDays, startOfYear, endOfYear } from 'date-fns';
+import { format, addDays, subDays } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import type { ParsedDate } from '@/types/chatbot';
 
@@ -105,7 +105,7 @@ export function parseNaturalDate(input: string, baseDate: Date = new Date()): Pa
           parsed = parser(match);
           confidence = 0.85;
           break;
-        } catch (e) {
+        } catch {
           // 파싱 실패 시 다음 패턴 시도
         }
       }

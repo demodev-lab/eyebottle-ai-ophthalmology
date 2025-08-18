@@ -3,9 +3,7 @@
  * 파일 기반 시스템 프롬프트 + DB 사용자 예시 = Few-shot Learning 프롬프트
  */
 
-import { combinePrompts } from './file-prompt-loader';
 import { 
-  getActiveSystemConfig, 
   getUserExamples, 
   getUserExamplesByCategory,
   ensureSystemConfig
@@ -46,7 +44,7 @@ export async function assembleFullPrompt(
     if (passedSystemConfig?.medical_criteria) {
       console.log('✨ 관리자 설정 의료 기준 사용');
       const medicalCriteria = Object.entries(passedSystemConfig.medical_criteria)
-        .filter(([key, value]) => value)
+        .filter(([_key, value]) => value)
         .map(([key, value]) => {
           const title = key === 'disability' ? '장애진단' : 
                        key === 'military' ? '병역판정' : 
@@ -190,7 +188,7 @@ function buildFewShotSection(examples: ChatbotUserExample[], category?: string):
 export async function getPromptComponents(userId: string): Promise<PromptComponents> {
   try {
     // 1. 시스템 설정 확인
-    const systemConfig = await ensureSystemConfig();
+    const _systemConfig = await ensureSystemConfig();
     
     // 2. 기본 시스템 프롬프트
     const systemPrompt = getBaseSystemPrompt();

@@ -16,7 +16,7 @@ export async function loadMainPromptFile(): Promise<string | null> {
     const promptPath = path.join(process.cwd(), 'docs/chatbot-prompts/system-prompts/main-prompt.md');
     const content = await fs.readFile(promptPath, 'utf-8');
     return content;
-  } catch (error) {
+  } catch {
     console.log('메인 프롬프트 파일을 찾을 수 없어 내장 프롬프트를 사용합니다.');
     return null;
   }

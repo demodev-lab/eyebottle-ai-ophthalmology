@@ -27,13 +27,13 @@ export default function ChatbotV2AdminPage() {
   const [isEditingMedical, setIsEditingMedical] = useState(false);
   
   // 제공자 설정
-  const [providerConfig, setProviderConfig] = useState<ChatbotV2ProviderConfig | null>(null);
+  const [_providerConfig, setProviderConfig] = useState<ChatbotV2ProviderConfig | null>(null);
   const [primaryProvider, setPrimaryProvider] = useState<'gemini' | 'openai'>('gemini');
   const [fallbackEnabled, setFallbackEnabled] = useState(true);
   
   // OpenAI 모델 설정
-  const [openaiPrimaryModel, setOpenaiPrimaryModel] = useState('gpt-5-nano');
-  const [openaiFallbackModel, setOpenaiFallbackModel] = useState('gpt-4o-mini');
+  const [openaiPrimaryModel, _setOpenaiPrimaryModel] = useState('gpt-5-nano');
+  const [openaiFallbackModel, _setOpenaiFallbackModel] = useState('gpt-4o-mini');
   
   // API 상태 체크
   const [providerHealth, setProviderHealth] = useState<{
@@ -166,7 +166,7 @@ export default function ChatbotV2AdminPage() {
   };
   
   // OpenAI 모델 정보
-  const getModelInfo = (modelName: string) => {
+  const _getModelInfo = (modelName: string) => {
     const modelInfo: Record<string, { 
       description: string; 
       pricing: string; 

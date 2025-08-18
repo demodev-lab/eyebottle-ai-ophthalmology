@@ -3,7 +3,7 @@
  * 나중에 Supabase로 마이그레이션할 수 있도록 데이터 구조 호환성 유지
  */
 
-import type { Message, TokenUsage } from '@/types/chatbot';
+import type { TokenUsage } from '@/types/chatbot';
 
 // 로컬스토리지 키
 const STORAGE_KEYS = {

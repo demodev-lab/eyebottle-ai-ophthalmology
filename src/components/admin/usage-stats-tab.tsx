@@ -12,8 +12,6 @@ import {
   ResponsiveContainer
 } from "recharts";
 import {
-  ArrowUpIcon,
-  ArrowDownIcon,
   UserGroupIcon,
   ChartBarIcon,
   CpuChipIcon

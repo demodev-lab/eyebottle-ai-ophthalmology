@@ -18,7 +18,7 @@ function formatRelativeTime(dateString: string): string {
   return date.toLocaleDateString('ko-KR');
 }
 
-export async function GET(request: NextRequest) {
+export async function GET(_request: NextRequest) {
   try {
     // 사용자 인증
     const { userId } = await auth();
@@ -168,7 +168,7 @@ export async function GET(request: NextRequest) {
     
     const monthlyTotal = monthlyStats.reduce((sum, stat) => sum + stat.requests, 0);
     const monthlyUsers = Math.max(...monthlyStats.map(stat => stat.uniqueUsers));
-    const monthlyTokens = monthlyStats.reduce((sum, stat) => sum + stat.tokens, 0);
+    const _monthlyTokens = monthlyStats.reduce((sum, stat) => sum + (stat.tokens || 0), 0);
     
     // 성장률 계산
     const todayGrowth = yesterday.requests > 0 

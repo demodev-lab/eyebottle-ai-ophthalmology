@@ -6,17 +6,13 @@ import {
   Copy, 
   Check, 
   FileText, 
-  Calendar, 
   Eye, 
-  Stethoscope, 
   AlertCircle, 
   Bot,
   User,
   Loader2,
   RotateCcw,
-  Settings,
-  Download,
-  Trash2
+  Download
 } from 'lucide-react';
 import { useUser } from '@clerk/nextjs';
 import { toast } from 'sonner';
@@ -24,9 +20,7 @@ import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
 import type { 
   Message, 
-  QuickTemplate, 
-  ChatbotSession,
-  SurgeryParams 
+  QuickTemplate
 } from '@/types/chatbot';
 import { DEFAULT_QUICK_TEMPLATES } from '@/types/chatbot';
 
@@ -86,7 +80,7 @@ export default function ChatbotPage() {
       setCopiedId(messageId);
       toast.success('복사되었습니다');
       setTimeout(() => setCopiedId(null), 2000);
-    } catch (error) {
+    } catch {
       toast.error('복사에 실패했습니다');
     }
   };

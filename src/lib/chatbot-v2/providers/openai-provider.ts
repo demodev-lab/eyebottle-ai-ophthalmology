@@ -78,7 +78,7 @@ export class OpenAIProvider extends BaseAIProvider {
                 let errorData: string;
                 try {
                   errorData = await response.text();
-                } catch (parseError) {
+                } catch {
                   errorData = 'Failed to parse error response';
                 }
                 

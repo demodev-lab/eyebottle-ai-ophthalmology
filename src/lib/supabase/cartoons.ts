@@ -1,5 +1,5 @@
 import { createClient } from '@/utils/supabase/client';
-import { createClient as createServerClient } from '@/utils/supabase/server';
+import { createClient as _createServerClient } from '@/utils/supabase/server';
 import type { Tables, TablesInsert, TablesUpdate } from '@/database.types';
 
 type EyeCartoon = Tables<'eye_cartoons'>;

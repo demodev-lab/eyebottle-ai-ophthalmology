@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Eye, Download, Printer, Key, FilmIcon } from "lucide-react";
+import { Search, Eye, Key, FilmIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/select";
 import {
   getPublicCartoons,
-  CartoonFilter,
   CartoonSortOption,
 } from "@/lib/supabase/cartoons";
 import type { Tables } from "@/database.types";

@@ -313,7 +313,7 @@ export class GeminiProvider extends BaseAIProvider {
         });
         
         // 응답이 있으면 성공
-        const response = result.text || result.content || result;
+        const _response = result.text || result.content || result;
         console.log('✅ Gemini Health Check 성공');
         return true;
       } catch (apiError: any) {
