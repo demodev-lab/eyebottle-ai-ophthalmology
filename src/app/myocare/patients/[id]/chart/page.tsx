@@ -33,8 +33,7 @@ import { toast } from 'sonner';
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
 import { PrintFooter } from '@/components/print';
 import { MYOCARE_CHART_CONSTANTS } from '@/constants';
-// 인쇄 스타일을 동적으로 로드하여 성능 최적화
-import { usePrintStyles } from '@/hooks/use-print-styles';
+// 인쇄 스타일은 globals.css에서 제공
 import { PRINT_CONSTANTS } from '@/constants';
 import { TreatmentArea } from '@/types/chart-props';
 import { ProgressionStatusCard } from '@/components/myocare/chart/progression-status-card';
@@ -83,9 +82,6 @@ export default function PatientChartPage() {
   
   // UI 상태
   const [selectedEye, setSelectedEye] = useState<'both' | 'od' | 'os'>('both');
-
-  // 인쇄 스타일을 동적으로 로드
-  usePrintStyles();
   
   // 전체 로딩 상태 계산
   const loading = patientLoading || visitsLoading || settingsLoading;

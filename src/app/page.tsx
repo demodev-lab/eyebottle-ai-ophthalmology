@@ -312,7 +312,7 @@ export default function Home() {
             </div>
             
             {/* 업데이트 리스트 - 스크롤 가능한 영역 */}
-            <div className="p-2 sm:p-4 lg:p-6 space-y-3 sm:space-y-4 lg:space-y-6 overflow-y-auto flex-1 custom-scrollbar">
+            <div className="p-2 sm:p-4 lg:p-6 space-y-3 sm:space-y-4 lg:space-y-6 overflow-y-auto flex-1 scrollbar-custom">
               {updates.map((update, index) => {
                 const categoryStyle = categoryStyles[update.category];
                 return (
@@ -380,7 +380,7 @@ export default function Home() {
       {/* 데모 영상 모달 */}
       {isVideoModalOpen && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-center justify-center p-3 sm:p-4">
-          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto custom-scrollbar">
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-custom">
             {/* 모달 헤더 */}
             <div className="flex items-center justify-between p-6 border-b border-slate-200">
               <h2 className="text-2xl font-bold text-slate-800 flex items-center space-x-3">

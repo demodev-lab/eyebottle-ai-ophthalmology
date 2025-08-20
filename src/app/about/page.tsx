@@ -713,7 +713,7 @@ export default function AboutPage() {
       {/* 메일 작성 팝업 */}
       {isMailPopupOpen && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-[60] flex items-start justify-center pt-8 sm:pt-12 lg:pt-16 p-3 sm:p-4 lg:p-6">
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-auto max-h-[calc(100vh-64px)] sm:max-h-[calc(100vh-96px)] lg:max-h-[85vh] overflow-y-auto custom-scrollbar shadow-2xl">
+          <div className="bg-white rounded-2xl p-6 w-full max-w-md mx-auto max-h-[calc(100vh-64px)] sm:max-h-[calc(100vh-96px)] lg:max-h-[85vh] overflow-y-auto scrollbar-custom shadow-2xl">
             {/* 팝업 헤더 */}
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-xl font-bold text-slate-700">문의 메일 작성</h3>

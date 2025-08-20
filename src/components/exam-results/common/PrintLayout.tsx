@@ -1,7 +1,6 @@
 'use client'
 
 import React, { useEffect, useState } from 'react'
-import styles from '@/styles/print-exam-results.module.css'
 import { getUserProfile } from '@/lib/supabase-storage'
 import type { Tables } from '@/types/supabase'
 import { getPrintOptions, type PrintOptions } from '@/app/settings/hospital/components/print-options'
@@ -22,9 +21,9 @@ export function PrintLayout({ type, title, examDate, children }: PrintLayoutProp
   const [printOptions, setPrintOptions] = useState<PrintOptions>(getPrintOptions())
   
   const headerStyles = {
-    diabetic: styles.diabeticHeader,
-    hypertension: styles.hypertensionHeader,
-    comprehensive: styles.comprehensiveHeader
+    diabetic: 'bg-blue-700 text-white',
+    hypertension: 'bg-amber-600 text-white',
+    comprehensive: 'bg-green-700 text-white'
   }
 
   useEffect(() => {
@@ -43,11 +42,11 @@ export function PrintLayout({ type, title, examDate, children }: PrintLayoutProp
   }, [])
 
   return (
-    <div className={styles.container}>
-      <div id="print-page-root" className={`${styles.wrapper} ${styles.page} ${styles.scaledContent} ${styles.printRoot}`}>
+    <div className="exam-results-page min-h-screen bg-white print:min-h-0">
+      <div id="print-page-root" className="relative min-h-screen bg-white p-6 print:p-4 print:min-h-0">
         {/* Header with gradient background */}
-        <header className={`${styles.header} ${headerStyles[type]} print:pb-6`}>
-          <div className={styles.headerContent}>
+        <header className={`relative rounded-lg shadow-lg p-6 mb-6 ${headerStyles[type]} print:rounded-none print:shadow-none print:mb-4 print:pb-6`}>
+          <div className="relative z-10">
             {/* 병원 정보 영역 - 간소화 */}
             {printOptions.showHospitalName && hospitalInfo?.hospital_name && (
               <div className="flex items-center justify-center mb-4 print:mb-3">
@@ -66,8 +65,8 @@ export function PrintLayout({ type, title, examDate, children }: PrintLayoutProp
               </div>
             )}
             <div className="text-center">
-              <h1 className={styles.headerTitle}>{title}</h1>
-              <p className={styles.headerDate}>검사일: {examDate}</p>
+              <h1 className="text-3xl font-bold mb-2 print:text-xl print:mb-1">{title}</h1>
+              <p className="text-lg opacity-90 print:text-base">검사일: {examDate}</p>
             </div>
           </div>
         </header>
@@ -92,15 +91,15 @@ interface PrintSummaryProps {
 
 export function PrintSummary({ type, title, items }: PrintSummaryProps) {
   const summaryStyles = {
-    diabetic: styles.diabeticSummary,
-    hypertension: styles.hypertensionSummary,
-    comprehensive: styles.comprehensiveSummary
+    diabetic: 'border-blue-200 bg-blue-50',
+    hypertension: 'border-amber-200 bg-amber-50',
+    comprehensive: 'border-green-200 bg-green-50'
   }
 
   const bulletStyles = {
-    diabetic: styles.diabeticBullet,
-    hypertension: styles.hypertensionBullet,
-    comprehensive: styles.comprehensiveBullet
+    diabetic: 'bg-blue-500',
+    hypertension: 'bg-amber-500',
+    comprehensive: 'bg-green-500'
   }
 
   const iconColors = {
@@ -110,23 +109,23 @@ export function PrintSummary({ type, title, items }: PrintSummaryProps) {
   }
 
   return (
-    <section className={styles.summarySection}>
-      <div className={`${styles.summaryBox} ${summaryStyles[type]}`}>
-        <div className={styles.summaryContent}>
-          <div className={styles.summaryIcon}>
-            <div className={styles.iconCircle} style={{ backgroundColor: iconColors[type] }}>
+    <section className="mb-6 print:mb-4">
+      <div className={`rounded-lg border-2 p-4 ${summaryStyles[type]} print:rounded print:border print:p-3`}>
+        <div className="flex items-start space-x-4">
+          <div className="flex-shrink-0 mt-1">
+            <div className="w-8 h-8 rounded-full flex items-center justify-center" style={{ backgroundColor: iconColors[type] }}>
               <svg className="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
             </div>
           </div>
-          <div className={styles.summaryText}>
-            <h2 className={styles.summaryTitle}>{title}</h2>
-            <ul className={styles.summaryList}>
+          <div className="flex-1">
+            <h2 className="text-lg font-semibold text-gray-800 mb-3 print:text-base print:mb-2">{title}</h2>
+            <ul className="space-y-2">
               {items.map((item, index) => (
-                <li key={index} className={styles.summaryItem}>
-                  <span className={`${styles.bullet} ${bulletStyles[type]}`}></span>
-                  <span>
+                <li key={index} className="flex items-start space-x-2">
+                  <span className={`w-2 h-2 rounded-full mt-2 flex-shrink-0 ${bulletStyles[type]}`}></span>
+                  <span className="text-gray-700 print:text-sm">
                     {item.highlight ? (
                       <span style={{ fontWeight: 600, color: '#374151' }}>{item.text}</span>
                     ) : (
@@ -170,19 +169,19 @@ export function PatientInfo({ name, birthDate, doctorName }: PatientInfoProps) {
   const displayDoctorName = hospitalInfo?.doctor_name || doctorName || '담당의'
 
   return (
-    <section className={styles.patientSection}>
-      <div className={styles.patientGrid}>
-        <div className={styles.patientItem}>
-          <span className={styles.patientLabel}>환자명:</span>
-          <span className={styles.patientValue}>{name}</span>
+    <section className="mb-6 print:mb-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-gray-50 rounded-lg p-4 print:bg-gray-100 print:rounded print:p-3 print:gap-2">
+        <div className="flex flex-col space-y-1">
+          <span className="text-sm font-medium text-gray-600 print:text-xs">환자명:</span>
+          <span className="text-base font-semibold text-gray-900 print:text-sm">{name}</span>
         </div>
-        <div className={styles.patientItem}>
-          <span className={styles.patientLabel}>생년월일:</span>
-          <span className={styles.patientValue}>{birthDate}</span>
+        <div className="flex flex-col space-y-1">
+          <span className="text-sm font-medium text-gray-600 print:text-xs">생년월일:</span>
+          <span className="text-base font-semibold text-gray-900 print:text-sm">{birthDate}</span>
         </div>
-        <div className={styles.patientItem}>
-          <span className={styles.patientLabel}>담당의:</span>
-          <span className={styles.patientValue}>{displayDoctorName}</span>
+        <div className="flex flex-col space-y-1">
+          <span className="text-sm font-medium text-gray-600 print:text-xs">담당의:</span>
+          <span className="text-base font-semibold text-gray-900 print:text-sm">{displayDoctorName}</span>
         </div>
       </div>
     </section>
@@ -197,21 +196,21 @@ interface ResultTableProps {
 
 export function ResultTable({ title, headers, rows }: ResultTableProps) {
   return (
-    <section className={styles.resultSection}>
-      <h3 className={styles.sectionTitle}>{title}</h3>
-      <table className={styles.resultTable}>
+    <section className="mb-6 print:mb-4">
+      <h3 className="text-lg font-semibold text-gray-800 mb-3 print:text-base print:mb-2">{title}</h3>
+      <table className="w-full border-collapse border border-gray-300 rounded-lg overflow-hidden print:rounded print:border-gray-400">
         <thead>
-          <tr>
+          <tr className="bg-gray-100">
             {headers.map((header, index) => (
-              <th key={index}>{header}</th>
+              <th key={index} className="border border-gray-300 px-4 py-2 text-left font-semibold text-gray-700 print:px-2 print:py-1 print:text-sm">{header}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {rows.map((row, rowIndex) => (
-            <tr key={rowIndex}>
+            <tr key={rowIndex} className="hover:bg-gray-50">
               {Object.values(row).map((value, cellIndex) => (
-                <td key={cellIndex}>{value}</td>
+                <td key={cellIndex} className="border border-gray-300 px-4 py-2 text-gray-700 print:px-2 print:py-1 print:text-sm">{value}</td>
               ))}
             </tr>
           ))}
@@ -228,17 +227,17 @@ interface WarningBoxProps {
 
 export function WarningBox({ type, message }: WarningBoxProps) {
   const warningStyles = {
-    diabetic: styles.diabeticWarning,
-    hypertension: styles.hypertensionWarning,
-    comprehensive: styles.diabeticWarning // comprehensive uses same style as diabetic
+    diabetic: 'bg-orange-50 border-orange-200 text-orange-800',
+    hypertension: 'bg-red-50 border-red-200 text-red-800',
+    comprehensive: 'bg-orange-50 border-orange-200 text-orange-800' // comprehensive uses same style as diabetic
   }
 
   return (
-    <div className={`${styles.warningBox} ${warningStyles[type]}`}>
-      <svg className={styles.warningIcon} style={{ width: '1.25rem', height: '1.25rem' }} fill="currentColor" viewBox="0 0 20 20">
+    <div className={`flex items-start space-x-3 p-4 rounded-lg border-2 mb-4 ${warningStyles[type]} print:rounded print:border print:p-3 print:mb-2`}>
+      <svg className="w-5 h-5 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
         <path fillRule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clipRule="evenodd" />
       </svg>
-      <p className={styles.warningText}>{message}</p>
+      <p className="text-sm font-medium print:text-xs">{message}</p>
     </div>
   )
 }
@@ -250,16 +249,16 @@ interface RecommendationBoxProps {
 
 export function RecommendationBox({ title, items }: RecommendationBoxProps) {
   return (
-    <section className={styles.recommendationSection}>
-      <div className={styles.recommendationBox}>
-        <h3 className={styles.recommendationTitle}>{title}</h3>
-        <ul className={styles.recommendationList}>
+    <section className="mb-6 print:mb-4">
+      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 print:bg-blue-50 print:border-blue-200 print:rounded print:p-3">
+        <h3 className="text-lg font-semibold text-blue-800 mb-3 print:text-base print:mb-2">{title}</h3>
+        <ul className="space-y-2">
           {items.map((item, index) => (
-            <li key={index} className={styles.recommendationItem}>
-              <svg className={styles.checkIcon} style={{ width: '1.25rem', height: '1.25rem' }} fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <li key={index} className="flex items-start space-x-2">
+              <svg className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
-              <span>{item}</span>
+              <span className="text-blue-700 print:text-sm">{item}</span>
             </li>
           ))}
         </ul>
@@ -297,12 +296,14 @@ export function DoctorSignature({ doctorName }: DoctorSignatureProps) {
   }
 
   return (
-    <section className={styles.signatureSection}>
-      <div className={styles.signatureBox}>
-        <p className={styles.doctorName}>{displayDoctorName} (인)</p>
-        {hospitalInfo?.license_number && (
-          <p className="text-xs text-slate-600 mt-1">면허번호: {hospitalInfo.license_number}</p>
-        )}
+    <section className="mt-8 mb-6 print:mt-6 print:mb-4">
+      <div className="flex justify-end">
+        <div className="text-right border-t-2 border-gray-300 pt-4 px-6 print:border-t print:pt-3 print:px-4">
+          <p className="text-lg font-semibold text-gray-800 print:text-base">{displayDoctorName} (인)</p>
+          {hospitalInfo?.license_number && (
+            <p className="text-xs text-slate-600 mt-1">면허번호: {hospitalInfo.license_number}</p>
+          )}
+        </div>
       </div>
     </section>
   )

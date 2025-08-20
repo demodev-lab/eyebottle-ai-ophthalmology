@@ -15,7 +15,6 @@ import {
   RecommendationBox,
   WarningBox
 } from '@/components/exam-results/common/PrintLayout'
-import styles from '@/styles/print-exam-results.module.css'
 
 interface HypertensionData {
   name: string
@@ -156,7 +155,7 @@ function HypertensionPrintContent() {
       />
 
       {/* Comprehensive Opinion */}
-      <section className={styles.recommendationSection}>
+      <section className="mb-6 print:mb-4">
         <div style={{ 
           backgroundColor: '#fee2e2', 
           border: '1px solid #fca5a5',

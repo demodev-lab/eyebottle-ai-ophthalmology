@@ -8,7 +8,6 @@ import {
   ResultTable,
   RecommendationBox
 } from '@/components/exam-results/common/PrintLayout'
-import styles from '@/styles/print-exam-results.module.css'
 
 interface ComprehensiveData {
   name: string
@@ -96,7 +95,7 @@ function ComprehensivePrintContent() {
       examDate={data.examDate}
     >
       {/* Overall Risk Assessment */}
-      <section className={styles.summarySection}>
+      <section className="mb-6 print:mb-4">
         <div 
           style={{ 
             backgroundColor: riskProps.bgColor,
@@ -105,10 +104,10 @@ function ComprehensivePrintContent() {
             padding: '1.5rem'
           }}
         >
-          <div className={styles.summaryContent}>
-            <div className={styles.summaryIcon}>
+          <div className="flex items-start space-x-4">
+            <div className="flex-shrink-0 mt-1">
               <div 
-                className={styles.iconCircle} 
+                className="rounded-full flex items-center justify-center" 
                 style={{ 
                   backgroundColor: riskProps.color,
                   width: '4rem',
@@ -120,8 +119,8 @@ function ComprehensivePrintContent() {
                 </svg>
               </div>
             </div>
-            <div className={styles.summaryText}>
-              <h2 className={styles.summaryTitle}>
+            <div className="flex-1">
+              <h2 className="text-lg font-semibold text-gray-800 mb-3 print:text-base print:mb-2">
                 눈종합검진 결과: 
                 <span style={{ color: riskProps.color, marginLeft: '0.5rem' }}>
                   {data.summary.riskLevel}
@@ -188,7 +187,7 @@ function ComprehensivePrintContent() {
       />
 
       {/* Main Findings & Recommendations */}
-      <section className={styles.recommendationSection}>
+      <section className="mb-6 print:mb-4">
         <div 
           style={{ 
             backgroundColor: '#e0f2fe',

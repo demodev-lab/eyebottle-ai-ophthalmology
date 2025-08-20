@@ -13,7 +13,6 @@ import {
   ResultTable,
   RecommendationBox
 } from '@/components/exam-results/common/PrintLayout'
-import styles from '@/styles/print-exam-results.module.css'
 
 interface DiabeticData {
   name: string
@@ -143,7 +142,7 @@ function DiabeticPrintContent() {
       />
 
       {/* Comprehensive Opinion */}
-      <section className={styles.recommendationSection}>
+      <section className="mb-6 print:mb-4">
         <div style={{ 
           backgroundColor: '#fef3c7', 
           border: '1px solid #fcd34d',

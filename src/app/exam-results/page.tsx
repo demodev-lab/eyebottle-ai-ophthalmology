@@ -21,8 +21,6 @@ import { saveExamResult, saveExamResultToSupabase } from '@/lib/exam-results-sto
 import { getUserProfile } from '@/lib/supabase-storage'
 import type { Tables } from '@/types/supabase'
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
-// 인쇄 스타일을 동적으로 로드하여 성능 최적화
-import { usePrintStyles } from '@/hooks/use-print-styles'
 
 type ExamWithPatient = Tables<'exam_common'> & {
   patients: {
@@ -115,8 +113,6 @@ interface ComprehensiveData extends PatientInfo {
 }
 
 export default function ExamResultsPage() {
-  // 인쇄 스타일을 동적으로 로드
-  usePrintStyles();
   
   // Clerk 사용자 정보
   const { user, isSignedIn } = useUser()
@@ -165,8 +161,8 @@ export default function ExamResultsPage() {
       os: ''
     },
     fundus: {
-      od: { stage: '경증 비증식 당뇨망막병증' },
-      os: { stage: '경증 비증식 당뇨망막병증' }
+      od: { stage: '경증 비증식 당뇨망막병증', additional: '' },
+      os: { stage: '경증 비증식 당뇨망막병증', additional: '' }
     }
   })
 
@@ -181,8 +177,8 @@ export default function ExamResultsPage() {
       followUp: '6개월'
     },
     fundus: {
-      od: { stage: '1기 고혈압망막병증' },
-      os: { stage: '1기 고혈압망막병증' }
+      od: { stage: '1기 고혈압망막병증', additional: '' },
+      os: { stage: '1기 고혈압망막병증', additional: '' }
     },
     vision: {
       od: { naked: '', corrected: '' },
@@ -499,8 +495,8 @@ export default function ExamResultsPage() {
               os: exam.os_iop?.toString() || '',
             },
             fundus: {
-              od: { stage: diabeticDetail?.od_stage || '경증 비증식 당뇨망막병증' },
-              os: { stage: diabeticDetail?.os_stage || '경증 비증식 당뇨망막병증' },
+              od: { stage: diabeticDetail?.od_stage || '경증 비증식 당뇨망막병증', additional: '' },
+              os: { stage: diabeticDetail?.os_stage || '경증 비증식 당뇨망막병증', additional: '' },
             },
           });
           break;
@@ -515,8 +511,8 @@ export default function ExamResultsPage() {
               followUp: '6개월',
             },
             fundus: {
-              od: { stage: hypertensionDetail?.od_stage ? `${hypertensionDetail.od_stage}기 고혈압망막병증` : '1기 고혈압망막병증' },
-              os: { stage: hypertensionDetail?.os_stage ? `${hypertensionDetail.os_stage}기 고혈압망막병증` : '1기 고혈압망막병증' },
+              od: { stage: hypertensionDetail?.od_stage ? `${hypertensionDetail.od_stage}기 고혈압망막병증` : '1기 고혈압망막병증', additional: '' },
+              os: { stage: hypertensionDetail?.os_stage ? `${hypertensionDetail.os_stage}기 고혈압망막병증` : '1기 고혈압망막병증', additional: '' },
             },
             vision: {
               od: { naked: exam.od_visual_acuity || '', corrected: exam.od_corrected_visual || '' },
