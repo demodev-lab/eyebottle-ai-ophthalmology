@@ -195,7 +195,6 @@ body {
     padding: 0 !important;
     height: 300px !important;
     font-size: 8pt !important;
-    padding-right: 15px !important;
     background-color: white !important;
     overflow: visible !important;
     width: 100% !important;
@@ -203,20 +202,31 @@ body {
   }
 
   .recharts-wrapper svg {
-    max-width: 95% !important;
+    background-color: white !important;
     overflow: visible !important;
-    width: 95% !important;
+    width: 100% !important;
     height: 100% !important;
-    margin: 0 auto !important;
+    margin: 0 !important;
   }
 
   .recharts-responsive-container {
-    margin: 0 auto !important;
-    width: 95% !important;
-    max-width: 90mm !important;
+    background-color: white !important;
+    margin: 0 !important;
+    width: 100% !important;
     height: 280px !important;
     position: static !important;
     overflow: visible !important;
+  }
+
+  /* 차트 컨테이너와 주변 영역 모든 배경 흰색 강제 */
+  [data-page="myocare-chart"] .recharts-wrapper,
+  [data-page="myocare-chart"] .recharts-wrapper *,
+  [data-page="myocare-chart"] .recharts-responsive-container,
+  [data-page="myocare-chart"] .recharts-responsive-container *,
+  [data-page="myocare-chart"] .recharts-surface,
+  [data-page="myocare-chart"] .recharts-layer {
+    background-color: white !important;
+    background: white !important;
   }
 
   /* MyoCare 차트 페이지 인쇄 레이아웃 */
@@ -249,12 +259,6 @@ body {
     background-color: white !important;
   }
   
-  /* MyoCare 차트 영역 배경 흰색 */
-  [data-page="myocare-chart"] .recharts-wrapper,
-  [data-page="myocare-chart"] .recharts-surface,
-  [data-page="myocare-chart"] .recharts-layer {
-    background-color: white !important;
-  }
   
   .max-w-7xl {
     max-width: 190mm !important;

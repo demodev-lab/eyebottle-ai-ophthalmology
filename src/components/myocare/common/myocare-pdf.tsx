@@ -193,6 +193,27 @@ interface MyoCarePDFProps {
     riskLevel: string;
   };
   treatmentMethod?: string;
+  chartSummary?: {
+    latestSE: {
+      od: number | null;
+      os: number | null;
+    };
+    latestAL: {
+      od: number | null;
+      os: number | null;
+    };
+    totalVisits: number;
+    dateRange: {
+      first: string;
+      latest: string;
+    } | null;
+    riskAssessment: {
+      seOdRisk: string;
+      seOsRisk: string;
+      alOdRisk: string;
+      alOsRisk: string;
+    };
+  };
 }
 
 const TREATMENT_METHOD_LABELS: Record<string, string> = {
@@ -227,7 +248,8 @@ export const MyoCarePDF: React.FC<MyoCarePDFProps> = ({
   patient, 
   visits, 
   progression,
-  treatmentMethod 
+  treatmentMethod,
+  chartSummary
 }) => {
   const latestVisit = visits[0];
   const printDate = format(new Date(), 'yyyy년 MM월 dd일', { locale: ko });
@@ -346,7 +368,66 @@ export const MyoCarePDF: React.FC<MyoCarePDFProps> = ({
         {/* 진행 추세 요약 */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>진행 추세 요약</Text>
-          {progression ? (
+          
+          {/* 차트 데이터 요약 */}
+          {chartSummary && (
+            <View style={styles.progressCard}>
+              <Text style={{fontSize: 11, marginBottom: 8, fontWeight: 'bold'}}>검사 기간: {chartSummary.dateRange?.first} ~ {chartSummary.dateRange?.latest} (총 {chartSummary.totalVisits}회)</Text>
+              
+              <View style={styles.progressGrid}>
+                <View style={styles.progressItem}>
+                  <Text style={{...styles.label, fontSize: 10, fontWeight: 'bold'}}>최근 SE 값 (D)</Text>
+                  <Text style={styles.value}>우안: {chartSummary.latestSE.od?.toFixed(2) || '-'} 
+                    <Text style={{color: getRiskColor(chartSummary.riskAssessment.seOdRisk), fontSize: 9}}> ({getRiskText(chartSummary.riskAssessment.seOdRisk)})</Text>
+                  </Text>
+                  <Text style={styles.value}>좌안: {chartSummary.latestSE.os?.toFixed(2) || '-'} 
+                    <Text style={{color: getRiskColor(chartSummary.riskAssessment.seOsRisk), fontSize: 9}}> ({getRiskText(chartSummary.riskAssessment.seOsRisk)})</Text>
+                  </Text>
+                </View>
+                <View style={styles.progressItem}>
+                  <Text style={{...styles.label, fontSize: 10, fontWeight: 'bold'}}>최근 AL 값 (mm)</Text>
+                  <Text style={styles.value}>우안: {chartSummary.latestAL.od?.toFixed(2) || '-'}
+                    <Text style={{color: getRiskColor(chartSummary.riskAssessment.alOdRisk), fontSize: 9}}> ({getRiskText(chartSummary.riskAssessment.alOdRisk)})</Text>
+                  </Text>
+                  <Text style={styles.value}>좌안: {chartSummary.latestAL.os?.toFixed(2) || '-'}
+                    <Text style={{color: getRiskColor(chartSummary.riskAssessment.alOsRisk), fontSize: 9}}> ({getRiskText(chartSummary.riskAssessment.alOsRisk)})</Text>
+                  </Text>
+                </View>
+              </View>
+              
+              {/* 진행 속도 정보 */}
+              {progression && (
+                <View style={{marginTop: 12}}>
+                  <Text style={{fontSize: 10, marginBottom: 6, fontWeight: 'bold'}}>최근 검사 간 진행 속도 (연간)</Text>
+                  <View style={styles.progressGrid}>
+                    <View style={styles.progressItem}>
+                      <Text style={styles.label}>SE 변화량</Text>
+                      {progression.se_od !== undefined && (
+                        <Text style={styles.value}>우안: {progression.se_od > 0 ? '+' : ''}{progression.se_od.toFixed(2)}D/년</Text>
+                      )}
+                      {progression.se_os !== undefined && (
+                        <Text style={styles.value}>좌안: {progression.se_os > 0 ? '+' : ''}{progression.se_os.toFixed(2)}D/년</Text>
+                      )}
+                    </View>
+                    <View style={styles.progressItem}>
+                      <Text style={styles.label}>AL 변화량</Text>
+                      {progression.al_od !== undefined && (
+                        <Text style={styles.value}>우안: {progression.al_od > 0 ? '+' : ''}{progression.al_od.toFixed(2)}mm/년</Text>
+                      )}
+                      {progression.al_os !== undefined && (
+                        <Text style={styles.value}>좌안: {progression.al_os > 0 ? '+' : ''}{progression.al_os.toFixed(2)}mm/년</Text>
+                      )}
+                    </View>
+                  </View>
+                </View>
+              )}
+              
+              <Text style={{fontSize: 9, marginTop: 8, color: '#64748b', textAlign: 'center'}}>※ 상세한 그래프와 추세 분석은 웹 화면에서 확인하세요</Text>
+            </View>
+          )}
+
+          {/* 기본 fallback - chartSummary가 없는 경우 */}
+          {!chartSummary && progression && (
             <View style={styles.progressCard}>
               <Text style={{fontSize: 10, marginBottom: 8}}>최근 검사 간 진행 속도 (연간)</Text>
               <View style={styles.progressGrid}>
@@ -371,7 +452,10 @@ export const MyoCarePDF: React.FC<MyoCarePDFProps> = ({
               </View>
               <Text style={{fontSize: 9, marginTop: 8, color: '#64748b', textAlign: 'center'}}>※ 상세한 그래프는 웹 화면에서 확인하세요</Text>
             </View>
-          ) : (
+          )}
+
+          {/* 검사 기록이 부족한 경우 */}
+          {!chartSummary && !progression && (
             <View style={styles.chartPlaceholder}>
               <Text style={styles.chartText}>진행 속도 계산을 위해서는 최소 2회 이상의 검사 기록이 필요합니다.</Text>
               <Text style={{...styles.chartText, marginTop: 4}}>※ 상세한 그래프는 웹 화면에서 확인하세요</Text>

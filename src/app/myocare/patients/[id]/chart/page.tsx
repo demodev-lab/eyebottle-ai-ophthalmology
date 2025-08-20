@@ -28,6 +28,10 @@ import {
   calculateProgressionRateSupabase, 
   calculateSE
 } from '@/lib/calculations';
+import {
+  assessRiskBySE,
+  assessRiskByAxialLength
+} from '@/lib/myocare/risk-assessment';
 import { ArrowLeft, Printer, FileText, Plus, Glasses } from 'lucide-react';
 import { toast } from 'sonner';
 // PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
@@ -230,6 +234,34 @@ export default function PatientChartPage() {
       // 현재 치료 방법 찾기
       const currentTreatment = visits[0]?.myopia_treatments?.[0]?.treatment_method;
       
+      // 최신 검사 데이터 추출
+      const latestVisit = visits[0];
+      const latestOdData = latestVisit?.myopia_exams?.find(e => e.eye_type === 'od');
+      const latestOsData = latestVisit?.myopia_exams?.find(e => e.eye_type === 'os');
+      
+      // 차트 요약 데이터 생성
+      const chartSummary = {
+        latestSE: {
+          od: latestOdData ? calculateSE(latestOdData.sphere ?? 0, latestOdData.cylinder ?? 0) : null,
+          os: latestOsData ? calculateSE(latestOsData.sphere ?? 0, latestOsData.cylinder ?? 0) : null,
+        },
+        latestAL: {
+          od: latestOdData?.axial_length || null,
+          os: latestOsData?.axial_length || null,
+        },
+        totalVisits: visits.length,
+        dateRange: visits.length > 0 ? {
+          first: visits[visits.length - 1]?.exam_date,
+          latest: visits[0]?.exam_date
+        } : null,
+        riskAssessment: {
+          seOdRisk: latestOdData ? assessRiskBySE(calculateSE(latestOdData.sphere ?? 0, latestOdData.cylinder ?? 0)) : RiskLevel.NORMAL,
+          seOsRisk: latestOsData ? assessRiskBySE(calculateSE(latestOsData.sphere ?? 0, latestOsData.cylinder ?? 0)) : RiskLevel.NORMAL,
+          alOdRisk: latestOdData?.axial_length ? assessRiskByAxialLength(latestOdData.axial_length) : RiskLevel.NORMAL,
+          alOsRisk: latestOsData?.axial_length ? assessRiskByAxialLength(latestOsData.axial_length) : RiskLevel.NORMAL,
+        }
+      };
+      
       // PDF 문서 생성
       const doc = (
         <MyoCarePDF 
@@ -237,6 +269,7 @@ export default function PatientChartPage() {
           visits={visits}
           progression={progression || undefined}
           treatmentMethod={currentTreatment}
+          chartSummary={chartSummary}
         />
       );
       
