@@ -279,7 +279,7 @@ export default function PatientChartPage() {
     console.log('[MyoCare Chart] 치료 구간 계산 시작:', {
       visitsCount: visits.length,
       patient: patient.patient_name,
-      patientTreatment: patient.treatment_method,
+      patientTreatment: (patient as any).treatment_method || 'none',
       treatments: visits.map(v => ({ 
         date: v.exam_date, 
         method: v.myopia_treatments[0]?.treatment_method,
@@ -293,7 +293,7 @@ export default function PatientChartPage() {
       const currentTreatment = currentVisit.myopia_treatments[0];
       
       // 치료방법이 없으면 환자의 기본 치료방법 사용
-      const treatmentMethod = currentTreatment?.treatment_method || patient.treatment_method;
+      const treatmentMethod = currentTreatment?.treatment_method || (patient as any).treatment_method || 'none';
       
       if (treatmentMethod) {
         const startAge = calculateAge(patient.birth_date, currentVisit.exam_date);
@@ -317,7 +317,7 @@ export default function PatientChartPage() {
     // 마지막 치료 구간 (마지막 검사부터 현재까지) - 현재 치료 중
     const lastVisit = visits[visits.length - 1];
     const lastTreatment = lastVisit.myopia_treatments[0];
-    const lastTreatmentMethod = lastTreatment?.treatment_method || patient.treatment_method;
+    const lastTreatmentMethod = lastTreatment?.treatment_method || (patient as any).treatment_method || 'none';
     
     if (lastTreatmentMethod) {
       const startAge = calculateAge(patient.birth_date, lastVisit.exam_date);
@@ -563,7 +563,7 @@ export default function PatientChartPage() {
   console.log('[MyoCare Chart] 차트 나이 범위:', ageRange);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto space-y-6" data-page="myocare-chart">
       {/* 헤더 */}
       <div className="flex items-center justify-between">
         <div className="flex items-center space-x-4">

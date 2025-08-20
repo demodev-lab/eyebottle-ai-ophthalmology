@@ -38,16 +38,18 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
     marginBottom: 3,
+    padding: 2,
   },
   subtitle: {
     fontSize: 9,
     color: '#666666',
+    padding: 2,
   },
   summaryBox: {
     backgroundColor: '#f8f9fa',
     border: '1px solid #e9ecef',
     borderRadius: 3,
-    padding: 8,
+    padding: 10,
     marginBottom: 10,
   },
   sectionTitle: {
@@ -55,11 +57,13 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginBottom: 5,
     marginTop: 10,
+    padding: 2,
   },
   summaryTitle: {
     fontSize: 10,
     fontWeight: 'bold',
     marginBottom: 4,
+    padding: 2,
   },
   bulletPoint: {
     flexDirection: 'row',
@@ -69,16 +73,19 @@ const styles = StyleSheet.create({
     marginLeft: 8,
     flex: 1,
     fontSize: 9,
+    padding: 2,
   },
   patientInfo: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     marginBottom: 10,
+    padding: 4,
   },
   patientItem: {
     width: '50%',
     marginBottom: 2,
     fontSize: 9,
+    padding: 2,
   },
   table: {
     width: 'auto',
@@ -98,7 +105,7 @@ const styles = StyleSheet.create({
     borderStyle: 'solid',
     borderWidth: 1,
     borderColor: '#000000',
-    padding: 3,
+    padding: 5,
     textAlign: 'center',
     fontSize: 8,
   },
@@ -106,7 +113,7 @@ const styles = StyleSheet.create({
     borderStyle: 'solid',
     borderWidth: 1,
     borderColor: '#000000',
-    padding: 3,
+    padding: 5,
     textAlign: 'left',
     fontSize: 8,
   },
@@ -133,11 +140,13 @@ const styles = StyleSheet.create({
     fontSize: 8,
     lineHeight: 1.2,
     fontFamily: 'NotoSansKR',
+    padding: 2,
   },
   issueDate: {
     fontSize: 8,
     color: '#666666',
     textAlign: 'right',
+    padding: 2,
   },
 });
 

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Font } from '@react-pdf/renderer';
 import { calculateSE } from '@/lib/calculations';
 import { format } from 'date-fns';
 import { ko } from 'date-fns/locale';
@@ -17,14 +17,29 @@ interface MyopiaVisit {
   }>;
 }
 
-// 한글 지원을 위한 폰트 설정을 제거하고 기본 폰트 사용
-// PDF 생성 시 폰트 오류를 방지하기 위해 시스템 기본 폰트를 사용합니다
+// 한글 지원을 위한 Noto Sans KR 폰트 등록
+Font.register({
+  family: 'NotoSansKR',
+  fonts: [
+    {
+      src: 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5.0.0/files/noto-sans-kr-korean-400-normal.woff',
+      fontWeight: 400,
+    },
+    {
+      src: 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5.0.0/files/noto-sans-kr-korean-700-normal.woff',
+      fontWeight: 700,
+    },
+  ],
+});
+
+// 폰트 하이픈 설정 비활성화 (한글 깨짐 방지)
+Font.registerHyphenationCallback(word => [word])
 
 // PDF 스타일
 const styles = StyleSheet.create({
   page: {
     padding: 30,
-    fontFamily: 'Helvetica',
+    fontFamily: 'NotoSansKR',
     fontSize: 11,
     backgroundColor: '#ffffff',
   },
@@ -149,12 +164,13 @@ const styles = StyleSheet.create({
     color: '#64748b',
   },
   chartPlaceholder: {
-    height: 200,
+    height: 120,
     backgroundColor: '#f1f5f9',
     borderRadius: 5,
     marginBottom: 10,
     alignItems: 'center',
     justifyContent: 'center',
+    padding: 10,
   },
   chartText: {
     fontSize: 10,
@@ -327,12 +343,40 @@ export const MyoCarePDF: React.FC<MyoCarePDFProps> = ({
           </View>
         </View>
 
-        {/* 그래프 플레이스홀더 */}
+        {/* 진행 추세 요약 */}
         <View style={styles.section}>
-          <Text style={styles.sectionTitle}>진행 그래프</Text>
-          <View style={styles.chartPlaceholder}>
-            <Text style={styles.chartText}>※ 자세한 그래프는 웹 화면에서 확인하세요</Text>
-          </View>
+          <Text style={styles.sectionTitle}>진행 추세 요약</Text>
+          {progression ? (
+            <View style={styles.progressCard}>
+              <Text style={{fontSize: 10, marginBottom: 8}}>최근 검사 간 진행 속도 (연간)</Text>
+              <View style={styles.progressGrid}>
+                <View style={styles.progressItem}>
+                  <Text style={styles.label}>SE 변화량</Text>
+                  {progression.se_od !== undefined && (
+                    <Text style={styles.value}>우안: {progression.se_od > 0 ? '+' : ''}{progression.se_od.toFixed(2)}D/년</Text>
+                  )}
+                  {progression.se_os !== undefined && (
+                    <Text style={styles.value}>좌안: {progression.se_os > 0 ? '+' : ''}{progression.se_os.toFixed(2)}D/년</Text>
+                  )}
+                </View>
+                <View style={styles.progressItem}>
+                  <Text style={styles.label}>AL 변화량</Text>
+                  {progression.al_od !== undefined && (
+                    <Text style={styles.value}>우안: {progression.al_od > 0 ? '+' : ''}{progression.al_od.toFixed(2)}mm/년</Text>
+                  )}
+                  {progression.al_os !== undefined && (
+                    <Text style={styles.value}>좌안: {progression.al_os > 0 ? '+' : ''}{progression.al_os.toFixed(2)}mm/년</Text>
+                  )}
+                </View>
+              </View>
+              <Text style={{fontSize: 9, marginTop: 8, color: '#64748b', textAlign: 'center'}}>※ 상세한 그래프는 웹 화면에서 확인하세요</Text>
+            </View>
+          ) : (
+            <View style={styles.chartPlaceholder}>
+              <Text style={styles.chartText}>진행 속도 계산을 위해서는 최소 2회 이상의 검사 기록이 필요합니다.</Text>
+              <Text style={{...styles.chartText, marginTop: 4}}>※ 상세한 그래프는 웹 화면에서 확인하세요</Text>
+            </View>
+          )}
         </View>
 
         {/* Footer */}

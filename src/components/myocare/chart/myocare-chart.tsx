@@ -14,12 +14,17 @@ import {
 } from 'recharts';
 import { Glasses } from 'lucide-react';
 import { getRiskColor } from '@/lib/calculations';
-import type { CustomDotProps, ChartDataPoint } from '@/types/myocare-chart';
+import type { ChartDataPoint } from '@/types/myocare-chart';
 import { MYOCARE_CHART_CONSTANTS } from '@/constants';
 
 // 커스텀 Dot 컴포넌트 - 타입 안정성 개선
-const CustomDot = (props: CustomDotProps) => {
+const CustomDot = (props: any) => {
   const { cx, cy, payload, dataKey } = props;
+  
+  if (!cx || !cy || !payload) {
+    return <circle cx={cx || 0} cy={cy || 0} r={4} fill="#3b82f6" stroke="#ffffff" strokeWidth={2} />;
+  }
+  
   const riskLevel = dataKey === 'od' ? payload.odRisk : payload.osRisk;
   const color = getRiskColor(riskLevel);
 
@@ -142,10 +147,7 @@ export function MyoCareChart({
               dataKey="od"
               stroke="#3b82f6"
               strokeWidth={2}
-              dot={(props: CustomDotProps & { key?: React.Key }) => {
-                const { key, ...restProps } = props;
-                return <CustomDot key={key} {...restProps} />;
-              }}
+              dot={<CustomDot dataKey="od" cx={0} cy={0} />}
               connectNulls
               isAnimationActive={false}
             />
@@ -157,10 +159,7 @@ export function MyoCareChart({
               dataKey="os"
               stroke="#f97316"
               strokeWidth={2}
-              dot={(props: CustomDotProps & { key?: React.Key }) => {
-                const { key, ...restProps } = props;
-                return <CustomDot key={key} {...restProps} />;
-              }}
+              dot={<CustomDot dataKey="os" cx={0} cy={0} />}
               connectNulls
               isAnimationActive={false}
             />
