@@ -1,9 +1,24 @@
 // 의료 검진 결과 PDF 생성 컴포넌트
 import React from 'react';
-import { Document, Page, Text, View, StyleSheet, Image } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Image, Font } from '@react-pdf/renderer';
 
-// 한글 지원을 위한 폰트 설정을 제거하고 기본 폰트 사용
-// PDF 생성 시 폰트 오류를 방지하기 위해 시스템 기본 폰트를 사용합니다
+// 한글 지원을 위한 Noto Sans KR 폰트 등록
+Font.register({
+  family: 'NotoSansKR',
+  fonts: [
+    {
+      src: 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5.0.0/files/noto-sans-kr-korean-400-normal.woff',
+      fontWeight: 400,
+    },
+    {
+      src: 'https://cdn.jsdelivr.net/npm/@fontsource/noto-sans-kr@5.0.0/files/noto-sans-kr-korean-700-normal.woff',
+      fontWeight: 700,
+    },
+  ],
+});
+
+// 폰트 하이픈 설정 비활성화 (한글 깨짐 방지)
+Font.registerHyphenationCallback(word => [word])
 
 // PDF 스타일 정의
 const styles = StyleSheet.create({
@@ -11,7 +26,7 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     backgroundColor: '#ffffff',
     padding: 20,
-    fontFamily: 'Helvetica',
+    fontFamily: 'NotoSansKR',
     fontSize: 10,
     lineHeight: 1.4,
   },
@@ -113,7 +128,7 @@ const styles = StyleSheet.create({
   clinicText: {
     fontSize: 9,
     lineHeight: 1.3,
-    fontFamily: 'Helvetica',
+    fontFamily: 'NotoSansKR',
   },
   issueDate: {
     fontSize: 9,
@@ -127,6 +142,7 @@ interface DiabeticReportData {
   name: string;
   examDate: string;
   birthDate: string;
+  doctorName?: string;
   summary: {
     stage: string;
     followUp: string;
@@ -183,7 +199,7 @@ export const DiabeticReportPDF = ({ data }: { data: DiabeticReportData }) => (
           <Text>검사일: {data.examDate}</Text>
         </View>
         <View style={styles.patientItem}>
-          <Text>판독의: {data.doctorName || '미입력'}</Text>
+          <Text>담당의: {data.doctorName || '미입력'}</Text>
         </View>
       </View>
 
@@ -281,6 +297,7 @@ interface HypertensionReportData {
   name: string;
   examDate: string;
   birthDate: string;
+  doctorName?: string;
   summary: {
     stage: string;
     bloodPressureTarget: string;
@@ -338,7 +355,7 @@ export const HypertensionReportPDF = ({ data }: { data: HypertensionReportData }
           <Text>검사일: {data.examDate}</Text>
         </View>
         <View style={styles.patientItem}>
-          <Text>판독의: {data.doctorName || '미입력'}</Text>
+          <Text>담당의: {data.doctorName || '미입력'}</Text>
         </View>
       </View>
 
@@ -436,6 +453,7 @@ interface ComprehensiveReportData {
   name: string;
   examDate: string;
   birthDate: string;
+  doctorName?: string;
   summary: {
     riskLevel: string;
     mainFindings: string;
@@ -502,7 +520,7 @@ export const ComprehensiveReportPDF = ({ data }: { data: ComprehensiveReportData
           <Text>검사일: {data.examDate}</Text>
         </View>
         <View style={styles.patientItem}>
-          <Text>판독의: {data.doctorName || '미입력'}</Text>
+          <Text>담당의: {data.doctorName || '미입력'}</Text>
         </View>
       </View>
 
