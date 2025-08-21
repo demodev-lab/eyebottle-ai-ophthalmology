@@ -20,7 +20,6 @@ import {
 import { saveExamResult, saveExamResultToSupabase } from '@/lib/exam-results-storage'
 import { getUserProfile } from '@/lib/supabase-storage'
 import type { Tables } from '@/types/supabase'
-// PDF 관련 import는 동적으로 로드하여 번들 크기 최적화
 
 type ExamWithPatient = Tables<'exam_common'> & {
   patients: {
@@ -262,72 +261,6 @@ export default function ExamResultsPage() {
     }))
   }, [comprehensiveData.summary.riskLevel])
 
-  // PDF 다운로드 함수
-  const handlePDF = async (type: ExamType) => {
-    if (!type) return;
-    
-    // 검진 타입별 데이터 가져오기
-    let data;
-    let fileName;
-    
-    switch (type) {
-      case 'diabetes':
-        data = diabeticData;
-        fileName = `당뇨망막병증_${diabeticData.name}_${diabeticData.examDate}.pdf`;
-        break;
-      case 'hypertension':
-        data = hypertensionData;
-        fileName = `고혈압망막병증_${hypertensionData.name}_${hypertensionData.examDate}.pdf`;
-        break;
-      case 'comprehensive':
-        data = comprehensiveData;
-        fileName = `눈종합검진_${comprehensiveData.name}_${comprehensiveData.examDate}.pdf`;
-        break;
-      default:
-        return;
-    }
-    
-    // 필수 정보 검증
-    if (!data.name || !data.birthDate) {
-      alert('환자 이름과 생년월일을 모두 입력해주세요.');
-      return;
-    }
-    
-    try {
-      // PDF 라이브러리와 컴포넌트를 동적으로 로드
-      const [{ pdf }, { DiabeticReportPDF, HypertensionReportPDF, ComprehensiveReportPDF }] = await Promise.all([
-        import('@react-pdf/renderer'),
-        import('@/components/pdf/exam-pdf')
-      ]);
-      
-      let doc;
-      switch (type) {
-        case 'diabetes':
-          doc = <DiabeticReportPDF data={data} />;
-          break;
-        case 'hypertension':
-          doc = <HypertensionReportPDF data={data} />;
-          break;
-        case 'comprehensive':
-          doc = <ComprehensiveReportPDF data={data} />;
-          break;
-      }
-      
-      // PDF 생성 및 다운로드
-      const blob = await pdf(doc).toBlob();
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('[handlePDF] PDF 생성 실패:', error);
-      alert('PDF 생성 중 오류가 발생했습니다.');
-    }
-  };
 
   // 인쇄 함수 - MyoCare 방식 적용
   const handlePrint = async (type: ExamType) => {
@@ -639,7 +572,6 @@ export default function ExamResultsPage() {
         <div className="lg:col-span-3">
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('diabetes')} 
-            onPDF={() => handlePDF('diabetes')}
             previewId="diabetic-preview"
           >
             <DiabeticPreview data={diabeticData} />
@@ -666,7 +598,6 @@ export default function ExamResultsPage() {
         <div className="lg:col-span-3">
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('hypertension')} 
-            onPDF={() => handlePDF('hypertension')}
             previewId="hypertension-preview"
           >
             <HypertensionPreview data={hypertensionData} />
@@ -693,7 +624,6 @@ export default function ExamResultsPage() {
         <div className="lg:col-span-3">
           <PrintPreviewWrapper 
             onPrint={() => handlePrint('comprehensive')} 
-            onPDF={() => handlePDF('comprehensive')}
             previewId="comprehensive-preview"
             scale={0.8}
           >

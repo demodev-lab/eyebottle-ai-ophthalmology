@@ -17,27 +17,48 @@ import { getRiskColor } from '@/lib/calculations';
 import type { ChartDataPoint } from '@/types/myocare-chart';
 import { MYOCARE_CHART_CONSTANTS } from '@/constants';
 
-// 커스텀 Dot 컴포넌트 - 타입 안정성 개선
+// 커스텀 Dot 컴포넌트 - 인쇄 최적화
 const CustomDot = (props: any) => {
   const { cx, cy, payload, dataKey } = props;
   
   if (!cx || !cy || !payload) {
-    return <circle cx={cx || 0} cy={cy || 0} r={4} fill="#3b82f6" stroke="#ffffff" strokeWidth={2} />;
+    return (
+      <circle 
+        cx={cx || 0} 
+        cy={cy || 0} 
+        r={4} 
+        fill="#3b82f6" 
+        stroke="#ffffff" 
+        strokeWidth={2}
+        style={{ 
+          visibility: 'visible',
+          opacity: 1,
+          printColorAdjust: 'exact',
+          WebkitPrintColorAdjust: 'exact'
+        }}
+      />
+    );
   }
   
   const riskLevel = dataKey === 'od' ? payload.odRisk : payload.osRisk;
   const color = getRiskColor(riskLevel);
 
   return (
-    <g>
+    <g style={{ visibility: 'visible', opacity: 1 }}>
       {/* 안경 처방이 있으면 아이콘 표시 */}
       {payload.new_prescription && (
         <g transform={`translate(${cx - 8}, ${cy - 20})`}>
           <Glasses 
             size={16} 
-            className="text-blue-600" 
+            className="text-blue-600 print:block" 
             stroke="#2563eb"
             strokeWidth={2}
+            style={{ 
+              visibility: 'visible',
+              opacity: 1,
+              printColorAdjust: 'exact',
+              WebkitPrintColorAdjust: 'exact'
+            }}
           />
         </g>
       )}
@@ -49,6 +70,12 @@ const CustomDot = (props: any) => {
         fill={color}
         stroke="#ffffff"
         strokeWidth={2}
+        style={{ 
+          visibility: 'visible',
+          opacity: 1,
+          printColorAdjust: 'exact',
+          WebkitPrintColorAdjust: 'exact'
+        }}
       />
     </g>
   );
@@ -71,7 +98,7 @@ export function MyoCareChart({
   yAxisLabel, 
   formatValue,
   yAxisDomain,
-  margin = { top: 20, right: 30, left: 20, bottom: 5 }
+  margin = { top: 20, right: 10, left: 15, bottom: 5 }
 }: MyoCareChartProps) {
   const memoizedChartData = useMemo(() => chartData, [chartData]);
 
@@ -150,6 +177,10 @@ export function MyoCareChart({
               dot={<CustomDot dataKey="od" cx={0} cy={0} />}
               connectNulls
               isAnimationActive={false}
+              style={{ 
+                visibility: 'visible',
+                opacity: 1
+              }}
             />
           )}
           {(selectedEye === 'both' || selectedEye === 'os') && (
@@ -162,6 +193,10 @@ export function MyoCareChart({
               dot={<CustomDot dataKey="os" cx={0} cy={0} />}
               connectNulls
               isAnimationActive={false}
+              style={{ 
+                visibility: 'visible',
+                opacity: 1
+              }}
             />
           )}
         </LineChart>

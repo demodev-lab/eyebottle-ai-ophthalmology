@@ -52,9 +52,6 @@ export function ChartHeader({
             <Printer className="h-4 sm:h-5 w-4 sm:w-5 text-slate-500" />
             <span className="hidden sm:inline">인쇄</span>
           </Button>
-          <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 bg-slate-800 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-            차트 인쇄
-          </div>
         </div>
         
         <div className="relative group">

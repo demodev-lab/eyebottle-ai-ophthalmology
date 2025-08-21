@@ -112,11 +112,27 @@ export function ExamHistoryTable({
                 
                 // 진행 속도 계산 (다음 검사와 비교)
                 // visits는 최신순이므로, 현재 검사는 다음 검사(index+1)로부터의 진행률을 보여줌
-                let progression: { se_od: number | undefined; se_os: number | undefined; al_od: number | undefined; al_os: number | undefined } = { se_od: undefined, se_os: undefined, al_od: undefined, al_os: undefined };
+                let progression: { 
+                  se_od: number | undefined; 
+                  se_os: number | undefined; 
+                  al_od: number | undefined; 
+                  al_os: number | undefined; 
+                } = { 
+                  se_od: undefined, 
+                  se_os: undefined, 
+                  al_od: undefined, 
+                  al_os: undefined 
+                };
                 
                 if (index < visits.length - 1) {
                   // 다음 검사(더 오래된, index+1)에서 현재 검사(index)로의 진행률 계산
-                  progression = calculateProgressionBetween(visits[index + 1], visits[index]);
+                  const result = calculateProgressionBetween(visits[index + 1], visits[index]);
+                  progression = {
+                    se_od: result.se_od ?? undefined,
+                    se_os: result.se_os ?? undefined,
+                    al_od: result.al_od ?? undefined,
+                    al_os: result.al_os ?? undefined
+                  };
                 }
                 
                 return (

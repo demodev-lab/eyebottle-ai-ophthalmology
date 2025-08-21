@@ -472,6 +472,7 @@ export type Database = {
       }
       patients: {
         Row: {
+          name: string
           birth_date: string
           chart_number: string | null
           created_at: string
