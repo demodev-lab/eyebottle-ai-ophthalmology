@@ -187,7 +187,12 @@ body {
 
   /* 인쇄시 표시할 요소들 */
   .print\:block {
-    display: block;
+    display: block !important;
+  }
+  
+  /* 인쇄시 숨기기 추가 */
+  .print\:hidden {
+    display: none !important;
   }
 
   footer {
@@ -262,115 +267,149 @@ body {
      8. MyoCare 차트 전용
      ====================================== */
   .myocare-chart-page {
-    /* 환자 정보와 진행 상태 - 가로 배열 유지 */
-    > div:nth-child(2) {
+    /* 화면과 동일한 레이아웃 유지 */
+    
+    /* 환자 정보와 진행 상태 - 2열 그리드 유지 */
+    .grid.grid-cols-1.md\:grid-cols-2 {
       display: grid !important;
       grid-template-columns: repeat(2, 1fr) !important;
-      gap: 1rem;
+      gap: 1.5rem !important;
     }
     
-    
-    /* 그래프 섹션 - 가로 배열 유지 */
-    > div:nth-child(3) {
+    /* 그래프 섹션 - 2열 그리드 유지 */
+    .grid.grid-cols-2 {
       display: grid !important;
       grid-template-columns: repeat(2, 1fr) !important;
-      gap: 1rem;
+      gap: 1.5rem !important;
       page-break-inside: avoid;
     }
     
     /* 각 그래프 카드가 페이지 넘어가지 않도록 */
-    > div:nth-child(3) > div {
+    .card {
       page-break-inside: avoid;
     }
     
-    /* 차트를 감싸는 div - page.tsx와 일치 */
+    /* 차트 컨테이너 높이 */
     .h-\[350px\] {
-      height: 400px !important;  /* 인쇄 시 400px로 override */
+      height: 350px !important;
     }
     
-    .print\:h-\[400px\],
-    .h-\[400px\] {
-      height: 400px !important;
-    }
-    
-    .w-full {
-      width: 100%;
-    }
-    
-    /* Recharts ResponsiveContainer */
+    /* Recharts 컴포넌트 크기 유지 */
     .recharts-responsive-container {
       width: 100% !important;
       height: 100% !important;
+      display: block !important;
+      position: relative !important;
+      z-index: 10 !important;
     }
     
-    /* Recharts 메인 wrapper */
     .recharts-wrapper {
       width: 100% !important;
       height: 100% !important;
+      position: relative !important;
+      display: block !important;
     }
     
-    /* SVG 자체 - 인쇄 시 강제 표시 */
-    .recharts-surface {
-      display: block !important;
+    /* SVG 차트 표시 - 인쇄 문제 해결 */
+    svg.recharts-surface {
       width: 100% !important;
       height: 100% !important;
       visibility: visible !important;
       opacity: 1 !important;
-      overflow: visible !important;
-    }
-    
-    /* 차트 라인 스타일 */
-    .recharts-line-curve {
-      stroke-width: 2px;
-      stroke-opacity: 1;
-      fill: none;
-    }
-
-    /* 차트 점 스타일 */
-    .recharts-dot {
-      r: 4;
-      stroke-width: 2px;
-      stroke-opacity: 1;
-      fill-opacity: 1;
-    }
-
-    /* 축 스타일 */
-    .recharts-cartesian-axis-line,
-    .recharts-cartesian-axis-tick-line {
-      stroke: #333;
-      stroke-width: 1px;
-    }
-
-    /* 그리드 라인 */
-    .recharts-cartesian-grid-horizontal line,
-    .recharts-cartesian-grid-vertical line {
-      stroke: #e0e0e0;
-      stroke-width: 0.5px;
-    }
-
-    /* 텍스트 스타일 */
-    .recharts-text {
-      font-size: 8pt;
-      fill: #333;
-    }
-
-    /* 범례 */
-    .recharts-legend-wrapper {
+      display: block !important;
       position: relative !important;
-      margin: 0;
-      padding-left: 20px;
+      overflow: visible !important;
+      background: transparent !important;
+      page-break-inside: avoid !important;
     }
     
-    /* MyoCare 전용 스타일 최적화 */
-    .card,
-    [class*="Card"] {
-      padding: 8px !important;
+    /* SVG 내부 모든 요소 강제 표시 */
+    svg.recharts-surface * {
+      visibility: visible !important;
+      opacity: 1 !important;
+      stroke-opacity: 1 !important;
+      fill-opacity: 1 !important;
+    }
+    
+    /* 차트 요소들 표시 */
+    .recharts-layer,
+    .recharts-line,
+    .recharts-line-curve,
+    .recharts-line-dots,
+    .recharts-dot,
+    .recharts-reference-line,
+    .recharts-cartesian-axis,
+    .recharts-cartesian-axis-line,
+    .recharts-cartesian-axis-tick,
+    .recharts-cartesian-axis-tick-line,
+    .recharts-cartesian-axis-tick-value,
+    .recharts-cartesian-grid,
+    .recharts-cartesian-grid-horizontal,
+    .recharts-cartesian-grid-vertical,
+    .recharts-legend-wrapper,
+    .recharts-tooltip-wrapper,
+    .recharts-label {
+      visibility: visible !important;
+      opacity: 1 !important;
+      display: block !important;
+    }
+    
+    /* Path 요소 강제 표시 - 그래프 라인 렌더링 */
+    .recharts-line-curve path,
+    .recharts-line path,
+    .recharts-line-curve,
+    .recharts-reference-line line,
+    .recharts-cartesian-grid line {
+      stroke-opacity: 1 !important;
+      visibility: visible !important;
+      display: block !important;
+      stroke-width: 2px !important;
+      fill: none !important;
+    }
+    
+    /* 특정 선 색상 강제 */
+    .recharts-line-curve path[stroke="#3b82f6"] {
+      stroke: #3b82f6 !important;
+    }
+    
+    .recharts-line-curve path[stroke="#f97316"] {
+      stroke: #f97316 !important;
+    }
+    
+    /* Text 요소 강제 표시 */
+    .recharts-text,
+    .recharts-cartesian-axis-tick-value text,
+    .recharts-label text {
+      fill-opacity: 1 !important;
+      visibility: visible !important;
+    }
+    
+    /* 색상 정확히 표시 */
+    * {
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+      color-adjust: exact !important;
+    }
+    
+    /* 텍스트 크기 조정 */
+    .text-2xl { font-size: 16pt !important; }
+    .text-xl { font-size: 14pt !important; }
+    .text-lg { font-size: 12pt !important; }
+    .text-base { font-size: 10pt !important; }
+    .text-sm { font-size: 9pt !important; }
+    .text-xs { font-size: 8pt !important; }
+    
+    /* 테이블 스타일 */
+    table {
+      width: 100%;
+      border-collapse: collapse;
     }
     
     table td,
     table th {
-      font-size: 7pt !important;
-      padding: 2px 4px !important;
+      font-size: 8pt !important;
+      padding: 4px !important;
+      border: 1px solid #e5e7eb;
     }
   }
 

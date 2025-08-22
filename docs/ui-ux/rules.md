@@ -377,6 +377,184 @@ import { Card, CardHeader, CardContent } from '@/components/ui/card';
 - **반응형**: 모바일 우선 → `text-sm md:text-base lg:text-lg`
 - **Spacing scale 우선**, 불가피할 때만 `[]` 커스텀 값
 
+## 🎨 디자인 시스템 가이드
+
+### 컬러 시스템 사용
+
+**모든 컬러는 `tailwind.config.ts`에 정의된 브랜드팩 디자인 시스템을 사용하세요.**
+
+#### 주요 컬러 팔레트
+
+```typescript
+// BrandPack Design System Colors
+gray: {
+  0: "#FFFFFF",    // bg-gray-0
+  5: "#F6F6F6",    // bg-gray-5
+  20: "#E1DFDF",   // bg-gray-20
+  30: "#B3B3B3",   // text-gray-30
+  40: "#878787",   // text-gray-40
+  50: "#757575",   // text-gray-50
+  60: "#666666",   // text-gray-60
+  70: "#4D4D4D",   // text-gray-70
+  80: "#333333",   // text-gray-80
+  100: "#000000",  // text-gray-100
+},
+beige: {
+  5: "#EEE9E5",    // bg-beige-5
+  10: "#E8E2DD",   // bg-beige-10
+  20: "#E4D7CE",   // bg-beige-20
+  30: "#D9C6B9",   // text-beige-30
+  40: "#C9AD99",   // text-beige-40
+  50: "#B49985",   // text-beige-50
+  60: "#9E8573",   // text-beige-60 (primary)
+  70: "#7E6D60",   // text-beige-70
+  80: "#534840",   // text-beige-80
+  90: "#3C332E",   // text-beige-90
+},
+navy: {
+  5: "#EEF4FA",    // bg-navy-5
+  10: "#DEE5ED",   // bg-navy-10
+  20: "#C3D1DE",   // bg-navy-20
+  30: "#A8BCCF",   // text-navy-30
+  40: "#7292B1",   // text-navy-40
+  50: "#4A6886",   // text-navy-50
+  60: "#364C62",   // text-navy-60
+  70: "#2C3E50",   // text-navy-70
+  80: "#233445",   // text-navy-80
+  90: "#15293D",   // text-navy-90
+},
+"accent-point": "#F44949",    // text-accent-point
+"accent-success": "#A3DA24",  // text-accent-success
+```
+
+#### 타이포그래피 시스템
+
+```typescript
+// Display
+'display-1': ['60px', { lineHeight: '1.3', letterSpacing: '1px', fontWeight: '700' }],
+'display-2': ['44px', { lineHeight: '1.3', letterSpacing: '1px', fontWeight: '700' }],
+'display-3': ['36px', { lineHeight: '1.3', letterSpacing: '1px', fontWeight: '500' }],
+
+// Heading
+'h1': ['40px', { lineHeight: '1.4', letterSpacing: '1px', fontWeight: '700' }],
+'h2': ['32px', { lineHeight: '1.4', letterSpacing: '1px', fontWeight: '700' }],
+'h3': ['24px', { lineHeight: '1.4', letterSpacing: '0px', fontWeight: '700' }],
+'h4': ['19px', { lineHeight: '1.5', letterSpacing: '0px', fontWeight: '700' }],
+
+// Body
+'body-0': ['24px', { lineHeight: '1.5' }],
+'body-1': ['19px', { lineHeight: '1.5' }],
+'body-2': ['17px', { lineHeight: '1.5' }],
+'body-3': ['15px', { lineHeight: '1.5' }],
+'body-4': ['13px', { lineHeight: '1.5' }],
+
+// Body Bold
+'body-0-bold': ['24px', { lineHeight: '1.5', fontWeight: '700' }],
+'body-1-bold': ['19px', { lineHeight: '1.5', fontWeight: '700' }],
+'body-2-bold': ['17px', { lineHeight: '1.5', fontWeight: '700' }],
+'body-3-bold': ['15px', { lineHeight: '1.5', fontWeight: '700' }],
+'body-4-bold': ['13px', { lineHeight: '1.5', fontWeight: '700' }],
+```
+
+#### 사용 예시
+
+```jsx
+// ✅ 좋은 예 - 디자인 시스템 컬러 사용
+<div className="bg-beige-5 text-gray-100">
+  <h1 className="text-display-2 text-beige-60">브랜드팩</h1>
+  <p className="text-body-2 text-gray-70">설명 텍스트</p>
+  <button className="bg-beige-60 text-white text-body-2-bold">
+    버튼
+  </button>
+</div>
+
+// ❌ 나쁜 예 - 하드코딩된 색상
+<div className="bg-[#EEE9E5] text-[#000000]">
+  <h1 className="text-[44px] text-[#9E8573]">브랜드팩</h1>
+  <p className="text-[17px] text-[#4D4D4D]">설명 텍스트</p>
+</div>
+```
+
+### 아이콘 시스템 사용
+
+**모든 아이콘은 `@/lib/icons/index.tsx`에 정의된 아이콘 시스템을 사용하세요.**
+
+#### 아이콘 사용 방법
+
+```jsx
+// 방법 1: Icon 컴포넌트 사용 (권장)
+import { Icon } from "@/lib/icons";
+
+<Icon name="package" size={24} className="text-gray-60" />
+<Icon name="certification" size={32} className="text-beige-60" />
+
+// 방법 2: 개별 아이콘 컴포넌트 사용
+import { Package, CircleCheck } from "@/lib/icons";
+
+<Package size={24} className="text-gray-60" />
+<CircleCheck size={32} className="text-beige-60" />
+```
+
+#### 주요 아이콘 카테고리
+
+```typescript
+// 네비게이션
+'arrow-left', 'arrow-right', 'arrow-up', 'arrow-down', 'close', 'back'
+
+// 액션
+'plus', 'minus', 'check', 'edit', 'delete', 'copy', 'upload', 'download', 'export'
+
+// 상태/보기
+'visible', 'hidden', 'calendar', 'image', 'document'
+
+// 관리
+'settings', 'security', 'tag', 'filter', 'notification', 'profile'
+
+// 비즈니스
+'package', 'cart', 'factory', 'promotion', 'scale', 'calculate', 
+'discount', 'certification', 'search', 'lightbulb', 'truck'
+
+// 사이드바 전용
+'dashboard', 'folder', 'users', 'building', 'palette', 'lock', 
+'chart', 'wand', 'clipboard'
+```
+
+#### 사용 예시
+
+```jsx
+// ✅ 좋은 예 - 정의된 아이콘 시스템 사용
+import { Icon } from "@/lib/icons";
+import { Package, CircleCheck } from "@/lib/icons";
+
+function MetricsCard({ metric }) {
+  return (
+    <div className="bg-white p-6 rounded-2xl">
+      <div className="flex justify-center mb-4">
+        {metric.type === "quantity" ? (
+          <Package size={64} className="text-beige-60" />
+        ) : (
+          <CircleCheck size={64} className="text-navy-60" />
+        )}
+      </div>
+      <h3 className="text-h3 text-gray-100">{metric.title}</h3>
+    </div>
+  );
+}
+
+// ❌ 나쁜 예 - 하드코딩된 이미지나 외부 아이콘
+<img src="/icons/package.svg" alt="패키지" />
+<img src="https://external.com/icon.png" alt="아이콘" />
+```
+
+### 디자인 시스템 체크리스트
+
+- [ ] 모든 컬러가 `tailwind.config.ts`에 정의된 팔레트를 사용하는가?
+- [ ] 하드코딩된 hex 컬러(`#FFFFFF`, `bg-[#123456]`)가 없는가?
+- [ ] 모든 아이콘이 `@/lib/icons/index.tsx`에서 import되었는가?
+- [ ] 외부 이미지 URL이나 하드코딩된 SVG 대신 정의된 아이콘을 사용하는가?
+- [ ] 타이포그래피가 정의된 크기(`text-h1`, `text-body-2` 등)를 사용하는가?
+- [ ] 일관된 spacing과 border radius를 사용하는가?
+
 ## 🧩 Spacing-First 정책 (Tailwind)
 
 ### ✅ 핵심 원칙

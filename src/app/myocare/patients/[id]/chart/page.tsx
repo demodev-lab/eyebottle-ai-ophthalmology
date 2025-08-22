@@ -28,10 +28,7 @@ import {
   calculateProgressionRateSupabase, 
   calculateSE
 } from '@/lib/calculations';
-import {
-  assessRiskBySE,
-  assessRiskByAxialLength
-} from '@/lib/myocare/risk-assessment';
+// 위험도 평가는 이제 prepareChartData에서 처리됨
 import { ArrowLeft, Printer, FileText, Plus, Glasses } from 'lucide-react';
 import { toast } from 'sonner';
 import { PrintFooter } from '@/components/print';
@@ -41,25 +38,8 @@ import { PRINT_CONSTANTS } from '@/constants';
 import { TreatmentArea } from '@/types/chart-props';
 import { ProgressionStatusCard } from '@/components/myocare/chart/progression-status-card';
 import { ExamHistoryTable } from '@/components/myocare/chart/exam-history-table';
-// Recharts는 동적 import로 로드하여 번들 크기 최적화
-import dynamic from 'next/dynamic';
-import { Suspense } from 'react';
-
-// 컴포넌트들을 동적으로 로드 - SSR 활성화
-const MyoCareChart = dynamic(() => 
-  import('@/components/myocare/chart/myocare-chart').then(mod => ({ default: mod.MyoCareChart })), 
-  { 
-    ssr: true,  // SSR 활성화로 변경
-    loading: () => (
-      <div className="w-full h-[400px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-          <p className="text-gray-600 text-sm">차트 로딩 중...</p>
-        </div>
-      </div>
-    )
-  }
-);
+// 차트 컴포넌트 직접 import (최적화를 위해)
+import { MyoCareChart } from '@/components/myocare/chart/myocare-chart';
 
 
 
@@ -126,58 +106,23 @@ export default function PatientChartPage() {
     }
   }, [patient, visits, emrSettings, thresholdSettings, setCopyButtonText]);
 
-  // SVG 렌더링 완료 감지 함수
-  const waitForSVGRender = (): Promise<void> => {
+  // 인쇄 준비 함수 - 간단하게
+  const prepareForPrint = () => {
+    // 인쇄 시작 로그
+    console.log('[MyoCare Chart] 인쇄 준비 중...');
+    
+    // 차트가 렌더링 되었는지 확인
+    const charts = document.querySelectorAll('.recharts-surface');
+    console.log(`[MyoCare Chart] 차트 개수: ${charts.length}`);
+    
     return new Promise((resolve) => {
-      let attempts = 0;
-      const maxAttempts = 50; // 5초로 증가 (50 * 100ms)
-      
-      const checkSVG = () => {
-        attempts++;
-        
-        // Recharts SVG 요소들 확인
-        const svgElements = document.querySelectorAll('.recharts-surface');
-        const hasValidSVGs = svgElements.length >= 2; // SE 그래프 + AL 그래프
-        
-        console.log(`[MyoCare Chart] SVG 체크 ${attempts}/${maxAttempts}: ${svgElements.length}개 발견`);
-        
-        if (hasValidSVGs) {
-          // 각 SVG에 실제 경로 요소가 있는지 확인
-          const allHavePaths = Array.from(svgElements).every(svg => {
-            const paths = svg.querySelectorAll('path');
-            const lines = svg.querySelectorAll('line');
-            const circles = svg.querySelectorAll('circle');
-            const totalElements = paths.length + lines.length + circles.length;
-            console.log(`[MyoCare Chart] SVG 내부 요소: path=${paths.length}, line=${lines.length}, circle=${circles.length}`);
-            return totalElements > 10; // 최소 10개 이상의 요소가 있어야 함
-          });
-          
-          if (allHavePaths) {
-            console.log('[MyoCare Chart] SVG 렌더링 완료 확인!');
-            resolve();
-            return;
-          }
-        }
-        
-        if (attempts >= maxAttempts) {
-          console.warn('[MyoCare Chart] SVG 렌더링 대기 시간 초과 (5초), 강제 진행');
-          resolve();
-          return;
-        }
-        
-        setTimeout(checkSVG, 100); // 100ms 간격으로 체크
-      };
-      
-      checkSVG();
+      // 차트 렌더링을 위한 짧은 대기
+      setTimeout(resolve, 500);
     });
   };
 
   const handlePrint = async () => {
-    console.log('[MyoCare Chart] 인쇄 준비 시작');
-    
-    // 차트 데이터 확인
-    console.log('[MyoCare Chart] SE 차트 데이터:', seChartData);
-    console.log('[MyoCare Chart] AL 차트 데이터:', axialChartData);
+    console.log('[MyoCare Chart] 인쇄 시작');
     
     // 인쇄용 날짜 설정
     const printDate = new Date().toLocaleDateString('ko-KR', {
@@ -192,53 +137,15 @@ export default function PatientChartPage() {
       printDateElement.textContent = `인쇄일: ${printDate}`;
     }
     
-    const mainElement = document.querySelector('.max-w-7xl');
-    if (mainElement) {
-      mainElement.setAttribute('data-print-date', printDate);
-      // 인쇄 전용 클래스 추가
-      mainElement.classList.add('printing');
-    }
-    
     try {
-      // SVG 렌더링 완료까지 대기
-      await waitForSVGRender();
+      // 간단한 대기
+      await prepareForPrint();
       
-      // 차트 라인과 점들을 강제로 보이도록 설정
-      const allPaths = document.querySelectorAll('.recharts-line-curve');
-      allPaths.forEach(path => {
-        path.setAttribute('style', 'stroke-width: 2px !important; stroke-opacity: 1 !important; visibility: visible !important;');
-      });
-      
-      const allCircles = document.querySelectorAll('.recharts-dot circle, .recharts-line-dots circle');
-      allCircles.forEach(circle => {
-        circle.setAttribute('style', 'visibility: visible !important; opacity: 1 !important; r: 4 !important;');
-      });
-      
-      // 추가 안전 여유 시간 - 2초로 대폭 증가
-      console.log('[MyoCare Chart] 추가 렌더링 대기 중... (2초)');
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // 차트 요소 최종 확인
-      const charts = document.querySelectorAll('.recharts-surface');
-      console.log('[MyoCare Chart] 최종 차트 개수:', charts.length);
-      charts.forEach((chart, index) => {
-        const paths = chart.querySelectorAll('path');
-        const circles = chart.querySelectorAll('circle');
-        console.log(`[MyoCare Chart] 차트 ${index + 1}: path=${paths.length}, circle=${circles.length}`);
-      });
-      
-      console.log('[MyoCare Chart] 인쇄 시작');
+      // 인쇄 실행
       window.print();
       
     } catch (error) {
       console.error('[MyoCare Chart] 인쇄 중 오류:', error);
-    } finally {
-      // 인쇄 후 클래스 제거
-      setTimeout(() => {
-        if (mainElement) {
-          mainElement.classList.remove('printing');
-        }
-      }, PRINT_CONSTANTS.DELAY_AFTER_PRINT);
     }
   };
 
@@ -396,10 +303,21 @@ export default function PatientChartPage() {
   }, [thresholdSettings]);
 
   const prepareChartData = useCallback((type: 'se' | 'axial') => {
-    if (!patient) return [];
+    if (!patient || !visits || visits.length === 0) {
+      console.log('[MyoCare Chart] prepareChartData: 데이터 부족', { patient: !!patient, visitsLength: visits?.length });
+      return [];
+    }
+    
     // visits를 오래된 순서로 정렬 (차트에서 왼쪽부터 오른쪽으로)
     const sortedVisits = [...visits].reverse();
-    return sortedVisits.map((visit, index) => {
+    console.log('[MyoCare Chart] prepareChartData:', {
+      type,
+      originalVisitsLength: visits.length,
+      sortedVisitsLength: sortedVisits.length,
+      sortedDates: sortedVisits.map(v => v.exam_date)
+    });
+    
+    const chartData = sortedVisits.map((visit, index) => {
       const age = calculateAge(patient!.birth_date, visit.exam_date);
       const odData = visit.myopia_eye_data.find(e => e.eye_type === 'OD');
       const osData = visit.myopia_eye_data.find(e => e.eye_type === 'OS');
@@ -425,16 +343,21 @@ export default function PatientChartPage() {
       
       switch(type) {
         case 'se':
-          odValue = calculateSE(odData?.sphere ?? 0, odData?.cylinder ?? 0) ?? null;
-          osValue = calculateSE(osData?.sphere ?? 0, osData?.cylinder ?? 0) ?? null;
+          const odSphere = odData?.sphere;
+          const odCylinder = odData?.cylinder;
+          const osSphere = osData?.sphere;
+          const osCylinder = osData?.cylinder;
+          
+          odValue = (odSphere !== undefined && odSphere !== null) ? calculateSE(odSphere, odCylinder || 0) ?? null : null;
+          osValue = (osSphere !== undefined && osSphere !== null) ? calculateSE(osSphere, osCylinder || 0) ?? null : null;
           break;
         case 'axial':
-          odValue = odData?.axial_length ?? null;
-          osValue = osData?.axial_length ?? null;
+          odValue = (odData?.axial_length !== undefined && odData?.axial_length !== null) ? odData.axial_length : null;
+          osValue = (osData?.axial_length !== undefined && osData?.axial_length !== null) ? osData.axial_length : null;
           break;
       }
       
-      return {
+      const dataPoint = {
         date: visit.exam_date,
         age: age,
         od: odValue,
@@ -444,7 +367,28 @@ export default function PatientChartPage() {
         treatment: treatment?.treatment_method || 'none', // 방문 치료방법이 없으면 'none' 사용
         new_prescription: treatment?.new_prescription || false,
       };
+      
+      console.log('[MyoCare Chart] 데이터 포인트:', {
+        index,
+        age,
+        type,
+        od: odValue,
+        os: osValue,
+        odRaw: type === 'se' ? { sphere: odData?.sphere, cylinder: odData?.cylinder } : { axial_length: odData?.axial_length },
+        osRaw: type === 'se' ? { sphere: osData?.sphere, cylinder: osData?.cylinder } : { axial_length: osData?.axial_length }
+      });
+      
+      return dataPoint;
     });
+    
+    console.log('[MyoCare Chart] 최종 차트 데이터:', {
+      type,
+      dataCount: chartData.length,
+      hasValidOd: chartData.some(d => d.od !== null),
+      hasValidOs: chartData.some(d => d.os !== null),
+    });
+    
+    return chartData;
   }, [visits, patient, getProgressionRiskLevel]);
 
   // CSS 오버레이 방식으로 치료 배경 렌더링
@@ -761,30 +705,21 @@ export default function PatientChartPage() {
                 {renderTreatmentOverlay('se')}
               </div>
               
-              <Suspense fallback={
-                <div className="w-full h-[400px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-                    <p className="text-gray-600 text-sm">차트 로딩 중...</p>
-                  </div>
+              {seChartData.length > 0 ? (
+                <MyoCareChart
+                  chartData={seChartData}
+                  selectedEye={selectedEye}
+                  yAxisType="se"
+                  yAxisLabel="굴절력 (D)"
+                  formatValue={(value: number) => `${value}D`}
+                  yAxisDomain={MYOCARE_CHART_CONSTANTS.SE_Y_DOMAIN}
+                  margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-gray-500">
+                  데이터가 없습니다
                 </div>
-              }>
-                {seChartData.length > 0 ? (
-                  <MyoCareChart
-                    chartData={seChartData}
-                    selectedEye={selectedEye}
-                    yAxisType="se"
-                    yAxisLabel="굴절력 (D)"
-                    formatValue={(value: number) => `${value}D`}
-                    yAxisDomain={MYOCARE_CHART_CONSTANTS.SE_Y_DOMAIN}
-                    margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-500">
-                    데이터가 없습니다
-                  </div>
-                )}
-              </Suspense>
+              )}
             </div>
             
             {/* 범례 설명 */}
@@ -864,30 +799,21 @@ export default function PatientChartPage() {
                 {renderTreatmentOverlay('axial')}
               </div>
               
-              <Suspense fallback={
-                <div className="w-full h-[400px] flex items-center justify-center border border-gray-200 rounded-lg bg-gray-50">
-                  <div className="text-center">
-                    <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-                    <p className="text-gray-600 text-sm">차트 로딩 중...</p>
-                  </div>
+              {axialChartData.length > 0 ? (
+                <MyoCareChart
+                  chartData={axialChartData}
+                  selectedEye={selectedEye}
+                  yAxisType="axial"
+                  yAxisLabel="안축장 (mm)"
+                  formatValue={(value: number) => `${value}mm`}
+                  yAxisDomain={MYOCARE_CHART_CONSTANTS.AL_Y_DOMAIN}
+                  margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
+                />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-gray-500">
+                  데이터가 없습니다
                 </div>
-              }>
-                {axialChartData.length > 0 ? (
-                  <MyoCareChart
-                    chartData={axialChartData}
-                    selectedEye={selectedEye}
-                    yAxisType="axial"
-                    yAxisLabel="안축장 (mm)"
-                    formatValue={(value: number) => `${value}mm`}
-                    yAxisDomain={MYOCARE_CHART_CONSTANTS.AL_Y_DOMAIN}
-                    margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-gray-500">
-                    데이터가 없습니다
-                  </div>
-                )}
-              </Suspense>
+              )}
             </div>
             
             {/* 범례 설명 */}
