@@ -1,47 +1,32 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { TREATMENT_COLORS } from '@/constants';
+import { TREATMENT_METHOD_LABELS } from '@/types/database';
 
-// 치료법 색상 상수
-const TREATMENT_COLORS: Record<string, string> = {
-  'none': 'rgba(250, 245, 240, 0.5)',
-  'atropine_0.042': 'rgba(232, 245, 233, 0.5)',
-  'atropine_0.05': 'rgba(227, 242, 253, 0.5)',
-  'atropine_0.063': 'rgba(243, 229, 245, 0.5)',
-  'atropine_0.125': 'rgba(252, 228, 236, 0.5)',
-  'dream_lens': 'rgba(255, 243, 224, 0.5)',
-  'myosight': 'rgba(224, 242, 241, 0.5)',
-  'dims_glasses': 'rgba(255, 249, 196, 0.5)',
-  'combined': 'rgba(241, 248, 233, 0.5)',
-};
-
-// 치료법 라벨
-const TREATMENT_LABELS: Record<string, string> = {
-  'none': '치료없음',
-  'atropine_0.042': '아트로핀 0.042%',
-  'atropine_0.05': '아트로핀 0.05%',
-  'atropine_0.063': '아트로핀 0.063%',
-  'atropine_0.125': '아트로핀 0.125%',
-  'dream_lens': '드림렌즈',
-  'myosight': '마이사이트',
-  'dims_glasses': 'DIMS안경',
-  'combined': '병행치료',
-};
+interface ChartDataPoint {
+  age: number;
+  od: number | null;
+  os: number | null;
+  [key: string]: number | null;
+}
 
 interface MyoCareChartCanvasProps {
-  chartData: any[];
+  chartData: ChartDataPoint[];
   selectedEye: 'both' | 'od' | 'os';
   yAxisType: 'se' | 'axial';
-  formatValue: (value: number) => string;
+  formatValue?: (value: number) => string;
   yAxisDomain?: [number, number];
-  treatmentAreas?: Array<{ x1: number; x2: number; treatment: string; }>;
+  treatmentAreas?: Array<{ x1: number; x2: number; treatment?: string; }>;
+  visits?: unknown[];
+  includeTable?: boolean;
 }
 
 export function MyoCareChartCanvas({ 
   chartData, 
   selectedEye, 
   yAxisType,
-  formatValue,
+  formatValue: _formatValue,
   yAxisDomain,
   treatmentAreas = []
 }: MyoCareChartCanvasProps) {
@@ -95,14 +80,14 @@ export function MyoCareChartCanvas({
     
     // 나이가 모두 같은 경우 인덱스 기반으로 처리
     const isSameAge = minAge === maxAge;
-    const xValues = isSameAge 
-      ? chartData.map((_, index) => index) 
-      : ages;
+    // const xValues = isSameAge 
+    //   ? chartData.map((_, index) => index) 
+    //   : ages;
     const minX = isSameAge ? 0 : minAge;
     const maxX = isSameAge ? chartData.length - 1 : maxAge;
     
     // yAxisDomain이 있으면 사용, 없으면 계산
-    let minValue, maxValue;
+    let minValue: number, maxValue: number;
     if (yAxisDomain) {
       [minValue, maxValue] = yAxisDomain;
     } else {
@@ -218,7 +203,7 @@ export function MyoCareChartCanvas({
     for (let i = 0; i <= 5; i++) {
       // SE의 경우: 위에서 아래로 +2, -2, -6, -10, -14, -18 (또는 범위에 맞게)
       // AL의 경우: 아래에서 위로 20, 22, 24, 26, 28, 30
-      let value;
+      let value: number;
       if (yAxisType === 'se') {
         // SE는 위(maxValue)에서 아래(minValue)로 감소
         value = maxValue - ((maxValue - minValue) / 5) * i;
@@ -284,7 +269,7 @@ export function MyoCareChartCanvas({
       const validPoints = chartData
         .map((d, index) => ({ age: d.age, value: d[dataKey], index }))
         .filter(p => p.value !== null)
-        .map(p => ({ x: xScale(p.age, p.index), y: yScale(p.value) }));
+        .map(p => ({ x: xScale(p.age, p.index), y: yScale(p.value as number) }));
       
       console.log(`[Canvas] ${dataKey} validPoints:`, validPoints);
       console.log(`[Canvas] ${dataKey} 원본 데이터:`, chartData.map(d => ({ age: d.age, value: d[dataKey] })));
@@ -420,10 +405,10 @@ export function MyoCareChartCanvas({
             
             // 라벨
             ctx.fillStyle = '#374151';
-            ctx.fillText(TREATMENT_LABELS[treatment] || treatment, treatmentLegendX + 20, treatmentLegendY);
+            ctx.fillText(TREATMENT_METHOD_LABELS[treatment] || treatment, treatmentLegendX + 20, treatmentLegendY);
             
             // 다음 항목 위치 계산
-            const labelWidth = ctx.measureText(TREATMENT_LABELS[treatment] || treatment).width;
+            const labelWidth = ctx.measureText(TREATMENT_METHOD_LABELS[treatment] || treatment).width;
             treatmentLegendX += 25 + labelWidth + 15;
             
             // 줄바꿈 처리 (화면 너비 초과 시)
@@ -438,12 +423,12 @@ export function MyoCareChartCanvas({
     }, 100); // 100ms 지연
     
     return () => clearTimeout(timer);
-  }, [chartData, selectedEye, yAxisType, yAxisDomain?.[0], yAxisDomain?.[1], treatmentAreas?.length]);
+  }, [chartData, selectedEye, yAxisType, yAxisDomain, treatmentAreas]);
   
   return (
     <canvas 
       ref={canvasRef}
-      className="w-full h-[400px] print:h-[250px]"
+      className="w-full h-[400px] print:h-[180px]"
       style={{ 
         maxWidth: '100%',
         printColorAdjust: 'exact',

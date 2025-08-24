@@ -77,27 +77,27 @@ export function ExamHistoryTable({
   };
 
   return (
-    <Card className="border-0 shadow-md print:shadow-none print:border">
+    <Card className="border-0 shadow-md print:shadow-none print:border print:break-inside-avoid">
       <CardHeader className="print:py-2 print:px-3">
-        <CardTitle className="text-xl print:text-lg">검사 이력</CardTitle>
+        <CardTitle className="text-xl print:text-base">검사 이력</CardTitle>
       </CardHeader>
       <CardContent className="p-0 print:p-0">
-        <div className="overflow-x-auto max-h-[600px] overflow-y-auto relative print:max-h-[250px] print:overflow-hidden">
-          <table className="w-full print:text-xs">
-            <thead className="sticky top-0 z-10 bg-white shadow-sm">
+        <div className="overflow-x-auto max-h-[600px] overflow-y-auto relative print:max-h-none print:overflow-visible">
+          <table className="w-full print:text-[10px]">
+            <thead className="sticky top-0 z-10 bg-white shadow-sm print:static">
               <tr className="border-b border-slate-200 bg-slate-100">
-                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">#</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">검사일</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700">우안<br/>SPH/CYL</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700">우안<br/>SE</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700">좌안<br/>SPH/CYL</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700">좌안<br/>SE</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700">우안<br/>AL</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700">좌안<br/>AL</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700">SE 진행<br/>(D/yr)</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700">AL 진행<br/>(mm/yr)</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">안경</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">치료</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">#</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">검사일</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">우안<br/>SPH/CYL</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">우안<br/>SE</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">좌안<br/>SPH/CYL</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">좌안<br/>SE</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">우안<br/>AL</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">좌안<br/>AL</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">SE 진행<br/>(D/yr)</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">AL 진행<br/>(mm/yr)</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">안경</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">치료</th>
                 <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:hidden">관리</th>
               </tr>
             </thead>
@@ -136,9 +136,9 @@ export function ExamHistoryTable({
                 }
                 
                 return (
-                  <tr key={visit.id} className="border-b border-slate-100 hover:bg-blue-50 transition-colors">
-                    <td className="p-3 text-sm text-slate-600 font-medium">{visits.length - index}</td>
-                    <td className="p-3 font-medium text-sm">
+                  <tr key={visit.id} className="border-b border-slate-100 hover:bg-blue-50 transition-colors print:hover:bg-transparent">
+                    <td className="p-3 text-sm text-slate-600 font-medium print:p-1 print:text-[10px]">{visits.length - index}</td>
+                    <td className="p-3 font-medium text-sm print:p-1 print:text-[10px]">
                       {isEditing ? (
                         <Input
                           type="date"
@@ -150,7 +150,7 @@ export function ExamHistoryTable({
                         visit.exam_date
                       )}
                     </td>
-                    <td className="p-3 text-center text-sm">
+                    <td className="p-3 text-center text-sm print:p-1 print:text-[10px]">
                       {isEditing ? (
                         <div className="flex gap-1">
                           <Input
@@ -194,10 +194,10 @@ export function ExamHistoryTable({
                         ) : '-'
                       )}
                     </td>
-                    <td className="p-3 text-center text-sm font-bold text-blue-700">
+                    <td className="p-3 text-center text-sm font-bold text-blue-700 print:p-1 print:text-[10px]">
                       {odSE !== undefined ? odSE.toFixed(2) : '-'}
                     </td>
-                    <td className="p-3 text-center text-sm">
+                    <td className="p-3 text-center text-sm print:p-1 print:text-[10px]">
                       {isEditing ? (
                         <div className="flex gap-1">
                           <Input
@@ -241,10 +241,10 @@ export function ExamHistoryTable({
                         ) : '-'
                       )}
                     </td>
-                    <td className="p-3 text-center text-sm font-bold text-blue-700">
+                    <td className="p-3 text-center text-sm font-bold text-blue-700 print:p-1 print:text-[10px]">
                       {osSE !== undefined ? osSE.toFixed(2) : '-'}
                     </td>
-                    <td className="p-3 text-center text-sm">
+                    <td className="p-3 text-center text-sm print:p-1 print:text-[10px]">
                       {isEditing ? (
                         <Input
                           type="text"
@@ -267,7 +267,7 @@ export function ExamHistoryTable({
                         </span>
                       )}
                     </td>
-                    <td className="p-3 text-center text-sm">
+                    <td className="p-3 text-center text-sm print:p-1 print:text-[10px]">
                       {isEditing ? (
                         <Input
                           type="text"
@@ -290,7 +290,7 @@ export function ExamHistoryTable({
                         </span>
                       )}
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="p-3 text-center print:p-1 print:text-[10px]">
                       {index === visits.length - 1 ? (
                         <span className="text-slate-400 text-sm">-</span>
                       ) : (
@@ -314,7 +314,7 @@ export function ExamHistoryTable({
                         </div>
                       )}
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="p-3 text-center print:p-1 print:text-[10px]">
                       {index === visits.length - 1 ? (
                         <span className="text-slate-400 text-sm">-</span>
                       ) : (
@@ -338,7 +338,7 @@ export function ExamHistoryTable({
                         </div>
                       )}
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="p-3 text-center print:p-1 print:text-[10px]">
                       {isEditing ? (
                         <input
                           type="checkbox"
@@ -348,7 +348,7 @@ export function ExamHistoryTable({
                         />
                       ) : (
                         treatment?.new_prescription ? (
-                          <span className="inline-flex items-center justify-center w-7 h-7 bg-emerald-100 text-emerald-700 rounded-full font-bold text-sm">
+                          <span className="inline-flex items-center justify-center w-7 h-7 bg-emerald-100 text-emerald-700 rounded-full font-bold text-sm print:w-5 print:h-5 print:text-[10px]">
                             ✓
                           </span>
                         ) : (
@@ -356,7 +356,7 @@ export function ExamHistoryTable({
                         )
                       )}
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="p-3 text-center print:p-1 print:text-[10px]">
                       {isEditing ? (
                         <Select
                           value={editingData.treatment_method || treatment?.treatment_method || ''}
@@ -375,13 +375,13 @@ export function ExamHistoryTable({
                         </Select>
                       ) : (
                         treatment?.treatment_method && (
-                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 font-semibold text-sm border border-blue-200">
+                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 font-semibold text-sm border border-blue-200 print:px-2 print:py-1 print:text-[10px]">
                             {TREATMENT_METHOD_LABELS[treatment.treatment_method as TreatmentMethod]}
                           </span>
                         )
                       )}
                     </td>
-                    <td className="p-3 text-center">
+                    <td className="p-3 text-center print:p-1 print:text-[10px]">
                       {isEditing ? (
                         <div className="flex justify-center gap-1 print:hidden">
                           <Button

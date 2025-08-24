@@ -29,7 +29,7 @@ export function ProgressionStatusCard({
           progression?.riskLevel === RiskLevel.YELLOW ? 'bg-gradient-to-r from-yellow-500 to-amber-500' :
           'bg-gradient-to-r from-green-500 to-emerald-500'
         }`} />
-        <CardTitle className="text-base print:text-lg">근시 진행 상태</CardTitle>
+        <CardTitle className="text-base print:text-sm">근시 진행 상태</CardTitle>
       </CardHeader>
       <CardContent className="pt-0 pb-0.5 print:px-2 print:pb-2">
         {progression ? (
@@ -47,7 +47,7 @@ export function ProgressionStatusCard({
                   progression.riskLevel === RiskLevel.YELLOW ? 'bg-yellow-500' :
                   'bg-green-500'
                 } animate-pulse`} />
-                <span className={`text-2xl font-bold print:text-xl ${
+                <span className={`text-2xl font-bold print:text-lg ${
                   progression.riskLevel === RiskLevel.RED ? 'text-red-600' :
                   progression.riskLevel === RiskLevel.YELLOW ? 'text-yellow-600' :
                   'text-green-600'
