@@ -103,8 +103,8 @@ export const MYOCARE_CHART_CONSTANTS = {
   EMR_COPY_SUCCESS_DURATION: 2000,    // 복사 성공 메시지 표시 시간 (ms)
   
   // 차트 Y축 도메인
-  SE_Y_DOMAIN: [-20, 5] as [number, number],  // reversed 속성으로 반전
-  AL_Y_DOMAIN: [20, 30] as [number, number],
+  SE_Y_DOMAIN: [-20, 2] as [number, number],  // 등가구면 굴절력: +2D ~ -12D
+  AL_Y_DOMAIN: [20, 30] as [number, number],  // 안축장: 20mm ~ 30mm
   
   // 위험 기준선 (차트 내 reference line)
   SE_HIGH_RISK_LINE: -6,              // 고도근시 기준 (D)

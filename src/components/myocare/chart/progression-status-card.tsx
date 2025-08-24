@@ -22,16 +22,16 @@ export function ProgressionStatusCard({
       progression?.riskLevel === RiskLevel.RED ? 'border-red-400' :
       progression?.riskLevel === RiskLevel.YELLOW ? 'border-yellow-400' :
       'border-slate-200/60'
-    } hover:shadow-md transition-shadow`}>
-      <CardHeader className="py-0">
-        <div className={`h-0.5 -mt-4 -mx-4 rounded-t-lg ${
+    } hover:shadow-md transition-shadow print:shadow-none`}>
+      <CardHeader className="py-0 print:py-1 print:px-2">
+        <div className={`h-0.5 -mt-4 -mx-4 rounded-t-lg print:hidden ${
           progression?.riskLevel === RiskLevel.RED ? 'bg-gradient-to-r from-red-500 to-red-600' :
           progression?.riskLevel === RiskLevel.YELLOW ? 'bg-gradient-to-r from-yellow-500 to-amber-500' :
           'bg-gradient-to-r from-green-500 to-emerald-500'
         }`} />
-        <CardTitle className="text-base">근시 진행 상태</CardTitle>
+        <CardTitle className="text-base print:text-lg">근시 진행 상태</CardTitle>
       </CardHeader>
-      <CardContent className="pt-0 pb-0.5">
+      <CardContent className="pt-0 pb-0.5 print:px-2 print:pb-2">
         {progression ? (
           <div className="space-y-0.5">
             {/* 메인 위험도 표시 */}
@@ -47,7 +47,7 @@ export function ProgressionStatusCard({
                   progression.riskLevel === RiskLevel.YELLOW ? 'bg-yellow-500' :
                   'bg-green-500'
                 } animate-pulse`} />
-                <span className={`text-2xl font-bold ${
+                <span className={`text-2xl font-bold print:text-xl ${
                   progression.riskLevel === RiskLevel.RED ? 'text-red-600' :
                   progression.riskLevel === RiskLevel.YELLOW ? 'text-yellow-600' :
                   'text-green-600'

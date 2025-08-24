@@ -77,13 +77,13 @@ export function ExamHistoryTable({
   };
 
   return (
-    <Card className="border-0 shadow-md">
-      <CardHeader>
-        <CardTitle className="text-xl">검사 이력</CardTitle>
+    <Card className="border-0 shadow-md print:shadow-none print:border">
+      <CardHeader className="print:py-2 print:px-3">
+        <CardTitle className="text-xl print:text-lg">검사 이력</CardTitle>
       </CardHeader>
-      <CardContent className="p-0">
-        <div className="overflow-x-auto max-h-[600px] overflow-y-auto relative">
-          <table className="w-full">
+      <CardContent className="p-0 print:p-0">
+        <div className="overflow-x-auto max-h-[600px] overflow-y-auto relative print:max-h-[250px] print:overflow-hidden">
+          <table className="w-full print:text-xs">
             <thead className="sticky top-0 z-10 bg-white shadow-sm">
               <tr className="border-b border-slate-200 bg-slate-100">
                 <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap">#</th>

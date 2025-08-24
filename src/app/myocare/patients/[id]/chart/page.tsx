@@ -690,7 +690,7 @@ export default function PatientChartPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[350px] print:h-[400px] relative">
+            <div className="h-[350px] print:h-[250px] relative">
               {/* 치료 배경 오버레이 */}
               <div 
                 className="absolute" 
@@ -714,6 +714,7 @@ export default function PatientChartPage() {
                   formatValue={(value: number) => `${value}D`}
                   yAxisDomain={MYOCARE_CHART_CONSTANTS.SE_Y_DOMAIN}
                   margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
+                  treatmentAreas={treatmentAreas}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-500">
@@ -784,7 +785,7 @@ export default function PatientChartPage() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="h-[350px] print:h-[400px] relative">
+            <div className="h-[350px] print:h-[250px] relative">
               {/* 치료 배경 오버레이 */}
               <div 
                 className="absolute" 
@@ -808,6 +809,7 @@ export default function PatientChartPage() {
                   formatValue={(value: number) => `${value}mm`}
                   yAxisDomain={MYOCARE_CHART_CONSTANTS.AL_Y_DOMAIN}
                   margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
+                  treatmentAreas={treatmentAreas}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-500">
@@ -857,14 +859,16 @@ export default function PatientChartPage() {
         </Card>
       </div>
 
-      {/* 검사 이력 */}
-      <ExamHistoryTable
-        visits={visits}
-        thresholdSettings={thresholdSettings}
-        onSave={handleSave}
-        onDelete={handleDelete}
-        onVisitsUpdate={refreshVisits}
-      />
+      {/* 검사 이력 - 인쇄 시 숨김 */}
+      <div className="print:hidden">
+        <ExamHistoryTable
+          visits={visits}
+          thresholdSettings={thresholdSettings}
+          onSave={handleSave}
+          onDelete={handleDelete}
+          onVisitsUpdate={refreshVisits}
+        />
+      </div>
 
       {/* 인쇄용 Footer - 인쇄시에만 표시 */}
       <PrintFooter />

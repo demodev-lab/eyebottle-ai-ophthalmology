@@ -2,12 +2,39 @@
 
 import { useEffect, useRef } from 'react';
 
+// 치료법 색상 상수
+const TREATMENT_COLORS: Record<string, string> = {
+  'none': 'rgba(250, 245, 240, 0.5)',
+  'atropine_0.042': 'rgba(232, 245, 233, 0.5)',
+  'atropine_0.05': 'rgba(227, 242, 253, 0.5)',
+  'atropine_0.063': 'rgba(243, 229, 245, 0.5)',
+  'atropine_0.125': 'rgba(252, 228, 236, 0.5)',
+  'dream_lens': 'rgba(255, 243, 224, 0.5)',
+  'myosight': 'rgba(224, 242, 241, 0.5)',
+  'dims_glasses': 'rgba(255, 249, 196, 0.5)',
+  'combined': 'rgba(241, 248, 233, 0.5)',
+};
+
+// 치료법 라벨
+const TREATMENT_LABELS: Record<string, string> = {
+  'none': '치료없음',
+  'atropine_0.042': '아트로핀 0.042%',
+  'atropine_0.05': '아트로핀 0.05%',
+  'atropine_0.063': '아트로핀 0.063%',
+  'atropine_0.125': '아트로핀 0.125%',
+  'dream_lens': '드림렌즈',
+  'myosight': '마이사이트',
+  'dims_glasses': 'DIMS안경',
+  'combined': '병행치료',
+};
+
 interface MyoCareChartCanvasProps {
   chartData: any[];
   selectedEye: 'both' | 'od' | 'os';
   yAxisType: 'se' | 'axial';
   formatValue: (value: number) => string;
   yAxisDomain?: [number, number];
+  treatmentAreas?: Array<{ x1: number; x2: number; treatment: string; }>;
 }
 
 export function MyoCareChartCanvas({ 
@@ -15,7 +42,8 @@ export function MyoCareChartCanvas({
   selectedEye, 
   yAxisType,
   formatValue,
-  yAxisDomain
+  yAxisDomain,
+  treatmentAreas = []
 }: MyoCareChartCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
@@ -103,10 +131,11 @@ export function MyoCareChartCanvas({
     
     const yScale = (value: number) => {
       if (yAxisType === 'se') {
-        // SE는 Y축이 반전되어 있음 (위가 0, 아래가 -20)
-        return margin.top + ((value - maxValue) / (minValue - maxValue)) * plotHeight;
+        // SE는 Y축이 반전되어 있음 (위가 양수 +2, 아래가 음수 -20)
+        // maxValue(+2)가 위(margin.top), minValue(-20)가 아래(margin.top + plotHeight)
+        return margin.top + ((maxValue - value) / (maxValue - minValue)) * plotHeight;
       }
-      // 일반적인 Y축 (아래가 작은 값)
+      // AL은 일반적인 Y축 (아래가 작은 값 20, 위가 큰 값 30)
       return margin.top + ((maxValue - value) / (maxValue - minValue)) * plotHeight;
     };
     
@@ -134,6 +163,20 @@ export function MyoCareChartCanvas({
     }
     
     ctx.setLineDash([]);
+    
+    // 치료 영역 배경 그리기 (그리드 뒤, 데이터 앞)
+    if (treatmentAreas && treatmentAreas.length > 0) {
+      treatmentAreas.forEach(area => {
+        if (area.treatment && area.treatment !== 'none') {
+          const x1 = xScale(area.x1);
+          const x2 = xScale(area.x2);
+          const color = TREATMENT_COLORS[area.treatment] || 'rgba(200, 200, 200, 0.3)';
+          
+          ctx.fillStyle = color;
+          ctx.fillRect(x1, margin.top, x2 - x1, plotHeight);
+        }
+      });
+    }
     
     // 축 그리기
     ctx.strokeStyle = '#6b7280';
@@ -173,11 +216,23 @@ export function MyoCareChartCanvas({
     // Y축 레이블
     ctx.textAlign = 'right';
     for (let i = 0; i <= 5; i++) {
-      const value = yAxisType === 'se' 
-        ? maxValue + ((minValue - maxValue) / 5) * i  // SE: 0, -4, -8, -12, -16, -20
-        : minValue + ((maxValue - minValue) / 5) * i;  // AL: 최소값부터 최대값까지
+      // SE의 경우: 위에서 아래로 +2, -2, -6, -10, -14, -18 (또는 범위에 맞게)
+      // AL의 경우: 아래에서 위로 20, 22, 24, 26, 28, 30
+      let value;
+      if (yAxisType === 'se') {
+        // SE는 위(maxValue)에서 아래(minValue)로 감소
+        value = maxValue - ((maxValue - minValue) / 5) * i;
+      } else {
+        // AL은 아래(minValue)에서 위(maxValue)로 증가  
+        value = minValue + ((maxValue - minValue) / 5) * i;
+      }
+      
       const y = yScale(value);
-      ctx.fillText(formatValue(value), margin.left - 10, y + 4);
+      // 직접 포맷팅 - 정수로 표시하거나 소수점 1자리까지만 표시
+      const labelText = yAxisType === 'se' 
+        ? `${value.toFixed(0)}D`  // SE: 정수로 표시 (예: -6D, -10D)
+        : `${value.toFixed(1)}mm`; // AL: 소수점 1자리 (예: 24.5mm)
+      ctx.fillText(labelText, margin.left - 10, y + 4);
     }
     
     // 위험선 그리기 (SE)
@@ -333,15 +388,62 @@ export function MyoCareChartCanvas({
       ctx.fillStyle = '#374151';
       ctx.fillText('좌안 (OS)', legendX + 25, legendY + 4);
     }
+    
+    // 치료법 범례 그리기 (하단에 표시)
+    if (treatmentAreas && treatmentAreas.length > 0) {
+      // 고유한 치료법 추출
+      const uniqueTreatments = Array.from(new Set(treatmentAreas.map(area => area.treatment)));
+      
+      if (uniqueTreatments.length > 0) {
+        ctx.font = '11px sans-serif';
+        ctx.textAlign = 'left';
+        
+        // 하단 여백 공간에 치료법 범례 표시
+        const treatmentLegendY = height - 15;
+        let treatmentLegendX = margin.left;
+        
+        // "치료법:" 라벨
+        ctx.fillStyle = '#6b7280';
+        ctx.fillText('치료법:', treatmentLegendX, treatmentLegendY);
+        treatmentLegendX += 45;
+        
+        uniqueTreatments.forEach((treatment, index) => {
+          if (treatment && treatment !== 'none') {
+            // 색상 박스
+            ctx.fillStyle = TREATMENT_COLORS[treatment] || 'rgba(200, 200, 200, 0.5)';
+            ctx.fillRect(treatmentLegendX, treatmentLegendY - 10, 15, 10);
+            
+            // 테두리
+            ctx.strokeStyle = '#9ca3af';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(treatmentLegendX, treatmentLegendY - 10, 15, 10);
+            
+            // 라벨
+            ctx.fillStyle = '#374151';
+            ctx.fillText(TREATMENT_LABELS[treatment] || treatment, treatmentLegendX + 20, treatmentLegendY);
+            
+            // 다음 항목 위치 계산
+            const labelWidth = ctx.measureText(TREATMENT_LABELS[treatment] || treatment).width;
+            treatmentLegendX += 25 + labelWidth + 15;
+            
+            // 줄바꿈 처리 (화면 너비 초과 시)
+            if (treatmentLegendX > width - margin.right - 100 && index < uniqueTreatments.length - 1) {
+              treatmentLegendX = margin.left + 45;
+              // 여기서는 단일 줄로만 표시
+            }
+          }
+        });
+      }
+    }
     }, 100); // 100ms 지연
     
     return () => clearTimeout(timer);
-  }, [chartData, selectedEye, yAxisType, formatValue]);
+  }, [chartData, selectedEye, yAxisType, yAxisDomain?.[0], yAxisDomain?.[1], treatmentAreas?.length]);
   
   return (
     <canvas 
       ref={canvasRef}
-      className="w-full h-[400px] print:h-[350px]"
+      className="w-full h-[400px] print:h-[250px]"
       style={{ 
         maxWidth: '100%',
         printColorAdjust: 'exact',

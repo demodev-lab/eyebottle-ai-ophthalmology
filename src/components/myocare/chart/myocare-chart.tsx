@@ -12,6 +12,7 @@ interface MyoCareChartProps {
   formatValue: (value: number) => string;
   yAxisDomain?: [number, number];
   margin?: { top: number; right: number; left: number; bottom: number };
+  treatmentAreas?: Array<{ x1: number; x2: number; treatment: string; }>;
 }
 
 export function MyoCareChart({ 
@@ -21,7 +22,8 @@ export function MyoCareChart({
   yAxisLabel, 
   formatValue,
   yAxisDomain,
-  margin = { top: 20, right: 10, left: 15, bottom: 5 }
+  margin = { top: 20, right: 10, left: 15, bottom: 5 },
+  treatmentAreas = []
 }: MyoCareChartProps) {
   const [isClient, setIsClient] = useState(false);
   
@@ -86,6 +88,7 @@ export function MyoCareChart({
         yAxisType={yAxisType}
         formatValue={formatValue}
         yAxisDomain={yAxisDomain}
+        treatmentAreas={treatmentAreas}
       />
     </div>
   );
