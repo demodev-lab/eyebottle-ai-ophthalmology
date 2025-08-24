@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 
-interface PrintChartCanvasProps {
+interface MyoCareChartCanvasProps {
   chartData: any[];
   selectedEye: 'both' | 'od' | 'os';
   yAxisType: 'se' | 'axial';
@@ -10,27 +10,46 @@ interface PrintChartCanvasProps {
   yAxisDomain?: [number, number];
 }
 
-export function PrintChartCanvas({ 
+export function MyoCareChartCanvas({ 
   chartData, 
   selectedEye, 
   yAxisType,
   formatValue,
   yAxisDomain
-}: PrintChartCanvasProps) {
+}: MyoCareChartCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
   useEffect(() => {
     if (!canvasRef.current || chartData.length === 0) return;
     
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
+    console.log('[Canvas] 차트 데이터:', chartData);
+    console.log('[Canvas] yAxisType:', yAxisType);
+    console.log('[Canvas] yAxisDomain:', yAxisDomain);
     
-    // 캔버스 크기 설정
-    const width = 800;
-    const height = 400;
-    canvas.width = width;
-    canvas.height = height;
+    // 타이밍 문제 해결을 위한 지연
+    const timer = setTimeout(() => {
+      if (!canvasRef.current) return;
+      
+      const canvas = canvasRef.current;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      
+      // 캔버스 크기 설정 - 고해상도 디스플레이 대응
+      const rect = canvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      
+      // CSS 크기 (최소값 보장)
+      const width = Math.max(rect.width, 800) || 800;
+      const height = Math.max(rect.height, 400) || 400;
+      
+      // 실제 캔버스 크기 (고해상도 대응)
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      
+      // 스케일 조정
+      ctx.scale(dpr, dpr);
+      
+      console.log('[Canvas] 크기:', { width, height, dpr, rect });
     
     // 배경
     ctx.fillStyle = 'white';
@@ -45,6 +64,14 @@ export function PrintChartCanvas({
     const ages = chartData.map(d => d.age);
     const minAge = Math.min(...ages);
     const maxAge = Math.max(...ages);
+    
+    // 나이가 모두 같은 경우 인덱스 기반으로 처리
+    const isSameAge = minAge === maxAge;
+    const xValues = isSameAge 
+      ? chartData.map((_, index) => index) 
+      : ages;
+    const minX = isSameAge ? 0 : minAge;
+    const maxX = isSameAge ? chartData.length - 1 : maxAge;
     
     // yAxisDomain이 있으면 사용, 없으면 계산
     let minValue, maxValue;
@@ -67,8 +94,12 @@ export function PrintChartCanvas({
     }
     
     // 좌표 변환 함수
-    const xScale = (age: number) => 
-      margin.left + ((age - minAge) / (maxAge - minAge)) * plotWidth;
+    const xScale = (value: number, index?: number) => {
+      if (isSameAge && index !== undefined) {
+        return margin.left + (index / (chartData.length - 1 || 1)) * plotWidth;
+      }
+      return margin.left + ((value - minX) / (maxX - minX || 1)) * plotWidth;
+    };
     
     const yScale = (value: number) => {
       if (yAxisType === 'se') {
@@ -125,10 +156,18 @@ export function PrintChartCanvas({
     ctx.font = '12px sans-serif';
     ctx.textAlign = 'center';
     
-    for (let i = 0; i <= 5; i++) {
-      const age = minAge + ((maxAge - minAge) / 5) * i;
-      const x = xScale(age);
-      ctx.fillText(`${Math.round(age)}세`, x, margin.top + plotHeight + 20);
+    if (isSameAge) {
+      // 나이가 같은 경우 검사 번호로 표시
+      chartData.forEach((d, i) => {
+        const x = xScale(d.age, i);
+        ctx.fillText(`검사${i + 1}`, x, margin.top + plotHeight + 20);
+      });
+    } else {
+      for (let i = 0; i <= 5; i++) {
+        const age = minAge + ((maxAge - minAge) / 5) * i;
+        const x = xScale(age);
+        ctx.fillText(`${Math.round(age)}세`, x, margin.top + plotHeight + 20);
+      }
     }
     
     // Y축 레이블
@@ -188,11 +227,18 @@ export function PrintChartCanvas({
     // 베지어 곡선으로 부드러운 라인 그리기
     const drawSmoothLine = (dataKey: 'od' | 'os', color: string) => {
       const validPoints = chartData
-        .map(d => ({ age: d.age, value: d[dataKey] }))
+        .map((d, index) => ({ age: d.age, value: d[dataKey], index }))
         .filter(p => p.value !== null)
-        .map(p => ({ x: xScale(p.age), y: yScale(p.value) }));
+        .map(p => ({ x: xScale(p.age, p.index), y: yScale(p.value) }));
       
-      if (validPoints.length === 0) return;
+      console.log(`[Canvas] ${dataKey} validPoints:`, validPoints);
+      console.log(`[Canvas] ${dataKey} 원본 데이터:`, chartData.map(d => ({ age: d.age, value: d[dataKey] })));
+      console.log(`[Canvas] Y축 범위:`, { minValue, maxValue });
+      
+      if (validPoints.length === 0) {
+        console.log(`[Canvas] ${dataKey} 데이터 없음`);
+        return;
+      }
       
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
@@ -222,10 +268,10 @@ export function PrintChartCanvas({
       ctx.stroke();
       
       // 점 그리기
-      chartData.forEach(d => {
+      chartData.forEach((d, index) => {
         const value = d[dataKey];
         if (value !== null) {
-          const x = xScale(d.age);
+          const x = xScale(d.age, index);
           const y = yScale(value);
           
           // 점 그리기
@@ -287,19 +333,21 @@ export function PrintChartCanvas({
       ctx.fillStyle = '#374151';
       ctx.fillText('좌안 (OS)', legendX + 25, legendY + 4);
     }
+    }, 100); // 100ms 지연
     
+    return () => clearTimeout(timer);
   }, [chartData, selectedEye, yAxisType, formatValue]);
   
   return (
     <canvas 
       ref={canvasRef}
-      className="hidden print:block w-full h-[350px]"
+      className="w-full h-[400px] print:h-[350px]"
       style={{ 
         maxWidth: '100%',
         printColorAdjust: 'exact',
         WebkitPrintColorAdjust: 'exact',
         colorRendering: 'optimizeQuality',
-        imageRendering: 'optimizeQuality'
+        imageRendering: 'auto'
       }}
     />
   );
