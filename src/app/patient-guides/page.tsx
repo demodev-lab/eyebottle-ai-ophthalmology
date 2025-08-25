@@ -10,8 +10,9 @@ import {
   ExclamationTriangleIcon,
   XMarkIcon,
   CheckCircleIcon,
+  SparklesIcon,
 } from "@heroicons/react/24/outline";
-import { Search, Eye, FileText, Video, FileIcon, Clock, TrendingUp, Hash, Stethoscope, Filter, ChevronDown, ChevronUp, X } from "lucide-react";
+import { Search, Eye, FileText, Video, FileIcon, Clock, TrendingUp, Hash, Stethoscope, ChevronDown, ChevronUp, X } from "lucide-react";
 import { 
   getGuides, 
   sortGuides, 
