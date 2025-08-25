@@ -14,7 +14,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
-import { DateInput } from '@/components/ui/date-input';
 import { 
   getPatients,
   getMyopiaRecords,
@@ -26,6 +25,7 @@ import { calculateSE } from '@/lib/calculations';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
 import { useAuth } from '@clerk/nextjs';
 import { TREATMENT_METHOD_LABELS } from '@/types/database';
+import { DateInput } from '@/components/ui/date-input';
 
 // Treatment method options (from database enum)
 const TREATMENT_METHODS = Object.entries(TREATMENT_METHOD_LABELS).map(([value, label]) => ({
@@ -250,6 +250,7 @@ export default function NewVisitPage() {
                   id="visit_date"
                   value={formData.visit_date}
                   onChange={(value) => setFormData({ ...formData, visit_date: value })}
+                  className="w-40"
                   required
                 />
               </div>

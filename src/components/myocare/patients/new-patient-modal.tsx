@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/select';
 import { createPatient } from '@/lib/storage';
 import { TREATMENT_METHOD_LABELS, TreatmentMethod } from '@/types/database';
+import { DateInput } from '@/components/ui/date-input';
 
 interface NewPatientModalProps {
   open: boolean;
@@ -126,15 +127,15 @@ export function NewPatientModal({ open, onClose, onSuccess }: NewPatientModalPro
               <Label htmlFor="birth_date" className="text-base font-medium text-slate-700">
                 생년월일 <span className="text-red-500">*</span>
               </Label>
-              <Input
+              <DateInput
                 id="birth_date"
-                type="date"
                 value={formData.birth_date}
-                onChange={(e) => {
-                  setFormData({ ...formData, birth_date: e.target.value });
+                onChange={(value) => {
+                  setFormData({ ...formData, birth_date: value });
                   setErrors({ ...errors, birth_date: '' });
                 }}
                 className="h-12 text-base"
+                required
               />
               {errors.birth_date && (
                 <p className="text-sm text-red-500 mt-1">{errors.birth_date}</p>

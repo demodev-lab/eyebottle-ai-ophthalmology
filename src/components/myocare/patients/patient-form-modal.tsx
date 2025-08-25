@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/select';
 import { User, Phone, Hash, Users, UserCheck, Edit2 } from 'lucide-react';
 import type { Tables } from '@/types/supabase';
+import { DateInput } from '@/components/ui/date-input';
 
 interface PatientFormModalProps {
   isOpen: boolean;
@@ -213,24 +214,14 @@ export function PatientFormModal({
                     <Label htmlFor="birth_date" className="text-sm font-medium text-slate-700 mb-1.5 block">
                       생년월일 <span className="text-red-500">*</span>
                     </Label>
-                    <Input
+                    <DateInput
                       id="birth_date"
-                      type="date"
                       value={formData.birth_date}
-                      onChange={(e) => {
-                        const value = e.target.value;
-                        // 연도가 4자리를 넘지 않도록 제한
-                        if (value) {
-                          const year = value.split('-')[0];
-                          if (year.length > 4) {
-                            return;
-                          }
-                        }
+                      onChange={(value) => {
                         setFormData({ ...formData, birth_date: value });
                       }}
-                      max="9999-12-31"
-                      min="1900-01-01"
                       className={`${errors.birth_date ? 'border-red-500' : 'border-slate-200'} focus:border-blue-500`}
+                      required
                     />
                     {errors.birth_date && (
                       <p className="text-sm text-red-500 mt-1">{errors.birth_date}</p>

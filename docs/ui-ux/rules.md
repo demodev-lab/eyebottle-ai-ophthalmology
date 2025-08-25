@@ -773,3 +773,100 @@ radius:16 → rounded-2xl / 복합 → rounded-[20px_20px_2px_20px]
 
 ### 보안
 - [ ] MCP 키/호출 보안 분리 완료
+
+## 📅 날짜 입력 컴포넌트 가이드
+
+### 핵심 원칙: 입력 우선 (Input-First) 접근법
+
+**직접 타이핑 입력을 기본으로, 달력 선택은 보조 수단으로 활용**
+
+### 사용할 컴포넌트: DateInput
+
+**모든 날짜 입력은 `@/components/ui/date-input.tsx`를 사용하세요.**
+
+#### 기술 스택
+- **IMaskJS (react-imask)**: 입력 마스킹 및 검증
+- **포맷**: YYYY-MM-DD (ISO 8601 호환)
+- **검증 범위**: 1900-01-01 ~ 2099-12-31
+
+#### 사용 방법
+
+```jsx
+import { DateInput } from '@/components/ui/date-input';
+
+// 기본 사용법
+<DateInput
+  value={formData.birth_date}
+  onChange={(value) => setFormData({ ...formData, birth_date: value })}
+  className="h-12 text-base"
+  required
+/>
+
+// 에러 상태와 함께
+<DateInput
+  value={formData.visit_date}
+  onChange={(value) => {
+    setFormData({ ...formData, visit_date: value });
+    setErrors({ ...errors, visit_date: '' }); // 에러 클리어
+  }}
+  className={`${errors.visit_date ? 'border-red-500' : ''}`}
+  required
+/>
+```
+
+#### 장점
+
+1. **사용자 경험**
+   - 키보드로 빠른 입력 가능
+   - 자동 포맷팅 (YYYY-MM-DD)
+   - 실시간 입력 검증
+
+2. **개발자 경험**  
+   - 일관된 API (value, onChange)
+   - TypeScript 지원
+   - forwardRef 지원으로 form 라이브러리 호환
+
+3. **검증 및 보안**
+   - 년도 범위 제한 (4자리 고정)
+   - 월/일 유효성 자동 검증
+   - 잘못된 날짜 입력 방지
+
+#### 프로젝트 내 적용 현황
+
+**MyoCare 모듈**
+- `src/components/myocare/patients/new-patient-modal.tsx` - 환자 등록
+- `src/components/myocare/patients/edit-patient-modal.tsx` - 환자 수정  
+- `src/components/myocare/patients/patient-form-modal.tsx` - 환자 폼
+- `src/app/myocare/patients/[id]/visits/new/page.tsx` - 방문 기록
+
+**Exam Results 모듈**
+- `src/components/exam-results/common/patient-info-form.tsx` - 환자 정보
+
+### 금지 사항
+
+#### ❌ HTML5 date input 사용 금지
+```jsx
+// ❌ 브라우저별 일관성 문제, 6자리 년도 버그
+<input type="date" />
+```
+
+#### ❌ 달력 중심 DatePicker 사용 금지
+```jsx
+// ❌ 타이핑 불편, 모바일에서 사용성 저하
+<DatePicker />
+<Calendar />
+```
+
+#### ❌ 커스텀 날짜 입력 구현 금지
+```jsx
+// ❌ 검증 누락, 일관성 저해
+<input type="text" pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}" />
+```
+
+### 체크리스트
+
+- [ ] 모든 날짜 입력이 `DateInput` 컴포넌트를 사용하는가?
+- [ ] HTML5 `<input type="date">`를 사용하지 않았는가?
+- [ ] 달력 기반 DatePicker 컴포넌트를 사용하지 않았는가?
+- [ ] 날짜 형식이 YYYY-MM-DD로 통일되어 있는가?
+- [ ] 에러 상태 처리가 적절히 구현되어 있는가?

@@ -1,5 +1,7 @@
 'use client'
 
+import { DateInput } from '@/components/ui/date-input';
+
 interface PatientInfoFormProps {
   name: string
   birthDate: string
@@ -38,33 +40,19 @@ export function PatientInfoForm({
         
         <div>
           <label className="block text-sm font-medium mb-1">생년월일</label>
-          <input
-            type="date"
+          <DateInput
             value={birthDate}
-            onChange={(e) => {
-              const value = e.target.value;
-              // 연도가 4자리를 넘지 않도록 제한
-              if (value) {
-                const year = value.split('-')[0];
-                if (year.length > 4) {
-                  return;
-                }
-              }
-              onBirthDateChange(value);
-            }}
-            max="9999-12-31"
-            min="1900-01-01"
-            className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            onChange={onBirthDateChange}
+            className="w-full"
           />
         </div>
         
         <div>
           <label className="block text-sm font-medium mb-1">검사일</label>
-          <input
-            type="date"
+          <DateInput
             value={examDate}
-            onChange={(e) => onExamDateChange(e.target.value)}
-            className="w-full p-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+            onChange={onExamDateChange}
+            className="w-full"
           />
         </div>
         

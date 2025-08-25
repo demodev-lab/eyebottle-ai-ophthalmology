@@ -16,6 +16,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { updatePatient, deletePatient } from '@/lib/storage';
 import { Patient } from '@/types/database';
 import { Save, Trash2, AlertTriangle } from 'lucide-react';
+import { DateInput } from '@/components/ui/date-input';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -123,11 +124,10 @@ export function EditPatientModal({
                 <Label htmlFor="birth_date" className="text-base font-medium">
                   생년월일 <span className="text-red-500">*</span>
                 </Label>
-                <Input
+                <DateInput
                   id="birth_date"
-                  type="date"
                   value={formData.birth_date}
-                  onChange={(e) => setFormData({ ...formData, birth_date: e.target.value })}
+                  onChange={(value) => setFormData({ ...formData, birth_date: value })}
                   className="h-12 text-base"
                   required
                 />
