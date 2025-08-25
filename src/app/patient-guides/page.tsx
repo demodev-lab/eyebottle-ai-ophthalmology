@@ -2,23 +2,16 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { DocumentTextIcon, FilmIcon, DocumentIcon, EyeIcon, MagnifyingGlassIcon, KeyIcon } from "@heroicons/react/24/outline";
+import { DocumentTextIcon, KeyIcon } from "@heroicons/react/24/outline";
 import { 
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  ClockIcon,
-  FireIcon,
   BookOpenIcon,
   BeakerIcon,
   HeartIcon,
   ExclamationTriangleIcon,
   XMarkIcon,
-  FunnelIcon,
-  SparklesIcon,
-  ArrowRightIcon,
   CheckCircleIcon,
 } from "@heroicons/react/24/outline";
-import { Search, Eye, FileText, Video, FileIcon, Clock, TrendingUp, Hash, Stethoscope, Filter, ChevronDown, ChevronUp, X, Sparkles } from "lucide-react";
+import { Search, Eye, FileText, Video, FileIcon, Clock, TrendingUp, Hash, Stethoscope, Filter, ChevronDown, ChevronUp, X } from "lucide-react";
 import { 
   getGuides, 
   sortGuides, 
