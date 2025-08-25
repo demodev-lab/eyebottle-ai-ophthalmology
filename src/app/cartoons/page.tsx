@@ -2,17 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Eye, Key, FilmIcon } from "lucide-react";
+import { Search, Eye, Key, FilmIcon, X, ChevronDown, ChevronUp, TrendingUp, Clock, Hash, Stethoscope, Sparkles } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Button } from "@/components/ui/button";
 import {
   getPublicCartoons,
   CartoonSortOption,
@@ -20,6 +14,7 @@ import {
 import type { Tables } from "@/database.types";
 import { StickyAppHeader } from "@/components/common/app-header";
 import { useAdmin } from "@/hooks/use-admin";
+import { CartoonCardSkeleton } from "@/components/cartoons/cartoon-skeleton";
 
 type EyeCartoon = Tables<'eye_cartoons'>;
 
@@ -40,6 +35,8 @@ export default function CartoonsPage() {
   const [selectedSymptom, setSelectedSymptom] = useState<string[]>([]);
   const [sortOption, setSortOption] = useState<CartoonSortOption>("latest");
   const [loading, setLoading] = useState(true);
+  const [showFilters, setShowFilters] = useState(true); // 기본적으로 사이드바 표시
+  const [activeFilterTab, setActiveFilterTab] = useState<'category' | 'tags'>('category');
   
   // Clerk admin 체크
   const { isAdmin, isLoaded } = useAdmin();
@@ -152,11 +149,29 @@ export default function CartoonsPage() {
 
   if (loading) {
     return (
-      <div className="flex items-center justify-center h-96">
-        <div className="text-slate-500">로딩 중...</div>
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40">
+        <StickyAppHeader 
+          pageTitle="안과 만화"
+          showDemoVideo={true}
+          demoVideoUrl="https://youtu.be/DEMO_CARTOON_GALLERY"
+          demoVideoTitle="안과 만화 데모영상"
+        />
+        <div className="max-w-7xl mx-auto px-4 py-8">
+          <CartoonCardSkeleton />
+        </div>
       </div>
     );
   }
+
+  // 인기 만화 (조회수 기준 상위 3개)
+  const popularCartoons = [...cartoons]
+    .sort((a, b) => (b.view_count || 0) - (a.view_count || 0))
+    .slice(0, 3);
+
+  // 최신 만화 (최근 3개)
+  const latestCartoons = [...cartoons]
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
+    .slice(0, 3);
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40">
@@ -168,106 +183,289 @@ export default function CartoonsPage() {
         demoVideoTitle="안과 만화 데모영상"
       />
       
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-6">
-      
-      {/* 페이지 설명 및 관리자 버튼 */}
-      <div className="flex justify-between items-center mb-8">
-        <div>
-          <p className="text-slate-600">
-            눈 건강 정보를 재미있고 쉽게 전달하는 교육용 만화입니다
-          </p>
-        </div>
-        
-        {/* 관리자 버튼 - Clerk admin에게만 표시 */}
-        {isLoaded && isAdmin && (
-          <Link 
-            href="/cartoons/admin"
-            className="flex items-center gap-2 px-4 py-2 bg-slate-800 text-white rounded-lg hover:bg-slate-700 transition-colors"
+      <div className="flex">
+        {/* 좌측 사이드바 필터 - 개선된 디자인 */}
+        <aside className={`${showFilters ? 'w-80' : 'w-0'} transition-all duration-300 overflow-hidden bg-gradient-to-b from-white to-slate-50 h-[calc(100vh-64px)] sticky top-16 border-r border-slate-200 shadow-xl`}>
+          <div className="h-full flex flex-col">
+            {/* 사이드바 헤더 */}
+            <div className="p-6 border-b border-slate-200 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+              <div className="flex items-center gap-3">
+                <Sparkles className="w-6 h-6" />
+                <h2 className="text-lg font-bold">만화 탐색</h2>
+              </div>
+              <p className="text-sm text-blue-100 mt-1">원하는 만화를 쉽게 찾아보세요</p>
+            </div>
+
+            {/* 검색 영역 */}
+            <div className="p-4 border-b border-slate-200 bg-white">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 h-5 w-5" />
+                <Input
+                  type="text"
+                  placeholder="만화 제목 또는 태그 검색..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 h-12 bg-slate-50 border-slate-200 focus:bg-white transition-colors"
+                />
+              </div>
+            </div>
+
+            {/* 탭 네비게이션 */}
+            <div className="flex border-b border-slate-200 bg-white">
+              <button
+                onClick={() => setActiveFilterTab('category')}
+                className={`flex-1 px-4 py-3 text-sm font-medium transition-all ${
+                  activeFilterTab === 'category'
+                    ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <Hash className="w-4 h-4 inline mr-2" />
+                분류별
+              </button>
+              <button
+                onClick={() => setActiveFilterTab('tags')}
+                className={`flex-1 px-4 py-3 text-sm font-medium transition-all ${
+                  activeFilterTab === 'tags'
+                    ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
+                }`}
+              >
+                <Stethoscope className="w-4 h-4 inline mr-2" />
+                증상별
+              </button>
+            </div>
+
+            {/* 필터 콘텐츠 */}
+            <div className="flex-1 overflow-y-auto p-4">
+              {activeFilterTab === 'category' ? (
+                <div className="space-y-6">
+                  {/* 전문분야 필터 - 먼저 표시 */}
+                  <div>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">전문분야</h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {AVAILABLE_SUB_SPECIALTIES.map(specialty => (
+                        <button
+                          key={specialty}
+                          onClick={() => toggleSubSpecialty(specialty)}
+                          className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                            selectedSubSpecialty.includes(specialty)
+                              ? 'bg-gradient-to-r from-blue-500 to-blue-600 text-white shadow-md'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:bg-blue-50'
+                          }`}
+                        >
+                          {specialty}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 정렬 옵션 - 아래로 이동 */}
+                  <div>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">정렬 기준</h3>
+                    <div className="space-y-2">
+                      {[
+                        { value: 'latest', label: '최신순', icon: Clock },
+                        { value: 'popular', label: '인기순', icon: TrendingUp },
+                        { value: 'view_count', label: '조회순', icon: Eye }
+                      ].map(option => (
+                        <button
+                          key={option.value}
+                          onClick={() => setSortOption(option.value as CartoonSortOption)}
+                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
+                            sortOption === option.value
+                              ? 'bg-blue-100 text-blue-700 shadow-sm'
+                              : 'hover:bg-slate-100 text-slate-700'
+                          }`}
+                        >
+                          <option.icon className="w-4 h-4" />
+                          <span className="font-medium">{option.label}</span>
+                          {sortOption === option.value && (
+                            <div className="ml-auto w-2 h-2 bg-blue-600 rounded-full" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="space-y-6">
+                  {/* 증상별 필터 - 2열 그리드로 변경 */}
+                  <div>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">증상 선택</h3>
+                    <div className="grid grid-cols-2 gap-2">
+                      {AVAILABLE_SYMPTOMS.map(symptom => (
+                        <button
+                          key={symptom}
+                          onClick={() => toggleSymptom(symptom)}
+                          className={`px-3 py-2 rounded-lg text-sm font-medium transition-all ${
+                            selectedSymptom.includes(symptom)
+                              ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md'
+                              : 'bg-white border border-slate-200 text-slate-700 hover:border-green-300 hover:bg-green-50'
+                          }`}
+                        >
+                          {symptom}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* 필터 초기화 버튼 */}
+            {(selectedSubSpecialty.length > 0 || selectedSymptom.length > 0) && (
+              <div className="p-4 border-t border-slate-200 bg-white">
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    setSelectedSubSpecialty([]);
+                    setSelectedSymptom([]);
+                  }}
+                  className="w-full h-11 bg-slate-50 hover:bg-slate-100"
+                >
+                  <X className="w-4 h-4 mr-2" />
+                  필터 초기화 ({selectedSubSpecialty.length + selectedSymptom.length}개)
+                </Button>
+              </div>
+            )}
+          </div>
+        </aside>
+
+        {/* 메인 콘텐츠 영역 */}
+        <main className="flex-1 flex flex-col h-[calc(100vh-64px)] overflow-hidden">
+          {/* 사이드바 토글 버튼 */}
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => setShowFilters(!showFilters)}
+            className="fixed left-4 top-20 z-40 bg-white shadow-md hover:shadow-lg transition-all"
           >
-            <Key className="w-5 h-5" />
-            관리자
-          </Link>
-        )}
-      </div>
+            {showFilters ? <ChevronUp className="w-5 h-5 rotate-90" /> : <ChevronDown className="w-5 h-5 -rotate-90" />}
+          </Button>
 
-      {/* 검색 및 필터 섹션 */}
-      <Card className="border-0 shadow-lg bg-white p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-800">만화 검색</h2>
-            <p className="text-sm text-slate-600">총 {filteredCartoons.length}개의 만화가 검색되었습니다</p>
-          </div>
-          <Select value={sortOption} onValueChange={(value) => setSortOption(value as CartoonSortOption)}>
-            <SelectTrigger className="w-40 h-11 border-slate-200 text-base bg-white hover:bg-slate-50 transition-colors">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="latest">최신순</SelectItem>
-              <SelectItem value="popular">인기순</SelectItem>
-              <SelectItem value="view_count">조회순</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        {/* 검색바 */}
-        <div className="relative mb-6">
-          <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 h-6 w-6" />
-          <Input
-            type="text"
-            placeholder="만화 제목 또는 태그로 검색하세요"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-12 h-14 text-lg border-slate-200 focus:border-blue-500 focus:ring-blue-500 shadow-sm"
-          />
-        </div>
+          <div className="max-w-7xl mx-auto w-full px-4 py-4 flex flex-col h-full">
+            {/* 관리자 버튼 - 오른쪽 상단 고정 */}
+            {isLoaded && isAdmin && (
+              <Link 
+                href="/cartoons/admin"
+                className="fixed top-20 right-4 z-40 flex items-center gap-2 px-3 py-2 bg-slate-800 text-white text-sm rounded-lg hover:bg-slate-700 transition-colors shadow-lg"
+              >
+                <Key className="w-4 h-4" />
+                관리자
+              </Link>
+            )}
 
-        {/* 태그 필터 */}
-        <div className="space-y-4 border-t pt-4">
-          {/* 전문분야 태그 */}
-          <div>
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">전문분야</h3>
-            <div className="flex flex-wrap gap-2">
-              {AVAILABLE_SUB_SPECIALTIES.map(specialty => (
-                <Badge
-                  key={specialty}
-                  variant={selectedSubSpecialty.includes(specialty) ? "default" : "outline"}
-                  className={`cursor-pointer h-8 px-3 text-sm font-medium transition-all ${
-                    selectedSubSpecialty.includes(specialty) 
-                      ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600" 
-                      : "hover:bg-slate-100 border-slate-300"
-                  }`}
-                  onClick={() => toggleSubSpecialty(specialty)}
-                >
-                  {specialty}
-                </Badge>
-              ))}
+            {/* 인기/최신 만화 섹션 - 고정 영역 */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-shrink-0">
+              {/* 인기 만화 TOP 3 */}
+              {popularCartoons.length > 0 && (
+                <Card className="p-4 bg-gradient-to-br from-white to-orange-50/30 border-orange-200/50 shadow-md hover:shadow-lg transition-shadow">
+                  <div className="flex items-center gap-2 mb-4">
+                    <TrendingUp className="w-5 h-5 text-orange-500" />
+                    <h3 className="text-lg font-bold text-slate-900">인기 만화 TOP 3</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {popularCartoons.map((cartoon, index) => (
+                      <Link key={cartoon.id} href={`/cartoons/${cartoon.id}`}>
+                        <div className="flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-slate-100 transition-colors group">
+                          <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-bold text-white ${
+                            index === 0 ? 'bg-gradient-to-r from-yellow-400 to-orange-500' :
+                            index === 1 ? 'bg-gradient-to-r from-gray-400 to-gray-500' :
+                            index === 2 ? 'bg-gradient-to-r from-orange-600 to-orange-700' :
+                            'bg-slate-400'
+                          }`}>
+                            {index + 1}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-sm font-medium text-slate-900 line-clamp-1 group-hover:text-blue-600">
+                              {cartoon.title}
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-1 flex items-center gap-1">
+                              <Eye className="w-3 h-3" />
+                              {formatCount(cartoon.view_count || 0)}
+                            </p>
+                          </div>
+                          <FilmIcon className="w-5 h-5 text-slate-400" />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
+              {/* 최신 만화 */}
+              {latestCartoons.length > 0 && (
+                <Card className="p-4 bg-gradient-to-br from-white to-blue-50/30 border-blue-200/50 shadow-md hover:shadow-lg transition-shadow">
+                  <div className="flex items-center gap-2 mb-4">
+                    <Clock className="w-5 h-5 text-blue-500" />
+                    <h3 className="text-lg font-bold text-slate-900">최신 만화</h3>
+                  </div>
+                  <div className="space-y-2">
+                    {latestCartoons.map((cartoon) => (
+                      <Link key={cartoon.id} href={`/cartoons/${cartoon.id}`}>
+                        <div className="flex items-center gap-3 py-1.5 px-2 rounded-lg hover:bg-slate-100 transition-colors group">
+                          <Badge className="bg-green-500 text-white border-0 text-xs px-2 py-0.5">
+                            NEW
+                          </Badge>
+                          <div className="flex-1 min-w-0">
+                            <h4 className="text-sm font-medium text-slate-900 line-clamp-1 group-hover:text-blue-600">
+                              {cartoon.title}
+                            </h4>
+                            <p className="text-xs text-slate-500 mt-1">
+                              {new Date(cartoon.created_at).toLocaleDateString('ko-KR', {
+                                month: 'numeric',
+                                day: 'numeric'
+                              })}
+                            </p>
+                          </div>
+                          <FilmIcon className="w-5 h-5 text-slate-400" />
+                        </div>
+                      </Link>
+                    ))}
+                  </div>
+                </Card>
+              )}
             </div>
-          </div>
 
-          {/* 증상 태그 */}
-          <div>
-            <h3 className="text-sm font-semibold text-slate-700 mb-3">증상</h3>
-            <div className="flex flex-wrap gap-2">
-              {AVAILABLE_SYMPTOMS.map(symptom => (
-                <Badge
-                  key={symptom}
-                  variant={selectedSymptom.includes(symptom) ? "default" : "outline"}
-                  className={`cursor-pointer h-8 px-3 text-sm font-medium transition-all ${
-                    selectedSymptom.includes(symptom) 
-                      ? "bg-blue-600 hover:bg-blue-700 text-white border-blue-600" 
-                      : "hover:bg-slate-100 border-slate-300"
-                  }`}
-                  onClick={() => toggleSymptom(symptom)}
-                >
-                  {symptom}
-                </Badge>
-              ))}
-            </div>
-          </div>
-        </div>
-      </Card>
+            {/* 전체 만화 갤러리 섹션 - 스크롤 가능 영역 */}
+            <section className="flex-1 overflow-y-auto mt-4">
+              <div className="flex items-center justify-between mb-4 flex-shrink-0">
+                <div>
+                  <h2 className="text-2xl font-bold text-slate-900">전체 만화</h2>
+                  <p className="text-sm text-slate-600 mt-1">
+                    총 <span className="font-semibold text-slate-900">{filteredCartoons.length}</span>개의 만화
+                  </p>
+                </div>
+                {/* 활성 필터 표시 */}
+                {(selectedSubSpecialty.length > 0 || selectedSymptom.length > 0) && (
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selectedSubSpecialty.map(specialty => (
+                      <Badge
+                        key={`active-${specialty}`}
+                        className="bg-blue-100 text-blue-700 border-0 pl-2 pr-1 py-1 cursor-pointer hover:bg-blue-200"
+                        onClick={() => toggleSubSpecialty(specialty)}
+                      >
+                        {specialty}
+                        <X className="w-3 h-3 ml-1" />
+                      </Badge>
+                    ))}
+                    {selectedSymptom.map(symptom => (
+                      <Badge
+                        key={`active-${symptom}`}
+                        className="bg-green-100 text-green-700 border-0 pl-2 pr-1 py-1 cursor-pointer hover:bg-green-200"
+                        onClick={() => toggleSymptom(symptom)}
+                      >
+                        {symptom}
+                        <X className="w-3 h-3 ml-1" />
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+              </div>
 
-      {/* 만화 갤러리 */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+              {/* 만화 갤러리 - Masonry 레이아웃 */}
+              <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-4 space-y-4 pb-6">
           {filteredCartoons.length === 0 ? (
             <div className="col-span-full text-center py-16">
               <FilmIcon className="w-16 h-16 text-slate-300 mx-auto mb-4" />
@@ -275,27 +473,32 @@ export default function CartoonsPage() {
               <p className="text-slate-400 text-sm mt-2">다른 검색어나 태그를 시도해보세요.</p>
             </div>
           ) : (
-            filteredCartoons.map((cartoon, index) => (
-              <Link
-                key={cartoon.id}
-                href={`/cartoons/${cartoon.id}`}
-                className="group"
-              >
-                <Card className="group relative border-0 bg-white shadow-lg hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 overflow-hidden">
-                  {/* 썸네일 이미지 */}
-                  <div className="aspect-[4/3] bg-gradient-to-br from-blue-50 to-blue-100 relative overflow-hidden">
-                    {/* 새 콘텐츠 배지 */}
+            filteredCartoons.map((cartoon, index) => {
+              // 카드마다 다른 높이를 위한 랜덤 aspect ratio
+              const aspectRatios = ['aspect-square', 'aspect-[4/5]', 'aspect-[3/4]', 'aspect-[4/3]'];
+              const randomAspect = aspectRatios[index % aspectRatios.length];
+              
+              return (
+                <Link
+                  key={cartoon.id}
+                  href={`/cartoons/${cartoon.id}`}
+                  className="group block break-inside-avoid mb-4"
+                >
+                  <Card className="group relative border-0 bg-white/80 backdrop-blur-sm shadow-lg hover:shadow-2xl transition-all duration-500 transform hover:-translate-y-2 overflow-hidden">
+                    {/* 썸네일 이미지 - 다양한 비율 */}
+                    <div className={`${randomAspect} bg-gradient-to-br from-slate-50 to-slate-100 relative overflow-hidden`}>
+                    {/* 배지 - 더 작고 깔끔하게 */}
                     {index === 0 && (
-                      <div className="absolute top-3 left-3 z-10">
-                        <span className="inline-flex items-center px-3 py-1 text-xs font-bold text-white bg-gradient-to-r from-red-500 to-pink-500 rounded-full shadow-lg">
+                      <div className="absolute top-2 left-2 z-10">
+                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-white bg-red-500 rounded">
                           NEW
                         </span>
                       </div>
                     )}
                     {(cartoon.view_count || 0) > 100 && (
-                      <div className="absolute top-3 right-3 z-10">
-                        <span className="inline-flex items-center px-3 py-1 text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-red-500 rounded-full shadow-lg">
-                          🔥 HOT
+                      <div className="absolute top-2 left-2 z-10">
+                        <span className="inline-flex items-center px-2 py-0.5 text-xs font-semibold text-white bg-orange-500 rounded">
+                          인기
                         </span>
                       </div>
                     )}
@@ -304,87 +507,76 @@ export default function CartoonsPage() {
                       <img
                         src={cartoon.cartoons_url[0]}
                         alt={cartoon.title}
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        className="w-full h-full object-cover transition-all duration-700 group-hover:scale-110 group-hover:brightness-75"
+                        loading="lazy"
                       />
                     ) : (
                       <div className="flex items-center justify-center h-full">
-                        <FilmIcon className="w-20 h-20 text-blue-300" />
+                        <FilmIcon className="w-16 h-16 text-slate-300" />
                       </div>
                     )}
                     
-                    {/* 기본 그라데이션 오버레이 */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
+                    {/* 그라디언트 오버레이 */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
                     
-                    {/* 호버 오버레이 */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-500">
-                      <div className="absolute bottom-0 left-0 right-0 p-5 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-300">
-                        <p className="text-white text-sm font-medium mb-2">클릭하여 자세히 보기</p>
-                        <div className="flex items-center gap-4 text-white/90 text-xs">
-                          <span className="flex items-center gap-1">
-                            <Eye className="w-3 h-3" />
-                            {formatCount(cartoon.view_count || 0)}
-                          </span>
-                        </div>
+                    {/* 호버 시 나타나는 설명 */}
+                    <div className="absolute bottom-0 left-0 right-0 p-4 text-white transform translate-y-full group-hover:translate-y-0 transition-transform duration-500">
+                      <p className="text-sm line-clamp-2 mb-2">{cartoon.description || '자세히 보려면 클릭하세요'}</p>
+                      <div className="flex items-center gap-2 text-xs">
+                        <Eye className="w-3 h-3" />
+                        <span>{formatCount(cartoon.view_count || 0)} 조회</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* 콘텐츠 */}
-                  <div className="p-6">
-                    <h3 className="font-bold text-slate-900 text-xl mb-3 line-clamp-2 group-hover:text-blue-600 transition-colors">
+                  {/* 콘텐츠 - 글래스모피즘 효과 */}
+                  <div className="p-4 flex flex-col bg-gradient-to-br from-white/50 to-blue-50/30 backdrop-blur-sm">
+                    <h3 className="font-bold text-slate-900 text-lg mb-2 line-clamp-2 group-hover:text-blue-600 transition-colors">
                       {cartoon.title}
                     </h3>
                     
-                    {/* 태그 */}
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {/* 전문분야 태그 최대 1개 */}
-                      {cartoon.sub_specialty && cartoon.sub_specialty.length > 0 && (
-                        <Badge variant="secondary" className="text-xs h-7 px-3 bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 border-blue-200 font-medium shadow-sm">
-                          {cartoon.sub_specialty[0]}
+                    {/* 태그 - 더 눈에 띄게 */}
+                    <div className="flex flex-wrap gap-2 mt-auto">
+                      {/* 전문분야 태그 */}
+                      {cartoon.sub_specialty && cartoon.sub_specialty.slice(0, 2).map((specialty, idx) => (
+                        <Badge 
+                          key={`spec-${idx}`}
+                          className="text-xs h-6 px-3 bg-gradient-to-r from-blue-500 to-blue-600 text-white border-0 font-medium shadow-sm"
+                        >
+                          {specialty}
                         </Badge>
-                      )}
-                      {/* 증상 태그 최대 1개 */}
-                      {cartoon.symptom && cartoon.symptom.length > 0 && (
-                        <Badge variant="secondary" className="text-xs h-7 px-3 bg-gradient-to-r from-green-50 to-emerald-50 text-green-700 border-green-200 font-medium shadow-sm">
-                          {cartoon.symptom[0]}
+                      ))}
+                      {/* 증상 태그 */}
+                      {cartoon.symptom && cartoon.symptom.slice(0, 1).map((symptom, idx) => (
+                        <Badge 
+                          key={`symp-${idx}`}
+                          className="text-xs h-6 px-3 bg-gradient-to-r from-green-500 to-green-600 text-white border-0 font-medium shadow-sm"
+                        >
+                          {symptom}
                         </Badge>
-                      )}
-                      {/* 추가 태그 개수 표시 */}
-                      {(() => {
-                        const totalTags = (cartoon.sub_specialty?.length || 0) + (cartoon.symptom?.length || 0);
-                        const displayedTags = 
-                          (cartoon.sub_specialty && cartoon.sub_specialty.length > 0 ? 1 : 0) + 
-                          (cartoon.symptom && cartoon.symptom.length > 0 ? 1 : 0);
-                        const remainingTags = totalTags - displayedTags;
-                        
-                        return remainingTags > 0 ? (
-                          <Badge variant="secondary" className="text-xs h-7 px-3 bg-gradient-to-r from-slate-50 to-gray-50 text-slate-600 border-slate-200 font-medium shadow-sm">
-                            +{remainingTags}
-                          </Badge>
-                        ) : null;
-                      })()}
+                      ))}
                     </div>
-
-                    {/* 통계 */}
-                    <div className="pt-4 border-t border-slate-100">
-                      <div className="grid grid-cols-1 gap-3">
-                        <div className="flex flex-col items-center">
-                          <div className="p-2 bg-blue-50 rounded-lg mb-1 group-hover:bg-blue-100 transition-colors">
-                            <Eye className="w-4 h-4 text-blue-600" />
-                          </div>
-                          <span className="text-sm font-bold text-slate-700">{formatCount(cartoon.view_count || 0)}</span>
-                          <span className="text-xs text-slate-500">조회</span>
-                        </div>
+                    
+                    {/* 조회수 및 날짜 정보 */}
+                    <div className="flex items-center justify-between mt-3 pt-3 border-t border-slate-200/50">
+                      <div className="flex items-center gap-2 text-xs text-slate-600">
+                        <Eye className="w-3 h-3" />
+                        <span>{formatCount(cartoon.view_count || 0)}</span>
                       </div>
+                      <span className="text-xs text-slate-500">
+                        {new Date(cartoon.created_at).toLocaleDateString('ko-KR')}
+                      </span>
                     </div>
                   </div>
                 </Card>
               </Link>
-            ))
+              );
+            })
           )}
-        </div>
-
-      
+              </div>
+            </section>
+          </div>
+        </main>
       </div>
     </div>
   );

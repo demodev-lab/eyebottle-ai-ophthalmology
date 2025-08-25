@@ -10,9 +10,9 @@ import {
   Eye, 
   EyeOff,
   Download,
-  Printer,
   LogOut,
-  FilmIcon
+  FilmIcon,
+  ArrowLeft
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -137,25 +137,36 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-7xl mx-auto p-8 space-y-8">
       {/* 헤더 */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-8">
         <div>
-          <h1 className="text-3xl font-bold text-slate-800">만화 관리</h1>
-          <p className="text-base text-slate-600 mt-1">안과 만화 콘텐츠를 관리하세요</p>
+          <h1 className="text-2xl font-bold text-slate-800">만화 관리</h1>
+          <p className="text-sm text-slate-500 mt-1">안과 만화 콘텐츠를 관리하세요</p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          <Link href="/cartoons">
+            <Button 
+              variant="outline"
+              size="sm"
+              className="border-slate-200 hover:bg-slate-50"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              갤러리로
+            </Button>
+          </Link>
           <Button 
             onClick={handleLogout} 
             variant="outline"
-            className="h-11 px-5 text-base font-medium border-slate-200 hover:bg-slate-50"
+            size="sm"
+            className="border-slate-200 hover:bg-slate-50"
           >
-            <LogOut className="w-5 h-5 mr-2" />
+            <LogOut className="w-4 h-4 mr-2" />
             로그아웃
           </Button>
           <Link href="/cartoons/admin/new">
-            <Button className="h-11 px-6 bg-gradient-to-r from-blue-600 to-blue-700 hover:from-blue-700 hover:to-blue-800 text-white font-medium shadow-md hover:shadow-lg transition-all duration-200 transform hover:scale-[1.02]">
-              <Plus className="w-5 h-5 mr-2" />
+            <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white">
+              <Plus className="w-4 h-4 mr-2" />
               새 만화 추가
             </Button>
           </Link>
@@ -163,98 +174,88 @@ export default function AdminPage() {
       </div>
 
       {/* 통계 카드 */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-200 bg-white group">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-slate-600">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <Card className="border border-slate-200 bg-white">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wider">
               전체 만화
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
-              <p className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-blue-700 bg-clip-text text-transparent">
+              <p className="text-2xl font-bold text-slate-900">
                 {cartoons.length}
               </p>
-              <div className="p-3 bg-blue-50 rounded-xl group-hover:bg-blue-100 transition-colors">
-                <FilmIcon className="w-6 h-6 text-blue-600" />
-              </div>
+              <FilmIcon className="w-5 h-5 text-slate-400" />
             </div>
           </CardContent>
         </Card>
         
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-200 bg-white group">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-slate-600">
+        <Card className="border border-slate-200 bg-white">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wider">
               게시된 만화
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
-              <p className="text-3xl font-bold bg-gradient-to-r from-green-600 to-emerald-600 bg-clip-text text-transparent">
+              <p className="text-2xl font-bold text-slate-900">
                 {cartoons.filter(c => c.is_public).length}
               </p>
-              <div className="p-3 bg-green-50 rounded-xl group-hover:bg-green-100 transition-colors">
-                <Eye className="w-6 h-6 text-green-600" />
-              </div>
+              <Eye className="w-5 h-5 text-slate-400" />
             </div>
           </CardContent>
         </Card>
         
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-200 bg-white group">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-slate-600">
+        <Card className="border border-slate-200 bg-white">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wider">
               총 조회수
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
-              <p className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+              <p className="text-2xl font-bold text-slate-900">
                 {cartoons.reduce((sum, c) => sum + (c.view_count || 0), 0).toLocaleString()}
               </p>
-              <div className="p-3 bg-purple-50 rounded-xl group-hover:bg-purple-100 transition-colors">
-                <Eye className="w-6 h-6 text-purple-600" />
-              </div>
+              <Eye className="w-5 h-5 text-slate-400" />
             </div>
           </CardContent>
         </Card>
         
-        <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-200 bg-white group">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium text-slate-600">
+        <Card className="border border-slate-200 bg-white">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-xs font-medium text-slate-500 uppercase tracking-wider">
               총 다운로드
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
-              <p className="text-3xl font-bold bg-gradient-to-r from-orange-600 to-red-600 bg-clip-text text-transparent">
+              <p className="text-2xl font-bold text-slate-900">
                 0
               </p>
-              <div className="p-3 bg-orange-50 rounded-xl group-hover:bg-orange-100 transition-colors">
-                <Download className="w-6 h-6 text-orange-600" />
-              </div>
+              <Download className="w-5 h-5 text-slate-400" />
             </div>
           </CardContent>
         </Card>
       </div>
 
       {/* 만화 목록 테이블 */}
-      <Card className="border-0 shadow-xl bg-white">
-        <CardHeader className="border-b bg-gradient-to-r from-slate-50 to-gray-50">
-          <CardTitle className="text-xl font-semibold text-slate-800">만화 목록</CardTitle>
+      <Card className="border border-slate-200 bg-white">
+        <CardHeader className="border-b border-slate-200 bg-slate-50">
+          <CardTitle className="text-lg font-semibold text-slate-800">만화 목록</CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
+        <CardContent className="p-6">
           <div className="overflow-x-auto">
             <Table>
               <TableHeader>
-                <TableRow className="bg-slate-50/50 hover:bg-slate-100/50">
-                  <TableHead>제목</TableHead>
-                  <TableHead>태그</TableHead>
-                  <TableHead className="text-center">상태</TableHead>
-                  <TableHead className="text-center">조회수</TableHead>
-                  <TableHead className="text-center">다운로드</TableHead>
-                  <TableHead className="text-center">인쇄</TableHead>
-                  <TableHead>등록일</TableHead>
-                  <TableHead className="text-right">작업</TableHead>
+                <TableRow className="border-b border-slate-200">
+                  <TableHead className="py-3 font-medium text-slate-700">제목</TableHead>
+                  <TableHead className="py-3 font-medium text-slate-700">태그</TableHead>
+                  <TableHead className="py-3 font-medium text-slate-700 text-center">상태</TableHead>
+                  <TableHead className="py-3 font-medium text-slate-700 text-center">조회수</TableHead>
+                  <TableHead className="py-3 font-medium text-slate-700">등록일</TableHead>
+                  <TableHead className="py-3 font-medium text-slate-700 text-right">작업</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -266,26 +267,26 @@ export default function AdminPage() {
                   </TableRow>
                 ) : (
                   cartoons.map(cartoon => (
-                    <TableRow key={cartoon.id}>
-                      <TableCell>
+                    <TableRow key={cartoon.id} className="border-b border-slate-100">
+                      <TableCell className="py-4">
                         <Link
                           href={`/cartoons/${cartoon.id}`}
-                          className="font-medium text-slate-800 hover:text-blue-600 transition-colors"
+                          className="font-medium text-slate-700 hover:text-blue-600 transition-colors"
                         >
                           {cartoon.title}
                         </Link>
                       </TableCell>
-                      <TableCell>
-                        <div className="flex flex-wrap gap-1">
+                      <TableCell className="py-4">
+                        <div className="flex flex-wrap gap-1.5">
                           {/* 전문분야 태그 1개 */}
                           {cartoon.sub_specialty && cartoon.sub_specialty.length > 0 && (
-                            <Badge variant="secondary" className="text-xs bg-blue-50 text-blue-700">
+                            <Badge variant="secondary" className="text-xs bg-blue-50 text-blue-700 border-0">
                               {cartoon.sub_specialty[0]}
                             </Badge>
                           )}
                           {/* 증상 태그 1개 */}
                           {cartoon.symptom && cartoon.symptom.length > 0 && (
-                            <Badge variant="secondary" className="text-xs bg-green-50 text-green-700">
+                            <Badge variant="secondary" className="text-xs bg-green-50 text-green-700 border-0">
                               {cartoon.symptom[0]}
                             </Badge>
                           )}
@@ -298,67 +299,52 @@ export default function AdminPage() {
                             const remainingTags = totalTags - displayedTags;
                             
                             return remainingTags > 0 ? (
-                              <Badge variant="secondary" className="text-xs">
+                              <Badge variant="secondary" className="text-xs bg-slate-100 text-slate-600 border-0">
                                 +{remainingTags}
                               </Badge>
                             ) : null;
                           })()}
                         </div>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="py-4 text-center">
                         <Badge
                           variant={cartoon.is_public ? "default" : "secondary"}
-                          className="text-xs"
+                          className={cartoon.is_public ? "bg-green-100 text-green-700 border-0" : "bg-slate-100 text-slate-600 border-0"}
                         >
                           {cartoon.is_public ? "게시" : "미게시"}
                         </Badge>
                       </TableCell>
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <Eye className="w-3 h-3 text-slate-500" />
-                          {(cartoon.view_count || 0).toLocaleString()}
-                        </div>
+                      <TableCell className="py-4 text-center text-slate-600">
+                        {(cartoon.view_count || 0).toLocaleString()}
                       </TableCell>
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <Download className="w-3 h-3 text-slate-500" />
-                          0
-                        </div>
-                      </TableCell>
-                      <TableCell className="text-center">
-                        <div className="flex items-center justify-center gap-1">
-                          <Printer className="w-3 h-3 text-slate-500" />
-                          0
-                        </div>
-                      </TableCell>
-                      <TableCell>{formatDate(cartoon.created_at)}</TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="py-4 text-slate-600">{formatDate(cartoon.created_at)}</TableCell>
+                      <TableCell className="py-4 text-right">
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon"
                             onClick={() => handleTogglePublish(cartoon.id, cartoon.is_public)}
-                            className="hover:bg-slate-100"
+                            className="h-8 w-8 hover:bg-slate-100"
                           >
                             {cartoon.is_public ? (
-                              <EyeOff className="w-4 h-4 text-slate-600" />
+                              <EyeOff className="w-4 h-4 text-slate-500" />
                             ) : (
-                              <Eye className="w-4 h-4 text-slate-600" />
+                              <Eye className="w-4 h-4 text-slate-500" />
                             )}
                           </Button>
                           <Link href={`/cartoons/admin/${cartoon.id}/edit`}>
-                            <Button variant="ghost" size="sm" className="hover:bg-slate-100">
-                              <Edit className="w-4 h-4 text-slate-600" />
+                            <Button variant="ghost" size="icon" className="h-8 w-8 hover:bg-slate-100">
+                              <Edit className="w-4 h-4 text-slate-500" />
                             </Button>
                           </Link>
                           <Button
                             variant="ghost"
-                            size="sm"
+                            size="icon"
                             onClick={() => {
                               setSelectedCartoonId(cartoon.id);
                               setDeleteDialogOpen(true);
                             }}
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            className="h-8 w-8 text-red-500 hover:text-red-600 hover:bg-red-50"
                           >
                             <Trash2 className="w-4 h-4" />
                           </Button>
@@ -387,7 +373,7 @@ export default function AdminPage() {
             <AlertDialogCancel>취소</AlertDialogCancel>
             <AlertDialogAction
               onClick={handleDelete}
-              className="bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white shadow-md hover:shadow-lg transition-all duration-200"
+              className="bg-red-600 hover:bg-red-700 text-white"
             >
               삭제
             </AlertDialogAction>
