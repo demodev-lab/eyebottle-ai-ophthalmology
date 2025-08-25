@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { DateInput } from '@/components/ui/date-input';
 import { 
   getPatients,
   getMyopiaRecords,
@@ -245,12 +246,10 @@ export default function NewVisitPage() {
             <div className="flex items-center gap-6 pb-4 border-b">
               <div className="flex items-center gap-3">
                 <Label htmlFor="visit_date" className="text-base font-medium whitespace-nowrap">검사일</Label>
-                <Input
+                <DateInput
                   id="visit_date"
-                  type="date"
                   value={formData.visit_date}
-                  onChange={(e) => setFormData({ ...formData, visit_date: e.target.value })}
-                  className="w-40"
+                  onChange={(value) => setFormData({ ...formData, visit_date: value })}
                   required
                 />
               </div>

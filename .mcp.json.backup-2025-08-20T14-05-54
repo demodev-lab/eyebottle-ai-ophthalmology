@@ -1,0 +1,36 @@
+{
+  "mcpServers": {
+    "sequential-thinking": {
+      "command": "pnpm",
+      "args": [
+        "dlx",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ]
+    },
+    "context7": {
+      "command": "pnpm",
+      "args": [
+        "dlx",
+        "@upstash/context7-mcp"
+      ]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "@playwright/mcp@latest"
+      ]
+    },
+    "supabase": {
+      "command": "pnpm",
+      "args": [
+        "dlx",
+        "@supabase/mcp-server-supabase@latest",
+        "--read-only",
+        "--project-ref=qcwczjxopjlbaeufcatn"
+      ],
+      "env": {
+        "SUPABASE_ACCESS_TOKEN": "sbp_01db47db2f96ab29a5d434eea5c397ce3985c174"
+      }
+    }
+  }
+}
