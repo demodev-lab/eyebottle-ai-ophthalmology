@@ -1,310 +1,185 @@
 # CLAUDE.md
 
-## 항상 한국어로 초보와 대화한다는 것을 기억하고, 쉬운 비유와 함께 답변하세요.
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## 🚨🚨🚨 CRITICAL RULES - ABSOLUTELY NEVER VIOLATE 🚨🚨🚨
+## Project Overview
 
-### ❌❌❌ FORBIDDEN: Background Server Execution ❌❌❌
-```
-NEVER EVER use run_in_background: true for servers
-NEVER run npm run dev with background option
-NEVER start dev server in background
-This is a HARD RULE - NO EXCEPTIONS
-```
+This is a JavaScript/TypeScript project optimized for modern web development. The project uses industry-standard tools and follows best practices for scalable application development.
 
-**CORRECT approach:**
-- Always use `run_in_background: false` 
-- Or suggest user to run in their own terminal: "별도 터미널에서 `npm run dev`를 실행해주세요"
-
-### 개발 서버 실행 규칙
-- **절대 백그라운드로 개발 서버를 실행하지 마세요**
-- 사용자가 명시적으로 요청한 경우에만 서버를 실행합니다
-- 서버 실행 시 항상 포그라운드에서 실행합니다 (run_in_background: false)
-- 사용자가 별도 터미널에서 서버를 관리하도록 안내합니다
-
-## 🚀 Essential Commands
-
-### Development
-```bash
-# Start development server (WSL2 optimized)
-./dev.sh
-
-# Or manually with hot reload optimization
-export WATCHPACK_POLLING=true
-export CHOKIDAR_USEPOLLING=true
-npm run dev
-
-# Build for production
-npm run build
-
-# Run production server
-npm run start
-
-# Lint code
-npm run lint
-```
-
-### Testing
-```bash
-# Run Playwright tests
-npx playwright test
-
-# Run specific test
-npx playwright test tests/printing-bug.spec.ts
-
-# Open Playwright UI
-npx playwright test --ui
-```
-
-## 🏗️ High-Level Architecture
-
-### Project Overview
-**Eyebottle** is an AI-powered ophthalmology practice automation platform that helps Korean eye clinics reduce repetitive tasks by 3x. Built with Next.js 15 App Router, it provides medical-grade tools with Korean language support throughout.
-
-### Core Technology Stack
-- **Frontend**: Next.js 15.3.3 (App Router) + React 19 + TypeScript 5
-- **Styling**: Tailwind CSS 4 + Shadcn/ui + Glassmorphism design
-- **Authentication**: Clerk (Production with Google OAuth) ✅
-- **Database**: Supabase (PostgreSQL with Third Party Auth)
-- **State Management**: LocalStorage (migrating to Supabase)
-- **Email**: Resend API
-- **Data Visualization**: Recharts
-- **PDF Generation**: React PDF Renderer
-- **Deployment**: Vercel (eyebottle.kr)
-- **Development Environment**: WSL2 Ubuntu 24.04.2 LTS + Node.js v22.17.0
-
-### Key Architectural Patterns
-
-#### 1. **Feature-Based Module Structure**
-```
-src/app/
-├── myocare/          # Complete myopia care system
-├── exam-results/     # Examination result management
-├── api/send-email/   # Email API endpoint
-└── (shared pages)    # Landing, about, etc.
-```
-
-#### 2. **Medical Data Flow**
-1. **Input Layer**: Forms with Korean labels and medical validation
-2. **Processing Layer**: Type-safe calculations in `lib/calculations.ts`
-3. **Storage Layer**: LocalStorage with TypeScript wrappers in `lib/storage.ts`
-4. **Presentation Layer**: Real-time preview with print optimization
-
-#### 3. **Component Architecture**
-- **UI Components**: Shadcn/ui base components in `components/ui/`
-- **Feature Components**: Domain-specific in `components/[feature]/`
-- **Common Components**: Shared utilities in `components/common/`
-
-### Critical Medical Calculations
-Located in `lib/calculations.ts`:
-- **Spherical Equivalent (SE)**: `sphere + (cylinder / 2)`
-- **Risk Level Assessment**: Based on SE ≤ -6.0D or AL ≥ 26.0mm
-- **Progression Rate**: Annual change in SE/AL with threshold alerts
-
-### Data Validation Ranges
-From `constants/index.ts`:
-```typescript
-MYOCARE_LIMITS = {
-  sphere: { min: -25, max: 25 },
-  cylinder: { min: -10, max: 0 },
-  axis: { min: 0, max: 180 },
-  axialLength: { min: 20, max: 35 }
-}
-```
-
-## ⚠️ Critical Constraints
+## Development Commands
 
 ### Package Management
-- **MUST use npm** - Never use pnpm (causes Next.js SWC/Turbopack crashes)
-- **Install packages one by one** - Avoid bulk installations
-- **Test after each package** - Run `npm run dev` to verify
+- `npm install` or `yarn install` - Install dependencies
+- `npm ci` or `yarn install --frozen-lockfile` - Install dependencies for CI/CD
+- `npm update` or `yarn upgrade` - Update dependencies
 
-### Development Rules
-1. **Korean UI Required** - All user-facing text must be in Korean
-2. **Medical Accuracy** - Validate all medical calculations and ranges
-3. **Accessibility** - WCAG 2.1 AA compliance required
-4. **No Arbitrary Tailwind** - Use only default scale values
-5. **Print Optimization** - A4 format with proper Korean fonts
-6. **WSL2 Environment** - Project runs in WSL2 at ~/projects/eyebottle
+### Build Commands
+- `npm run build` - Build the project for production
+- `npm run dev` or `npm start` - Start development server
+- `npm run preview` - Preview production build locally
 
-### Security Considerations
-- Never log patient data in errors
-- Sanitize all medical inputs
-- Use environment variables for API keys
-- Implement rate limiting on API endpoints
+### Testing Commands
+- `npm test` or `npm run test` - Run all tests
+- `npm run test:watch` - Run tests in watch mode
+- `npm run test:coverage` - Run tests with coverage report
+- `npm run test:unit` - Run unit tests only
+- `npm run test:integration` - Run integration tests only
+- `npm run test:e2e` - Run end-to-end tests
 
-## 🔄 Development Workflow
+### Code Quality Commands
+- `npm run lint` - Run ESLint for code linting
+- `npm run lint:fix` - Run ESLint with auto-fix
+- `npm run format` - Format code with Prettier
+- `npm run format:check` - Check code formatting
+- `npm run typecheck` - Run TypeScript type checking
 
-### WSL2 Development Setup
-1. **Project Location**: `~/projects/eyebottle`
-2. **Node Version**: v22.17.0 (managed by nvm)
-3. **Hot Reload**: Requires WATCHPACK_POLLING environment variables
-4. **VS Code**: Use Remote-WSL extension for best experience
+### Development Tools
+- `npm run storybook` - Start Storybook (if available)
+- `npm run analyze` - Analyze bundle size
+- `npm run clean` - Clean build artifacts
 
-### Three-Phase Process (MANDATORY)
-1. **Phase 1: Codebase Analysis**
-   - Search for related files and patterns
-   - Identify conventions and styles
-   - Review medical validation logic
+## Technology Stack
 
-2. **Phase 2: Implementation Planning**
-   - Create detailed task breakdown
-   - Define acceptance criteria
-   - Include medical accuracy checks
+### Core Technologies
+- **JavaScript/TypeScript** - Primary programming languages
+- **Node.js** - Runtime environment
+- **npm/yarn** - Package management
 
-3. **Phase 3: Implementation**
-   - Follow identified conventions
-   - Validate against acceptance criteria
-   - Test Korean language support
+### Common Frameworks
+- **React** - UI library with hooks and functional components
+- **Vue.js** - Progressive framework for building user interfaces
+- **Angular** - Full-featured framework for web applications
+- **Express.js** - Web application framework for Node.js
+- **Next.js** - React framework with SSR/SSG capabilities
 
-### Medical Feature Development
-When implementing medical features:
-1. Review Korean medical terminology in types
-2. Implement proper validation ranges
-3. Add auto-fill based on risk levels
-4. Test print layout with A4 format
-5. Verify calculations with test cases
+### Build Tools
+- **Vite** - Fast build tool and development server
+- **Webpack** - Module bundler
+- **Rollup** - Module bundler for libraries
+- **esbuild** - Extremely fast JavaScript bundler
 
-## 📋 Common Tasks
+### Testing Framework
+- **Jest** - JavaScript testing framework
+- **Vitest** - Fast unit test framework
+- **Testing Library** - Simple and complete testing utilities
+- **Cypress** - End-to-end testing framework
+- **Playwright** - Cross-browser testing
 
-### Adding New Examination Type
-1. Create types in `types/[exam-name].ts`
-2. Add validation in `lib/validation/[exam-name].ts`
-3. Create form component with Korean labels
-4. Implement preview with print styles
-5. Add to exam-results page router
+### Code Quality Tools
+- **ESLint** - JavaScript/TypeScript linter
+- **Prettier** - Code formatter
+- **TypeScript** - Static type checking
+- **Husky** - Git hooks
 
-### Debugging Print Issues
-1. Check `@media print` styles in `globals.css`
-2. Verify A4 page sizing: `@page { size: A4; margin: 15mm; }`
-3. Test with Chrome/Edge print preview
-4. Ensure Korean fonts: `font-family: 'Malgun Gothic', sans-serif`
+## Project Structure Guidelines
 
-### Email Integration
-1. Set `RESEND_API_KEY` in `.env.local`
-2. Use dynamic import for Resend: `const { Resend } = await import('resend')`
-3. Implement rate limiting
-4. Test with Korean content encoding
-
-## 🏥 Medical Domain Context
-
-### Examination Types
-1. **당뇨망막병증 (Diabetic Retinopathy)**: 5-stage classification
-2. **고혈압망막병증 (Hypertensive Retinopathy)**: 4-stage grading
-3. **근시진행 (Myopia Progression)**: SE and AL tracking
-4. **눈종합검진 (Comprehensive Exam)**: Multi-factor assessment
-
-### Risk Level Colors
-- **정상 (Normal)**: Green indicators
-- **경미한 (Mild)**: Yellow warnings
-- **중등도 (Moderate)**: Amber alerts
-- **심각한 (Severe)**: Red critical
-
-### Korean Medical Terms
-Key terms are defined throughout the codebase with English abbreviations:
-- 안축장 (Axial Length) - AL
-- 구면대응치 (Spherical Equivalent) - SE
-- 안압 (Intraocular Pressure) - IOP
-- 시력 (Visual Acuity) - VA
-
-## 🚨 Troubleshooting
-
-### Common Issues
-1. **Module not found errors**: Run `npm ci` to clean install
-2. **Korean text encoding**: Ensure UTF-8 file encoding
-3. **Print layout breaks**: Check print-specific CSS classes
-4. **LocalStorage quota**: Implement cleanup for old data
-5. **Email not sending**: Verify Resend API key and domain
-6. **Hot reload not working**: Check WATCHPACK_POLLING env vars
-
-### Emergency Rollback
-```bash
-git checkout .
-git clean -fd
-npm ci
-./dev.sh
+### File Organization
+```
+src/
+├── components/     # Reusable UI components
+├── pages/         # Page components or routes
+├── hooks/         # Custom React hooks
+├── utils/         # Utility functions
+├── services/      # API calls and external services
+├── types/         # TypeScript type definitions
+├── constants/     # Application constants
+├── styles/        # Global styles and themes
+└── tests/         # Test files
 ```
 
-### WSL2 Specific Issues
-1. **Line ending problems**: Use .gitattributes for normalization
-2. **File permissions**: May need to chmod +x for scripts
-3. **Path issues**: Always use Unix-style paths in WSL2
+### Naming Conventions
+- **Files**: Use kebab-case for file names (`user-profile.component.ts`)
+- **Components**: Use PascalCase for component names (`UserProfile`)
+- **Functions**: Use camelCase for function names (`getUserData`)
+- **Constants**: Use UPPER_SNAKE_CASE for constants (`API_BASE_URL`)
+- **Types/Interfaces**: Use PascalCase with descriptive names (`UserData`, `ApiResponse`)
 
-## 🎨 UI/UX Guidelines
+## TypeScript Guidelines
 
-### Unified Header System
-The application uses a unified header system for consistency across all pages. Key principles:
+### Type Safety
+- Enable strict mode in `tsconfig.json`
+- Use explicit types for function parameters and return values
+- Prefer interfaces over types for object shapes
+- Use union types for multiple possible values
+- Avoid `any` type - use `unknown` when type is truly unknown
 
-1. **Always use StickyAppHeader**
-   ```tsx
-   import { StickyAppHeader } from '@/components/common/app-header';
-   ```
+### Best Practices
+- Use type guards for runtime type checking
+- Leverage utility types (`Partial`, `Pick`, `Omit`, etc.)
+- Create custom types for domain-specific data
+- Use enums for finite sets of values
+- Document complex types with JSDoc comments
 
-2. **Header Props**
-   - `pageTitle`: Current page name
-   - `showDemoVideo`: Show demo video button
-   - `demoVideoUrl`: YouTube URL for demo
-   - `customNavigation`: Page-specific navigation (tabs, menus)
-   - `showHomeText`: Show "아이보틀" text on home page
+## Code Quality Standards
 
-3. **Navigation Patterns**
-   - **Tab Navigation**: For multi-section pages (MyoCare, Exam Results)
-   - **Menu Navigation**: For landing page sections
-   - **No Navigation**: For simple information pages
+### ESLint Configuration
+- Use recommended ESLint rules for JavaScript/TypeScript
+- Enable React-specific rules if using React
+- Configure import/export rules for consistent module usage
+- Set up accessibility rules for inclusive development
 
-4. **Implementation Examples**
-   - MyoCare: `/src/app/myocare/layout.tsx`
-   - Exam Results: `/src/app/exam-results/page.tsx`
-   - Landing: `/src/app/page.tsx`
+### Prettier Configuration
+- Use consistent indentation (2 spaces recommended)
+- Set maximum line length (80-100 characters)
+- Use single quotes for strings
+- Add trailing commas for better git diffs
 
-5. **Design Consistency**
-   - Background: `bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40`
-   - Container: `container mx-auto px-6 lg:px-8 py-8`
-   - Active tab: `bg-blue-600 text-white shadow-md`
-   - Logo: Always `rounded-xl` (no beta badge)
+### Testing Standards
+- Aim for 80%+ test coverage
+- Write unit tests for utilities and business logic
+- Use integration tests for component interactions
+- Implement e2e tests for critical user flows
+- Follow AAA pattern (Arrange, Act, Assert)
 
-For detailed guidelines, see:
-- `/docs/components/header-design-principles.md`
-- `/docs/components/header-implementation-checklist.md`
+## Performance Optimization
 
-Remember: This is a medical application. Prioritize accuracy, safety, and Korean language support in every decision.
+### Bundle Optimization
+- Use code splitting for large applications
+- Implement lazy loading for routes and components
+- Optimize images and assets
+- Use tree shaking to eliminate dead code
+- Analyze bundle size regularly
 
-<rules>
-!!!!!!!!!!   새로운 작업시 이걸 무조건 우선시 해서 작업해주세요!!!!!!!!!!!!
- @docs/ui-ux/rules.md  
-</rules>
+### Runtime Performance
+- Implement proper memoization (React.memo, useMemo, useCallback)
+- Use virtualization for large lists
+- Optimize re-renders in React applications
+- Implement proper error boundaries
+- Use web workers for heavy computations
 
-## 📅 Date and Time Recording
+## Security Guidelines
 
-**중요**: 문서에 날짜를 기록할 때는 반드시 한국/서울 시간대(KST, UTC+9)를 기준으로 현재 시각을 파악하고 진행하세요. 시스템이 UTC나 다른 시간대를 표시하더라도 한국 시간으로 변환하여 기록해야 합니다.
+### Dependencies
+- Regularly audit dependencies with `npm audit`
+- Keep dependencies updated
+- Use lock files (`package-lock.json`, `yarn.lock`)
+- Avoid dependencies with known vulnerabilities
 
-## 🏥 Hospital Settings & Print Management (2025-08-11)
+### Code Security
+- Sanitize user inputs
+- Use HTTPS for API calls
+- Implement proper authentication and authorization
+- Store sensitive data securely (environment variables)
+- Use Content Security Policy (CSP) headers
 
-### Hospital Information Settings
-The `/settings/hospital` page manages hospital information for all printed documents:
+## Development Workflow
 
-#### Core Features:
-1. **Hospital Profile Management**
-   - Doctor name and license number
-   - Hospital name, address, phone
-   - Logo upload with real-time preview
+### Before Starting
+1. Check Node.js version compatibility
+2. Install dependencies with `npm install`
+3. Copy environment variables from `.env.example`
+4. Run type checking with `npm run typecheck`
 
-2. **Print Options Control**
-   - Checkbox-based selection for printable elements
-   - Persistent settings via localStorage
-   - Real-time preview updates with print options
+### During Development
+1. Use TypeScript for type safety
+2. Run linter frequently to catch issues early
+3. Write tests for new features
+4. Use meaningful commit messages
+5. Review code changes before committing
 
-3. **Data Architecture**
-   - Supabase `user_profiles` table
-   - User-specific settings isolation
-   - Print options stored in localStorage with fallback
-
-#### Technical Implementation:
-- **Print Options API**: `getPrintOptions()` from `@/app/settings/hospital/components/print-options`
-- **Print Components**: `PrintFooter` (3-column layout), `PrintLayout` (exam results)
-- **Preview System**: Real-time update via custom events (`printOptionsChanged`)
-
-### Header System Unification
-All pages now use `StickyAppHeader` component for consistency:
-- Hospital Settings page aligned with app-wide header system
-- Proper spacing with sticky elements (top-20 for buttons, top-36 for cards)
+### Before Committing
+1. Run full test suite: `npm test`
+2. Check linting: `npm run lint`
+3. Verify formatting: `npm run format:check`
+4. Run type checking: `npm run typecheck`
+5. Test production build: `npm run build`

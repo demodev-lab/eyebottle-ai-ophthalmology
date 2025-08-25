@@ -12,6 +12,12 @@
 
 ### 🧠 복잡한 작업 처리
 - **필수 도구**: `mcp__context7__`, `mcp__sequential-thinking__`, 공식 문서 검색
+- **테스트 도구**: Playwright MCP 브라우저 자동화
+  - `mcp__playwright__browser_navigate`: 페이지 이동
+  - `mcp__playwright__browser_click`: 요소 클릭  
+  - `mcp__playwright__browser_type`: 텍스트 입력
+  - `mcp__playwright__browser_take_screenshot`: 스크린샷
+  - Chrome symlink 설정 완료: `/opt/google/chrome/chrome`
 - **진행 순서**: 계획 수립 → 검증 → 실행
 
 ### ⚠️ GPT-5 모델 정보
