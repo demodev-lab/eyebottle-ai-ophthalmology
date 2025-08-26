@@ -183,3 +183,11 @@ src/
 3. Verify formatting: `npm run format:check`
 4. Run type checking: `npm run typecheck`
 5. Test production build: `npm run build`
+
+## Important Development Notes
+
+### 🚫 Background Process Management
+- **NEVER start background bash processes** unless explicitly requested by user
+- Always kill any running background processes when switching tasks
+- Use single-command operations instead of persistent background tasks
+
