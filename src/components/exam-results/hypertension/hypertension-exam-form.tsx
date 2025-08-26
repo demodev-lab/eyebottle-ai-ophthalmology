@@ -53,6 +53,18 @@ export function HypertensionExamForm({ data, onDataChange }: HypertensionExamFor
         onDoctorNameChange={(doctorName) => updateData({ doctorName })}
       />
 
+      {/* 시력 검사 */}
+      <VisionTestForm
+        vision={data.vision}
+        onVisionChange={(vision) => updateData({ vision })}
+      />
+
+      {/* 안압 검사 */}
+      <IopTestForm
+        iop={data.iop}
+        onIopChange={(iop) => updateData({ iop })}
+      />
+
       {/* 안저 검사 */}
       <div className="bg-white p-6 rounded-lg shadow-md">
         <h3 className="text-lg font-semibold mb-4">안저 검사</h3>
@@ -97,18 +109,6 @@ export function HypertensionExamForm({ data, onDataChange }: HypertensionExamFor
           </div>
         </div>
       </div>
-
-      {/* 시력 검사 */}
-      <VisionTestForm
-        vision={data.vision}
-        onVisionChange={(vision) => updateData({ vision })}
-      />
-
-      {/* 안압 검사 */}
-      <IopTestForm
-        iop={data.iop}
-        onIopChange={(iop) => updateData({ iop })}
-      />
 
     </div>
   )
