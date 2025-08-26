@@ -129,7 +129,7 @@ export default function ExamResultsPage() {
     examDate: today,
     doctorName: '이동은',
     summary: {
-      stage: '경증 비증식 당뇨망막병증',
+      stage: '정상',
       followUp: '6개월'
     },
     vision: {
@@ -141,8 +141,8 @@ export default function ExamResultsPage() {
       os: ''
     },
     fundus: {
-      od: { stage: '경증 비증식 당뇨망막병증', additional: '—' },
-      os: { stage: '경증 비증식 당뇨망막병증', additional: '—' }
+      od: { stage: '정상', additional: '—' },
+      os: { stage: '정상', additional: '—' }
     }
   })
 
@@ -152,13 +152,13 @@ export default function ExamResultsPage() {
     examDate: today,
     doctorName: '이동은',
     summary: {
-      stage: '1기 고혈압망막병증',
+      stage: '정상',
       bloodPressureTarget: '130/80',
       followUp: '6개월'
     },
     fundus: {
-      od: { stage: '1기 고혈압망막병증', additional: '—' },
-      os: { stage: '1기 고혈압망막병증', additional: '—' }
+      od: { stage: '정상', additional: '—' },
+      os: { stage: '정상', additional: '—' }
     },
     vision: {
       od: { naked: '', corrected: '' },
@@ -391,7 +391,7 @@ export default function ExamResultsPage() {
               vision: visionData,
               iop: iopData,
               summary: {
-                stage: stageInfo.message || '경증 비증식 당뇨망막병증',
+                stage: stageInfo.message || '정상',
                 followUp: stageInfo.followUp || '6개월'
               },
               fundus: {
@@ -416,7 +416,7 @@ export default function ExamResultsPage() {
               vision: visionData,
               iop: iopData,
               summary: {
-                stage: stageInfo.message || '1기 고혈압망막병증',
+                stage: stageInfo.message || '정상',
                 bloodPressureTarget: stageInfo.bloodPressureTarget || '130/80',
                 followUp: stageInfo.followUp || '6개월'
               },

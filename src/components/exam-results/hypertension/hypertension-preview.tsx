@@ -3,12 +3,16 @@
 import { HypertensionData } from '@/types/exam-results'
 import { Eye, Activity, User, FileText, AlertCircle } from 'lucide-react'
 import { PrintFooter } from '@/components/print/common/PrintFooter'
+import { getHypertensionRetinopathyInfo } from '@/lib/exam-results-utils'
 
 interface HypertensionPreviewProps {
  data: HypertensionData
 }
 
 export function HypertensionPreview({ data }: HypertensionPreviewProps) {
+ // 고혈압망막병증 정보 가져오기
+ const hypertensionInfo = getHypertensionRetinopathyInfo(data.fundus.od.stage || '', data.fundus.os.stage || '')
+ 
  // 검진 단계에 따른 색상 결정
  const getSeverityLevel = () => {
  const stages = [data.fundus.od.stage, data.fundus.os.stage]
@@ -49,15 +53,15 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
  <ul className="space-y-2">
  <li className="flex items-start">
  <span className="text-gray-600 mr-2">•</span>
- <span>현재 단계: <strong>{data.fundus.od.stage || '미입력'} / {data.fundus.os.stage || '미입력'}</strong></span>
+ <span>{hypertensionInfo.message}</span>
  </li>
  <li className="flex items-start">
  <span className="text-gray-600 mr-2">•</span>
- <span>혈압을 {data.summary.bloodPressureTarget || '130/80'} mmHg 미만으로 유지하시면 진행을 늦출 수 있습니다.</span>
+ <span>혈압을 <strong>{hypertensionInfo.bloodPressureTarget} mmHg</strong> 미만으로 유지하시면 진행을 늦출 수 있습니다.</span>
  </li>
  <li className="flex items-start">
  <span className="text-gray-600 mr-2">•</span>
- <span><strong>{data.summary.followUp || '6개월'}</strong> 후 안저 검사로 변화 여부를 다시 확인하세요.</span>
+ <span><strong>{hypertensionInfo.followUp}</strong> 후 안저 검사로 변화 여부를 다시 확인하세요.</span>
  </li>
  </ul>
  </section>
@@ -176,11 +180,11 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
  <ol className="space-y-3">
  <li className="flex items-start">
  <span className="text-yellow-600 font-bold mr-3">1.</span>
- <span>혈압을 꾸준히 관리해 {data.summary.bloodPressureTarget || '130/80'} mmHg 미만을 유지하세요.</span>
+ <span>혈압을 꾸준히 관리해 <strong>{hypertensionInfo.bloodPressureTarget} mmHg</strong> 미만을 유지하세요.</span>
  </li>
  <li className="flex items-start">
  <span className="text-yellow-600 font-bold mr-3">2.</span>
- <span><strong>{data.summary.followUp || '6개월'}</strong> 후 안저 검사를 예약해 변화 여부를 확인하세요.</span>
+ <span><strong>{hypertensionInfo.followUp}</strong> 후 안저 검사를 예약해 변화 여부를 확인하세요.</span>
  </li>
  <li className="flex items-start">
  <span className="text-yellow-600 font-bold mr-3">3.</span>
