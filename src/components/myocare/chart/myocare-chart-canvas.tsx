@@ -116,9 +116,9 @@ export function MyoCareChartCanvas({
     
     const yScale = (value: number) => {
       if (yAxisType === 'se') {
-        // SE는 Y축이 반전되어 있음 (위가 양수 +2, 아래가 음수 -20)
-        // maxValue(+2)가 위(margin.top), minValue(-20)가 아래(margin.top + plotHeight)
-        return margin.top + ((maxValue - value) / (maxValue - minValue)) * plotHeight;
+        // SE는 Y축 반전: 고도 근시(음수)가 위, 정상(양수)이 아래
+        // minValue(-20)가 위(margin.top), maxValue(+2)가 아래(margin.top + plotHeight)
+        return margin.top + ((value - minValue) / (maxValue - minValue)) * plotHeight;
       }
       // AL은 일반적인 Y축 (아래가 작은 값 20, 위가 큰 값 30)
       return margin.top + ((maxValue - value) / (maxValue - minValue)) * plotHeight;
@@ -201,12 +201,12 @@ export function MyoCareChartCanvas({
     // Y축 레이블
     ctx.textAlign = 'right';
     for (let i = 0; i <= 5; i++) {
-      // SE의 경우: 위에서 아래로 +2, -2, -6, -10, -14, -18 (또는 범위에 맞게)
+      // SE의 경우: 위에서 아래로 -20, -14, -8, -2, +4, +10 (또는 범위에 맞게)
       // AL의 경우: 아래에서 위로 20, 22, 24, 26, 28, 30
       let value: number;
       if (yAxisType === 'se') {
-        // SE는 위(maxValue)에서 아래(minValue)로 감소
-        value = maxValue - ((maxValue - minValue) / 5) * i;
+        // SE는 위(minValue=-20)에서 아래(maxValue=+2)로 증가
+        value = minValue + ((maxValue - minValue) / 5) * i;
       } else {
         // AL은 아래(minValue)에서 위(maxValue)로 증가  
         value = minValue + ((maxValue - minValue) / 5) * i;
