@@ -640,8 +640,8 @@ export default function PatientChartPage() {
                     {latestTreatment?.treatment_method ? (
                       latestTreatment.treatment_method.includes('atropine') ? (
                         <div className="flex flex-col items-center">
-                          <p className="font-bold text-sm text-emerald-700">아트로핀</p>
-                          <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded text-xs font-bold mt-0.5">
+                          <p className="font-semibold text-xs text-emerald-600">아트로핀</p>
+                          <span className="px-2 py-1 bg-emerald-100 text-emerald-700 rounded-md text-lg font-bold">
                             {latestTreatment.treatment_method.replace('atropine_', '').replace(/_/g, '.')}%
                           </span>
                         </div>

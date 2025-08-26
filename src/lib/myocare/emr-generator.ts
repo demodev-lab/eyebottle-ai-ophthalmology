@@ -63,7 +63,10 @@ export function generateEMRText({
   
   // 안경처방
   if (variables.includes('[안경처방]')) {
-    emrText += '\n당일 안경처방함';
+    const latestTreatment = visits[0]?.myopia_treatments?.[0];
+    if (latestTreatment?.new_prescription) {
+      emrText += '\n당일 안경처방함';
+    }
   }
   
   // 사용자 경과 문구
