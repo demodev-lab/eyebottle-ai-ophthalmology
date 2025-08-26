@@ -636,11 +636,24 @@ export default function PatientChartPage() {
                     <div className="w-1.5 h-1.5 bg-emerald-500 rounded-full"></div>
                     <p className="text-xs font-medium text-slate-700">치료</p>
                   </div>
-                  <p className="font-bold text-xl text-emerald-700 text-center">
-                    {latestTreatment?.treatment_method 
-                      ? TREATMENT_METHOD_LABELS[latestTreatment.treatment_method as keyof typeof TREATMENT_METHOD_LABELS].split(' ')[0]
-                      : '없음'}
-                  </p>
+                  <div className="text-center">
+                    {latestTreatment?.treatment_method ? (
+                      latestTreatment.treatment_method.includes('atropine') ? (
+                        <div className="flex flex-col items-center">
+                          <p className="font-bold text-sm text-emerald-700">아트로핀</p>
+                          <span className="px-1.5 py-0.5 bg-emerald-100 text-emerald-700 rounded text-xs font-bold mt-0.5">
+                            {latestTreatment.treatment_method.replace('atropine_', '').replace(/_/g, '.')}%
+                          </span>
+                        </div>
+                      ) : (
+                        <p className="font-bold text-xl text-emerald-700">
+                          {TREATMENT_METHOD_LABELS[latestTreatment.treatment_method as keyof typeof TREATMENT_METHOD_LABELS].split(' ')[0]}
+                        </p>
+                      )
+                    ) : (
+                      <p className="font-bold text-xl text-emerald-700">없음</p>
+                    )}
+                  </div>
                 </div>
               </div>
             </div>

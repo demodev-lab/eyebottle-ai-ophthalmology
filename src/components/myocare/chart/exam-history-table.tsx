@@ -19,6 +19,20 @@ import { calculateSE } from '@/lib/calculations';
 import { calculateProgressionBetween } from '@/lib/myocare/progression-calculator';
 import { getProgressionColorClass } from '@/lib/myocare/risk-assessment';
 
+// 치료법별 색상 코딩 함수
+const getTreatmentColorClass = (treatmentMethod: string) => {
+  if (treatmentMethod.includes('atropine')) {
+    if (treatmentMethod.includes('05') || treatmentMethod.includes('042')) {
+      return 'from-blue-50 to-blue-100 text-blue-700 border-blue-200'; // 파랑
+    } else if (treatmentMethod.includes('063')) {
+      return 'from-yellow-50 to-yellow-100 text-yellow-700 border-yellow-200'; // 노랑
+    } else if (treatmentMethod.includes('125')) {
+      return 'from-red-50 to-red-100 text-red-700 border-red-200'; // 빨강
+    }
+  }
+  return 'from-green-50 to-green-100 text-green-700 border-green-200'; // 초록 (기타 치료)
+};
+
 interface ExamHistoryTableProps {
   visits: MyopiaRecordWithData[];
   thresholdSettings: Tables<'myopia_threshold_settings'> | null;
@@ -375,8 +389,12 @@ export function ExamHistoryTable({
                         </Select>
                       ) : (
                         treatment?.treatment_method && (
-                          <span className="inline-flex items-center px-3 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 text-blue-700 font-semibold text-sm border border-blue-200 print:px-2 print:py-1 print:text-[10px]">
-                            {TREATMENT_METHOD_LABELS[treatment.treatment_method as TreatmentMethod]}
+                          <span className={`inline-flex items-center px-3 py-1.5 rounded-full font-semibold text-sm border bg-gradient-to-r print:px-2 print:py-1 print:text-[10px] ${getTreatmentColorClass(treatment.treatment_method)}`}>
+                            {treatment.treatment_method.includes('atropine') ? (
+                              `아트로핀 ${treatment.treatment_method.replace('atropine_', '').replace(/_/g, '.')}%`
+                            ) : (
+                              TREATMENT_METHOD_LABELS[treatment.treatment_method as TreatmentMethod]
+                            )}
                           </span>
                         )
                       )}

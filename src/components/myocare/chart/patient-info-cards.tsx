@@ -104,11 +104,26 @@ export function PatientInfoCards({
             </div>
             <div>
               <p className="text-sm text-slate-600">치료방법</p>
-              <p className="font-semibold">
-                {latestTreatment?.treatment_method 
-                  ? TREATMENT_METHOD_LABELS[latestTreatment.treatment_method as keyof typeof TREATMENT_METHOD_LABELS]
-                  : '-'}
-              </p>
+              <div>
+                {latestTreatment?.treatment_method ? (
+                  latestTreatment.treatment_method.includes('atropine') ? (
+                    <div className="flex items-center gap-2">
+                      <span className="font-semibold">아트로핀</span>
+                      <span className="px-2 py-1 bg-blue-100 text-blue-700 rounded-md text-sm font-bold">
+                        {latestTreatment.treatment_method
+                          .replace('atropine_', '')
+                          .replace(/_/g, '.')}%
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="font-semibold">
+                      {TREATMENT_METHOD_LABELS[latestTreatment.treatment_method as keyof typeof TREATMENT_METHOD_LABELS]}
+                    </p>
+                  )
+                ) : (
+                  <p className="font-semibold">-</p>
+                )}
+              </div>
             </div>
           </div>
         </CardContent>
