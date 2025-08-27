@@ -8,7 +8,11 @@ interface ChartDataPoint {
   age: number;
   od: number | null;
   os: number | null;
-  [key: string]: number | null;
+  odRisk?: any; // 위험도 정보
+  osRisk?: any; // 위험도 정보
+  new_prescription?: boolean; // 안경처방 여부
+  date?: string;
+  [key: string]: any;
 }
 
 interface MyoCareChartCanvasProps {
@@ -35,9 +39,7 @@ export function MyoCareChartCanvas({
   useEffect(() => {
     if (!canvasRef.current || chartData.length === 0) return;
     
-    console.log('[Canvas] 차트 데이터:', chartData);
-    console.log('[Canvas] yAxisType:', yAxisType);
-    console.log('[Canvas] yAxisDomain:', yAxisDomain);
+    // 차트 렌더링 시작
     
     // 타이밍 문제 해결을 위한 지연
     const timer = setTimeout(() => {
@@ -49,6 +51,7 @@ export function MyoCareChartCanvas({
       
       // 캔버스 크기 설정 - 고해상도 디스플레이 대응
       const rect = canvas.getBoundingClientRect();
+      // 인쇄 시 고해상도 품질 보장
       const dpr = window.devicePixelRatio || 1;
       
       // CSS 크기 (최소값 보장)
@@ -59,12 +62,12 @@ export function MyoCareChartCanvas({
       canvas.width = width * dpr;
       canvas.height = height * dpr;
       
-      // 스케일 조정
+      // 스케일 조정 - 인쇄 시에도 선명한 렌더링 보장
       ctx.scale(dpr, dpr);
       
-      console.log('[Canvas] 크기:', { width, height, dpr, rect });
+      // 캔버스 크기 설정 완료
     
-    // 배경
+    // 배경 - 인쇄 시 명확한 흰색 배경
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, width, height);
     
@@ -78,13 +81,21 @@ export function MyoCareChartCanvas({
     const minAge = Math.min(...ages);
     const maxAge = Math.max(...ages);
     
-    // 나이가 모두 같은 경우 인덱스 기반으로 처리
-    const isSameAge = minAge === maxAge;
-    // const xValues = isSameAge 
-    //   ? chartData.map((_, index) => index) 
-    //   : ages;
-    const minX = isSameAge ? 0 : minAge;
-    const maxX = isSameAge ? chartData.length - 1 : maxAge;
+    // Excel처럼 균등 분포할지 결정
+    // 검사 간격이 3-4개월이고 나이 범위가 작으면 균등 분포 사용
+    const ageRange = maxAge - minAge;
+    // 평균 간격 계산 (연 단위)
+    const avgInterval = ageRange / Math.max(chartData.length - 1, 1);
+    // 나이 범위가 2년 이하거나, 평균 간격이 0.5년(6개월) 미만이면 균등 분포
+    // 또는 모든 데이터가 1년 이내에 있으면 균등 분포
+    const useTimeScale = ageRange <= 2 || avgInterval < 0.5 || 
+                         (chartData.length > 2 && ageRange < 1);
+    
+    // 균등 분포 사용 여부 결정됨
+    
+    // X축 범위 설정
+    const minX = useTimeScale ? 0 : minAge;
+    const maxX = useTimeScale ? Math.max(chartData.length - 1, 1) : maxAge;
     
     // yAxisDomain이 있으면 사용, 없으면 계산
     let minValue: number, maxValue: number;
@@ -106,12 +117,21 @@ export function MyoCareChartCanvas({
       });
     }
     
-    // 좌표 변환 함수
+    // 좌표 변환 함수 - Excel처럼 균등 분포
     const xScale = (value: number, index?: number) => {
-      if (isSameAge && index !== undefined) {
-        return margin.left + (index / (chartData.length - 1 || 1)) * plotWidth;
+      if (useTimeScale && index !== undefined) {
+        const totalPoints = chartData.length;
+        if (totalPoints === 1) {
+          return margin.left + plotWidth / 2; // 한 점일 때 중앙에
+        }
+        // 균등하게 분포 - Excel과 같은 방식
+        // 각 포인트를 plotWidth를 균등하게 나눈 위치에 배치
+        const spacing = plotWidth / (totalPoints - 1);
+        const xPos = margin.left + (index * spacing);
+        return xPos;
       }
-      return margin.left + ((value - minX) / (maxX - minX || 1)) * plotWidth;
+      // 나이 범위가 충분할 때는 실제 나이 기반 스케일
+      return margin.left + ((value - minAge) / (maxAge - minAge || 1)) * plotWidth;
     };
     
     const yScale = (value: number) => {
@@ -153,8 +173,36 @@ export function MyoCareChartCanvas({
     if (treatmentAreas && treatmentAreas.length > 0) {
       treatmentAreas.forEach(area => {
         if (area.treatment && area.treatment !== 'none') {
-          const x1 = xScale(area.x1);
-          const x2 = xScale(area.x2);
+          let x1, x2;
+          
+          if (useTimeScale) {
+            // 균등 분포 모드에서는 인덱스 기반으로 처리
+            // area.x1과 area.x2는 나이값이므로, 해당 나이 범위의 데이터 인덱스 찾기
+            let startIndex = -1;
+            let endIndex = -1;
+            
+            for (let i = 0; i < chartData.length; i++) {
+              if (startIndex === -1 && chartData[i].age >= area.x1) {
+                startIndex = i;
+              }
+              if (chartData[i].age <= area.x2) {
+                endIndex = i;
+              }
+            }
+            
+            if (startIndex >= 0 && endIndex >= 0) {
+              x1 = xScale(chartData[startIndex].age, startIndex);
+              x2 = xScale(chartData[endIndex].age, endIndex);
+            } else {
+              // 치료 영역이 데이터 범위 밖이면 그리지 않음
+              return;
+            }
+          } else {
+            // 나이 기반 스케일
+            x1 = xScale(area.x1);
+            x2 = xScale(area.x2);
+          }
+          
           const color = TREATMENT_COLORS[area.treatment] || 'rgba(200, 200, 200, 0.3)';
           
           ctx.fillStyle = color;
@@ -184,13 +232,26 @@ export function MyoCareChartCanvas({
     ctx.font = '12px sans-serif';
     ctx.textAlign = 'center';
     
-    if (isSameAge) {
-      // 나이가 같은 경우 검사 번호로 표시
+    if (useTimeScale) {
+      // 균등 분포 모드: 검사 날짜 또는 번호로 표시
       chartData.forEach((d, i) => {
         const x = xScale(d.age, i);
-        ctx.fillText(`검사${i + 1}`, x, margin.top + plotHeight + 20);
+        // date 속성이 있으면 날짜 표시, 없으면 검사 번호 표시
+        const label = d.date ? 
+          new Date(d.date).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) :
+          `검사${i + 1}`;
+        ctx.fillText(label, x, margin.top + plotHeight + 20);
+      });
+      
+      // 나이 정보도 추가로 표시 (작게)
+      ctx.font = '10px sans-serif';
+      ctx.fillStyle = '#9ca3af';
+      chartData.forEach((d, i) => {
+        const x = xScale(d.age, i);
+        ctx.fillText(`${d.age.toFixed(1)}세`, x, margin.top + plotHeight + 35);
       });
     } else {
+      // 나이 범위가 충분할 때는 나이로 표시
       for (let i = 0; i <= 5; i++) {
         const age = minAge + ((maxAge - minAge) / 5) * i;
         const x = xScale(age);
@@ -202,20 +263,20 @@ export function MyoCareChartCanvas({
     ctx.textAlign = 'right';
     for (let i = 0; i <= 5; i++) {
       // SE의 경우: 위에서 아래로 -20, -14, -8, -2, +4, +10 (또는 범위에 맞게)
-      // AL의 경우: 아래에서 위로 20, 22, 24, 26, 28, 30
+      // AL의 경우: 위에서 아래로 30, 28, 26, 24, 22, 20
       let value: number;
       if (yAxisType === 'se') {
         // SE는 위(minValue=-20)에서 아래(maxValue=+2)로 증가
         value = minValue + ((maxValue - minValue) / 5) * i;
       } else {
-        // AL은 아래(minValue)에서 위(maxValue)로 증가  
-        value = minValue + ((maxValue - minValue) / 5) * i;
+        // AL은 위(maxValue)에서 아래(minValue)로 감소
+        value = maxValue - ((maxValue - minValue) / 5) * i;
       }
       
       const y = yScale(value);
-      // 직접 포맷팅 - 정수로 표시하거나 소수점 1자리까지만 표시
+      // Y축 레이블 수정: 실제 값 표시
       const labelText = yAxisType === 'se' 
-        ? `${value.toFixed(0)}D`  // SE: 정수로 표시 (예: -6D, -10D)
+        ? `${value.toFixed(1)}D`  // SE: 실제 값 표시 (예: -2.0D, -6.0D)
         : `${value.toFixed(1)}mm`; // AL: 소수점 1자리 (예: 24.5mm)
       ctx.fillText(labelText, margin.left - 10, y + 4);
     }
@@ -264,40 +325,58 @@ export function MyoCareChartCanvas({
     
     ctx.setLineDash([]);
     
+    // 위험도별 색상 함수
+    const getRiskColor = (risk: any) => {
+      if (!risk) return '#3b82f6'; // 기본 파란색
+      // RiskLevel enum 값 체크 (RED=3, YELLOW=2, NORMAL=1)
+      if (risk === 3 || risk === 'RED') return '#ef4444'; // 빨강
+      if (risk === 2 || risk === 'YELLOW') return '#eab308'; // 노랑
+      if (risk === 1 || risk === 'NORMAL') return '#22c55e'; // 초록
+      return '#3b82f6'; // 기본값
+    };
+
+    // 다이아몬드 마커 그리기 함수
+    const drawDiamond = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number) => {
+      ctx.beginPath();
+      ctx.moveTo(x, y - size);
+      ctx.lineTo(x + size, y);
+      ctx.lineTo(x, y + size);
+      ctx.lineTo(x - size, y);
+      ctx.closePath();
+    };
+
     // 베지어 곡선으로 부드러운 라인 그리기
     const drawSmoothLine = (dataKey: 'od' | 'os', color: string) => {
       const validPoints = chartData
-        .map((d, index) => ({ age: d.age, value: d[dataKey], index }))
+        .map((d, index) => ({ age: d.age, value: d[dataKey], index, risk: dataKey === 'od' ? d.odRisk : d.osRisk, prescription: d.new_prescription }))
         .filter(p => p.value !== null)
-        .map(p => ({ x: xScale(p.age, p.index), y: yScale(p.value as number) }));
-      
-      console.log(`[Canvas] ${dataKey} validPoints:`, validPoints);
-      console.log(`[Canvas] ${dataKey} 원본 데이터:`, chartData.map(d => ({ age: d.age, value: d[dataKey] })));
-      console.log(`[Canvas] Y축 범위:`, { minValue, maxValue });
+        .map(p => ({ 
+          x: useTimeScale ? xScale(p.age, p.index) : xScale(p.age), 
+          y: yScale(p.value as number),
+          risk: p.risk,
+          prescription: p.prescription
+        }));
       
       if (validPoints.length === 0) {
-        console.log(`[Canvas] ${dataKey} 데이터 없음`);
         return;
       }
       
+      // 라인 그리기
       ctx.strokeStyle = color;
       ctx.lineWidth = 2;
       ctx.beginPath();
       
       if (validPoints.length === 1) {
-        // 점이 하나만 있을 때
         const point = validPoints[0];
         ctx.moveTo(point.x, point.y);
         ctx.lineTo(point.x + 0.1, point.y);
       } else {
-        // 부드러운 곡선 그리기 (Catmull-Rom spline 근사)
         ctx.moveTo(validPoints[0].x, validPoints[0].y);
         
         for (let i = 0; i < validPoints.length - 1; i++) {
           const current = validPoints[i];
           const next = validPoints[i + 1];
           
-          // 단순한 베지어 곡선으로 부드럽게
           const cpX = current.x + (next.x - current.x) * 0.5;
           const cpY = current.y;
           
@@ -307,23 +386,32 @@ export function MyoCareChartCanvas({
       
       ctx.stroke();
       
-      // 점 그리기
+      // 위험도별 색상과 처방 마커로 점 그리기
       chartData.forEach((d, index) => {
         const value = d[dataKey];
         if (value !== null) {
-          const x = xScale(d.age, index);
+          const x = useTimeScale ? xScale(d.age, index) : xScale(d.age);
           const y = yScale(value);
+          const risk = dataKey === 'od' ? d.odRisk : d.osRisk;
           
-          // 점 그리기
-          ctx.fillStyle = color;
-          ctx.beginPath();
-          ctx.arc(x, y, 4, 0, Math.PI * 2);
-          ctx.fill();
-          
-          // 흰색 테두리
+          // 위험도별 색상 적용
+          ctx.fillStyle = getRiskColor(risk);
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 2;
-          ctx.stroke();
+          
+          // 안경처방 여부에 따라 다른 모양
+          if (d.new_prescription) {
+            // 다이아몬드 마커
+            drawDiamond(ctx, x, y, 6);
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            // 원형 마커
+            ctx.beginPath();
+            ctx.arc(x, y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+          }
         }
       });
     };
@@ -338,15 +426,15 @@ export function MyoCareChartCanvas({
       drawSmoothLine('os', '#f97316');
     }
     
-    // 범례 (화면 버전과 동일한 위치 - 상단 좌측)
+    // 범례 그리기
     ctx.font = '12px sans-serif';
     ctx.textAlign = 'left';
     
     let legendX = margin.left + 40;
     const legendY = 25;
     
+    // 눈 구분 범례
     if (selectedEye === 'both' || selectedEye === 'od') {
-      // 선 그리기
       ctx.strokeStyle = '#3b82f6';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -361,7 +449,6 @@ export function MyoCareChartCanvas({
     }
     
     if (selectedEye === 'both' || selectedEye === 'os') {
-      // 선 그리기
       ctx.strokeStyle = '#f97316';
       ctx.lineWidth = 2;
       ctx.beginPath();
@@ -369,10 +456,44 @@ export function MyoCareChartCanvas({
       ctx.lineTo(legendX + 20, legendY);
       ctx.stroke();
       
-      // 텍스트
       ctx.fillStyle = '#374151';
       ctx.fillText('좌안 (OS)', legendX + 25, legendY + 4);
+      legendX += 100;
     }
+    
+    // 위험도 범례
+    const risks = [
+      { color: '#22c55e', text: '정상' },
+      { color: '#eab308', text: '주의' },
+      { color: '#ef4444', text: '위험' }
+    ];
+    
+    legendX += 20;
+    risks.forEach(risk => {
+      ctx.fillStyle = risk.color;
+      ctx.beginPath();
+      ctx.arc(legendX, legendY, 4, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      
+      ctx.fillStyle = '#374151';
+      ctx.fillText(risk.text, legendX + 10, legendY + 4);
+      legendX += 50;
+    });
+    
+    // 처방 마커 범례
+    legendX += 10;
+    ctx.fillStyle = '#8b5cf6';
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1;
+    drawDiamond(ctx, legendX, legendY, 5);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#374151';
+    ctx.fillText('안경처방', legendX + 12, legendY + 4);
+    legendX += 80;
     
     // 치료법 범례 그리기 (하단에 표시)
     if (treatmentAreas && treatmentAreas.length > 0) {

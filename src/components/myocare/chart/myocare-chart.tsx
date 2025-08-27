@@ -32,17 +32,7 @@ export function MyoCareChart({
   }, []);
   
   const memoizedChartData = useMemo(() => {
-    console.log('[MyoCareChart] 차트 데이터:', {
-      dataLength: chartData.length,
-      yAxisType,
-      selectedEye,
-      data: chartData.map(d => ({
-        age: d.age,
-        od: d.od,
-        os: d.os,
-        date: d.date
-      }))
-    });
+    // 차트 데이터 준비 완료
     return chartData;
   }, [chartData, yAxisType, selectedEye]);
 
@@ -53,14 +43,7 @@ export function MyoCareChart({
       (selectedEye === 'both' || selectedEye === 'od') && d.od !== null ||
       (selectedEye === 'both' || selectedEye === 'os') && d.os !== null
     );
-    
-    console.log('[MyoCareChart] 데이터 검증:', {
-      hasData,
-      hasValidValues,
-      selectedEye,
-      dataCount: memoizedChartData.length
-    });
-    
+    // 데이터 유효성 검증 완료
     return hasData && hasValidValues;
   }, [memoizedChartData, selectedEye]);
 
