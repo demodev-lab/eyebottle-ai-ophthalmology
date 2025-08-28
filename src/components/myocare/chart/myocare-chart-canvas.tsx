@@ -83,7 +83,13 @@ export function MyoCareChartCanvas({
       
       // 캔버스 크기 설정 완료
     
-    // 배경 - 인쇄 시 명확한 흰색 배경
+    // 1. Canvas 완전 초기화 - 이전 렌더링 완전히 제거
+    ctx.clearRect(0, 0, width * dpr, height * dpr);
+    
+    // 2. 전체 렌더링 상태 격리 시작
+    ctx.save();
+    
+    // 3. 배경 - 인쇄 시 명확한 흰색 배경
     ctx.fillStyle = 'white';
     ctx.fillRect(0, 0, width, height);
     
@@ -168,12 +174,41 @@ export function MyoCareChartCanvas({
     ctx.setLineDash([]);
     
     // 근시 기준선 그리기 (그리드 다음, 데이터 전)
+    let referenceLineCount = 0; // 디버깅용 카운터
+    
     const drawReferenceLine = (value: number, label: string, color: string) => {
       const y = yScale(value);
       
       // Y축 범위 내에 있을 때만 그리기
       if (y >= margin.top && y <= margin.top + plotHeight) {
+        // 디버깅 로그
+        referenceLineCount++;
+        console.log(`[Reference Line ${referenceLineCount}] Drawing:`, {
+          label,
+          value,
+          y,
+          color,
+          timestamp: Date.now()
+        });
+        
         ctx.save();
+        
+        // 기준선 영역만 정확히 클리어
+        // 배경색으로 덮어쓰기 (더 안전한 방법)
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.fillStyle = 'white';
+        ctx.fillRect(margin.left, y - 2, plotWidth, 4);
+        
+        // 그리드 복원 (기준선이 그리드를 지우는 것 방지)
+        ctx.strokeStyle = '#e0e7ff';
+        ctx.lineWidth = 0.5;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(margin.left, y);
+        ctx.lineTo(margin.left + plotWidth, y);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        
         ctx.strokeStyle = color;
         ctx.lineWidth = 2;  // 1.5 -> 2로 증가
         ctx.setLineDash([8, 4]); // 점선 패턴 조정
@@ -213,12 +248,12 @@ export function MyoCareChartCanvas({
       // AL 기준선 (양수값)
       drawReferenceLine(
         MYOCARE_CHART_CONSTANTS.MYOPIA_REFERENCE_LINES.AL_HIGH_MYOPIA, 
-        '고도근시 (AL ≥ 26.5mm)', 
+        '고도근시 (AL ≥ 25.5mm)', 
         '#ff6b35' // 더 진한 주황색
       );
       drawReferenceLine(
         MYOCARE_CHART_CONSTANTS.MYOPIA_REFERENCE_LINES.AL_EXTREME_MYOPIA, 
-        '초고도근시 (AL ≥ 28mm)', 
+        '초고도근시 (AL ≥ 27.5mm)', 
         '#dc2626' // 더 진한 빨간색
       );
     }
@@ -372,47 +407,7 @@ export function MyoCareChartCanvas({
       ctx.fillText(labelText, margin.left - 10, y + 4);
     }
     
-    // 위험선 그리기 (SE)
-    if (yAxisType === 'se') {
-      ctx.setLineDash([5, 5]);
-      
-      // 고위험선 (-6.0)
-      const highRiskY = yScale(-6.0);
-      ctx.strokeStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.moveTo(margin.left, highRiskY);
-      ctx.lineTo(margin.left + plotWidth, highRiskY);
-      ctx.stroke();
-      
-      // 중위험선 (-3.0)
-      const medRiskY = yScale(-3.0);
-      ctx.strokeStyle = '#eab308';
-      ctx.beginPath();
-      ctx.moveTo(margin.left, medRiskY);
-      ctx.lineTo(margin.left + plotWidth, medRiskY);
-      ctx.stroke();
-    }
-    
-    // 위험선 그리기 (AL)
-    if (yAxisType === 'axial') {
-      ctx.setLineDash([5, 5]);
-      
-      // 고위험선 (26mm)
-      const highRiskY = yScale(26);
-      ctx.strokeStyle = '#ef4444';
-      ctx.beginPath();
-      ctx.moveTo(margin.left, highRiskY);
-      ctx.lineTo(margin.left + plotWidth, highRiskY);
-      ctx.stroke();
-      
-      // 중위험선 (24.5mm)
-      const medRiskY = yScale(24.5);
-      ctx.strokeStyle = '#eab308';
-      ctx.beginPath();
-      ctx.moveTo(margin.left, medRiskY);
-      ctx.lineTo(margin.left + plotWidth, medRiskY);
-      ctx.stroke();
-    }
+    // 위험선 제거 - 기준선(Reference Lines)만 사용
     
     ctx.setLineDash([]);
     
@@ -654,6 +649,16 @@ export function MyoCareChartCanvas({
         });
       }
     }
+    
+    // 렌더링 상태 복원 (save와 짝 맞추기)
+    ctx.restore();
+    
+    console.log('[Canvas Rendering Complete]', {
+      referenceLineCount,
+      chartDataLength: chartData.length,
+      timestamp: Date.now()
+    });
+    
     }, 100); // 100ms 지연
     
     return () => clearTimeout(timer);

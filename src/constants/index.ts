@@ -110,8 +110,8 @@ export const MYOCARE_CHART_CONSTANTS = {
   MYOPIA_REFERENCE_LINES: {
     SE_HIGH_MYOPIA: -6,        // 고도근시 (SE ≤ -6.00 D)
     SE_EXTREME_MYOPIA: -10,    // 초고도근시 (SE ≤ -10.00 D)
-    AL_HIGH_MYOPIA: 26.5,      // 고도근시 (AL ≥ 26.5 mm)
-    AL_EXTREME_MYOPIA: 28,     // 초고도근시 (AL ≥ 28 mm)
+    AL_HIGH_MYOPIA: 25.5,      // 고도근시 (AL ≥ 25.5 mm)
+    AL_EXTREME_MYOPIA: 27.5,     // 초고도근시 (AL ≥ 27.5 mm)
   },
   
   // 차트 마진
