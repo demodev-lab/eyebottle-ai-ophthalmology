@@ -133,7 +133,7 @@ export default function PatientChartPage() {
       await updatePatient(patient.id, { guardian_phone: trimmedMemo });
       
       // 저장 후 patient 데이터를 직접 업데이트하여 즉시 반영
-      const updatedPatient = { ...patient, guardian_phone: trimmedMemo };
+      const _updatedPatient = { ...patient, guardian_phone: trimmedMemo };
       // patient 상태를 직접 업데이트 (만약 patient 상태 setter가 있다면)
       
       console.log('[MyoCare Chart] 메모 저장 성공:', { patientId: patient.id, memo: trimmedMemo });

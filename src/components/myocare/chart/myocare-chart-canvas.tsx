@@ -100,12 +100,12 @@ export function MyoCareChartCanvas({
     
     // 데이터 범위 계산 (나이 표시용)
     const ages = chartData.map(d => d.age);
-    const minAge = Math.min(...ages);
-    const maxAge = Math.max(...ages);
+    const _minAge = Math.min(...ages);
+    const _maxAge = Math.max(...ages);
     
     // X축 범위 설정 (항상 균등 분포)
-    const minX = 0;
-    const maxX = Math.max(chartData.length - 1, 1);
+    const _minX = 0;
+    const _maxX = Math.max(chartData.length - 1, 1);
     
     // yAxisDomain이 있으면 사용, 없으면 계산
     let minValue: number, maxValue: number;
@@ -412,7 +412,7 @@ export function MyoCareChartCanvas({
     ctx.setLineDash([]);
     
     // 진행 속도 계산 함수 (AL과 SE 모두 지원)
-    const calculateProgression = (dataPoints: typeof chartData, currentIndex: number, eye: 'od' | 'os') => {
+    const _calculateProgression = (dataPoints: typeof chartData, currentIndex: number, eye: 'od' | 'os') => {
       // 첫 번째 점은 비교 불가 - 정상으로 처리
       if (currentIndex < 1) return null;
       
@@ -441,7 +441,7 @@ export function MyoCareChartCanvas({
     
 
     // 다이아몬드 마커 그리기 함수
-    const drawDiamond = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number) => {
+    const _drawDiamond = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number) => {
       ctx.beginPath();
       ctx.moveTo(x, y - size);
       ctx.lineTo(x + size, y);
