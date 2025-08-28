@@ -13,6 +13,10 @@ interface MyoCareChartProps {
   yAxisDomain?: [number, number];
   margin?: { top: number; right: number; left: number; bottom: number };
   treatmentAreas?: Array<{ x1: number; x2: number; treatment?: string; }>;
+  thresholdSettings?: {
+    al_yellow_threshold: number;
+    al_red_threshold: number;
+  } | null;
 }
 
 export function MyoCareChart({ 
@@ -23,7 +27,8 @@ export function MyoCareChart({
   formatValue,
   yAxisDomain,
   margin: _margin = { top: 20, right: 10, left: 15, bottom: 5 },
-  treatmentAreas = []
+  treatmentAreas = [],
+  thresholdSettings
 }: MyoCareChartProps) {
   const [isClient, setIsClient] = useState(false);
   
@@ -75,6 +80,7 @@ export function MyoCareChart({
           ...area,
           treatment: area.treatment || 'none'
         }))}
+        thresholdSettings={thresholdSettings}
       />
     </div>
   );

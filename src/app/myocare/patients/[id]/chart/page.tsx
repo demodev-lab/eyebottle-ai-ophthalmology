@@ -28,7 +28,7 @@ import {
   calculateProgressionRateSupabase, 
   calculateSE
 } from '@/lib/calculations';
-// 위험도 평가는 이제 prepareChartData에서 처리됨
+import { assessRiskByProgression } from '@/lib/myocare/risk-assessment';
 import { ArrowLeft, Printer, FileText, Plus, Glasses } from 'lucide-react';
 import { toast } from 'sonner';
 import { PrintFooter } from '@/components/print';
@@ -275,32 +275,6 @@ export default function PatientChartPage() {
     return { se_od, se_os, al_od, al_os };
   };
 
-  // 진행 속도에 따른 위험도 판단 - useCallback으로 최적화
-  const getProgressionRiskLevel = useCallback((seProgression?: number, alProgression?: number) => {
-    if (!thresholdSettings) return RiskLevel.NORMAL;
-    
-    let riskLevel = RiskLevel.NORMAL;
-    
-    if (seProgression !== undefined && thresholdSettings) {
-      const absSeProgression = Math.abs(seProgression);
-      if (thresholdSettings.se_red_threshold !== null && absSeProgression >= thresholdSettings.se_red_threshold) {
-        riskLevel = RiskLevel.RED;
-      } else if (thresholdSettings.se_yellow_threshold !== null && absSeProgression >= thresholdSettings.se_yellow_threshold) {
-        riskLevel = RiskLevel.YELLOW;
-      }
-    }
-    
-    if (alProgression !== undefined && thresholdSettings) {
-      const absAlProgression = Math.abs(alProgression);
-      if (thresholdSettings.al_red_threshold !== null && absAlProgression >= thresholdSettings.al_red_threshold && riskLevel !== RiskLevel.RED) {
-        riskLevel = RiskLevel.RED;
-      } else if (thresholdSettings.al_yellow_threshold !== null && absAlProgression >= thresholdSettings.al_yellow_threshold && riskLevel === RiskLevel.NORMAL) {
-        riskLevel = RiskLevel.YELLOW;
-      }
-    }
-    
-    return riskLevel;
-  }, [thresholdSettings]);
 
   const prepareChartData = useCallback((type: 'se' | 'axial') => {
     if (!patient || !visits || visits.length === 0) {
@@ -329,15 +303,21 @@ export default function PatientChartPage() {
       let osRisk = RiskLevel.NORMAL;
       
       // 이전 검사가 있으면 진행 속도 계산 (sortedVisits 기준)
+      let progression: any = {};
       if (index > 0) {
-        const progression = calculateProgressionBetweenVisits(sortedVisits[index - 1], visit);
+        progression = calculateProgressionBetweenVisits(sortedVisits[index - 1], visit);
+        
+        // 중앙화된 위험도 평가 로직 사용
+        const progressionRisk = assessRiskByProgression(progression, thresholdSettings);
         
         if (type === 'se') {
-          odRisk = getProgressionRiskLevel(progression.se_od, undefined);
-          osRisk = getProgressionRiskLevel(progression.se_os, undefined);
+          // SE 진행률 기반 개별 위험도 설정
+          odRisk = progression.se_od !== undefined ? progressionRisk : RiskLevel.NORMAL;
+          osRisk = progression.se_os !== undefined ? progressionRisk : RiskLevel.NORMAL;
         } else {
-          odRisk = getProgressionRiskLevel(undefined, progression.al_od);
-          osRisk = getProgressionRiskLevel(undefined, progression.al_os);
+          // AL 진행률 기반 개별 위험도 설정
+          odRisk = progression.al_od !== undefined ? progressionRisk : RiskLevel.NORMAL;
+          osRisk = progression.al_os !== undefined ? progressionRisk : RiskLevel.NORMAL;
         }
       }
       
@@ -366,6 +346,12 @@ export default function PatientChartPage() {
         osRisk,
         treatment: treatment?.treatment_method || 'none', // 방문 치료방법이 없으면 'none' 사용
         new_prescription: treatment?.new_prescription || false,
+        // 첫 번째 검사 여부와 진행률 정보 추가
+        isFirstVisit: index === 0,
+        se_progression_od: type === 'se' && index > 0 ? progression.se_od : undefined,
+        se_progression_os: type === 'se' && index > 0 ? progression.se_os : undefined,
+        al_progression_od: type === 'axial' && index > 0 ? progression.al_od : undefined,
+        al_progression_os: type === 'axial' && index > 0 ? progression.al_os : undefined,
       };
       
       console.log('[MyoCare Chart] 데이터 포인트:', {
@@ -389,7 +375,7 @@ export default function PatientChartPage() {
     });
     
     return chartData;
-  }, [visits, patient, getProgressionRiskLevel]);
+  }, [visits, patient, thresholdSettings]);
 
   // CSS 오버레이 방식으로 치료 배경 렌더링
   const renderTreatmentOverlay = (type: 'se' | 'axial') => {
@@ -728,6 +714,7 @@ export default function PatientChartPage() {
                   yAxisDomain={MYOCARE_CHART_CONSTANTS.SE_Y_DOMAIN}
                   margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
                   treatmentAreas={treatmentAreas}
+                  thresholdSettings={thresholdSettings}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-500">
@@ -823,6 +810,7 @@ export default function PatientChartPage() {
                   yAxisDomain={MYOCARE_CHART_CONSTANTS.AL_Y_DOMAIN}
                   margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
                   treatmentAreas={treatmentAreas}
+                  thresholdSettings={thresholdSettings}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-500">

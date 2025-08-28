@@ -46,17 +46,17 @@ export const TREATMENT_COLORS_PASTEL: Record<string, string> = {
   'combined': '#F1F8E9',        // 연한 라임
 };
 
-// 치료방법별 색상 (차트 배경용 - 30% 투명도)
+// 치료방법별 색상 (차트 배경용 - 더 높은 투명도)
 export const TREATMENT_COLORS: Record<string, string> = {
-  'none': 'rgba(250, 245, 240, 0.5)',              // 매우 연한 아이보리 50% opacity
-  'atropine_0.042': 'rgba(232, 245, 233, 0.5)',    // 연한 민트그린 50% opacity
-  'atropine_0.05': 'rgba(227, 242, 253, 0.5)',     // 연한 스카이블루 50% opacity
-  'atropine_0.063': 'rgba(243, 229, 245, 0.5)',    // 연한 라벤더 50% opacity
-  'atropine_0.125': 'rgba(252, 228, 236, 0.5)',    // 연한 핑크 50% opacity
-  'dream_lens': 'rgba(255, 243, 224, 0.5)',        // 연한 피치 50% opacity
-  'myosight': 'rgba(224, 242, 241, 0.5)',          // 연한 시안 50% opacity
-  'dims_glasses': 'rgba(255, 249, 196, 0.5)',      // 연한 레몬 50% opacity
-  'combined': 'rgba(241, 248, 233, 0.5)',          // 연한 라임 50% opacity
+  'none': 'rgba(250, 245, 240, 0.4)',              // 매우 연한 아이보리
+  'atropine_0.042': 'rgba(129, 199, 132, 0.4)',    // 민트그린
+  'atropine_0.05': 'rgba(100, 181, 246, 0.4)',     // 스카이블루
+  'atropine_0.063': 'rgba(186, 104, 200, 0.4)',    // 라벤더
+  'atropine_0.125': 'rgba(240, 98, 146, 0.4)',     // 핑크
+  'dream_lens': 'rgba(255, 183, 77, 0.4)',         // 피치
+  'myosight': 'rgba(77, 182, 172, 0.4)',           // 시안
+  'dims_glasses': 'rgba(255, 241, 118, 0.4)',      // 레몬
+  'combined': 'rgba(174, 213, 129, 0.4)',          // 라임
 };
 
 // 치료방법별 진한 색상 (범례용) - 파스텔톤보다 약간 진한 색상
@@ -103,14 +103,16 @@ export const MYOCARE_CHART_CONSTANTS = {
   EMR_COPY_SUCCESS_DURATION: 2000,    // 복사 성공 메시지 표시 시간 (ms)
   
   // 차트 Y축 도메인
-  SE_Y_DOMAIN: [-20, 2] as [number, number],  // 등가구면 굴절력: +2D ~ -12D
+  SE_Y_DOMAIN: [-20, 2] as [number, number],  // 등가구면 굴절력: +2D ~ -20D
   AL_Y_DOMAIN: [20, 30] as [number, number],  // 안축장: 20mm ~ 30mm
   
-  // 위험 기준선 (차트 내 reference line)
-  SE_HIGH_RISK_LINE: -6,              // 고도근시 기준 (D)
-  SE_MEDIUM_RISK_LINE: -3,            // 중등도근시 기준 (D)
-  AL_HIGH_RISK_LINE: 26,               // 고도근시 기준 (mm)
-  AL_MEDIUM_RISK_LINE: 24.5,          // 중등도근시 기준 (mm)
+  // 근시 기준선 (의학적 기준)
+  MYOPIA_REFERENCE_LINES: {
+    SE_HIGH_MYOPIA: -6,        // 고도근시 (SE ≤ -6.00 D)
+    SE_EXTREME_MYOPIA: -10,    // 초고도근시 (SE ≤ -10.00 D)
+    AL_HIGH_MYOPIA: 26.5,      // 고도근시 (AL ≥ 26.5 mm)
+    AL_EXTREME_MYOPIA: 28,     // 초고도근시 (AL ≥ 28 mm)
+  },
   
   // 차트 마진
   DEFAULT_CHART_MARGIN: { 

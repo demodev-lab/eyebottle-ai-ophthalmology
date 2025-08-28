@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { TREATMENT_COLORS } from '@/constants';
+import { TREATMENT_COLORS, MYOCARE_CHART_CONSTANTS } from '@/constants';
 import { TREATMENT_METHOD_LABELS } from '@/types/database';
+import { getProgressionColorHex } from '@/lib/myocare/risk-assessment';
 
 interface ChartDataPoint {
   age: number;
@@ -24,6 +25,10 @@ interface MyoCareChartCanvasProps {
   treatmentAreas?: Array<{ x1: number; x2: number; treatment?: string; }>;
   visits?: unknown[];
   includeTable?: boolean;
+  thresholdSettings?: {
+    al_yellow_threshold: number;
+    al_red_threshold: number;
+  };
 }
 
 export function MyoCareChartCanvas({ 
@@ -32,7 +37,8 @@ export function MyoCareChartCanvas({
   yAxisType,
   formatValue: _formatValue,
   yAxisDomain,
-  treatmentAreas = []
+  treatmentAreas = [],
+  thresholdSettings
 }: MyoCareChartCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   
@@ -169,32 +175,102 @@ export function MyoCareChartCanvas({
     
     ctx.setLineDash([]);
     
+    // 근시 기준선 그리기 (그리드 다음, 데이터 전)
+    const drawReferenceLine = (value: number, label: string, color: string) => {
+      const y = yScale(value);
+      
+      // Y축 범위 내에 있을 때만 그리기
+      if (y >= margin.top && y <= margin.top + plotHeight) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;  // 1.5 -> 2로 증가
+        ctx.setLineDash([8, 4]); // 점선 패턴 조정
+        ctx.globalAlpha = 0.8;  // 0.6 -> 0.8로 증가
+        
+        // 선 그리기
+        ctx.beginPath();
+        ctx.moveTo(margin.left, y);
+        ctx.lineTo(margin.left + plotWidth, y);
+        ctx.stroke();
+        
+        // 라벨 텍스트
+        ctx.globalAlpha = 1.0;  // 텍스트는 완전 불투명
+        ctx.fillStyle = color;
+        ctx.font = 'bold 11px sans-serif';  // bold 추가
+        ctx.textAlign = 'right';
+        ctx.fillText(label, margin.left + plotWidth - 5, y - 5);
+        
+        ctx.restore();
+      }
+    };
+    
+    // 기준선 그리기
+    if (yAxisType === 'se') {
+      // SE 기준선 (음수값)
+      drawReferenceLine(
+        MYOCARE_CHART_CONSTANTS.MYOPIA_REFERENCE_LINES.SE_HIGH_MYOPIA, 
+        '고도근시 (SE ≤ -6D)', 
+        '#ff6b35' // 더 진한 주황색
+      );
+      drawReferenceLine(
+        MYOCARE_CHART_CONSTANTS.MYOPIA_REFERENCE_LINES.SE_EXTREME_MYOPIA, 
+        '초고도근시 (SE ≤ -10D)', 
+        '#dc2626' // 더 진한 빨간색
+      );
+    } else {
+      // AL 기준선 (양수값)
+      drawReferenceLine(
+        MYOCARE_CHART_CONSTANTS.MYOPIA_REFERENCE_LINES.AL_HIGH_MYOPIA, 
+        '고도근시 (AL ≥ 26.5mm)', 
+        '#ff6b35' // 더 진한 주황색
+      );
+      drawReferenceLine(
+        MYOCARE_CHART_CONSTANTS.MYOPIA_REFERENCE_LINES.AL_EXTREME_MYOPIA, 
+        '초고도근시 (AL ≥ 28mm)', 
+        '#dc2626' // 더 진한 빨간색
+      );
+    }
+    
     // 치료 영역 배경 그리기 (그리드 뒤, 데이터 앞)
     if (treatmentAreas && treatmentAreas.length > 0) {
+      console.log('[Canvas] 치료 영역 그리기:', treatmentAreas);
       treatmentAreas.forEach(area => {
         if (area.treatment && area.treatment !== 'none') {
           let x1, x2;
           
           if (useTimeScale) {
             // 균등 분포 모드에서는 인덱스 기반으로 처리
-            // area.x1과 area.x2는 나이값이므로, 해당 나이 범위의 데이터 인덱스 찾기
-            let startIndex = -1;
-            let endIndex = -1;
+            // chartData는 오래된 순서로 정렬되어 있음 (왼쪽부터 오른쪽)
             
+            // area.x1과 area.x2는 나이값이므로, 가장 가까운 데이터 포인트 찾기
+            let startIndex = 0;
+            let endIndex = chartData.length - 1;
+            
+            // 시작점 찾기: x1보다 크거나 같은 첫 번째 점
             for (let i = 0; i < chartData.length; i++) {
-              if (startIndex === -1 && chartData[i].age >= area.x1) {
+              if (chartData[i].age >= area.x1 - 0.1) { // 작은 허용 오차
                 startIndex = i;
-              }
-              if (chartData[i].age <= area.x2) {
-                endIndex = i;
+                break;
               }
             }
             
-            if (startIndex >= 0 && endIndex >= 0) {
+            // 끝점 찾기: x2보다 작거나 같은 마지막 점
+            for (let i = chartData.length - 1; i >= 0; i--) {
+              if (chartData[i].age <= area.x2 + 0.1) { // 작은 허용 오차
+                endIndex = i;
+                break;
+              }
+            }
+            
+            // 마지막 구간인 경우 (isCurrent) 현재까지 그리기
+            if (area.isCurrent && endIndex === chartData.length - 1) {
+              x1 = xScale(chartData[startIndex].age, startIndex);
+              x2 = margin.left + plotWidth; // 차트 끝까지
+            } else if (startIndex <= endIndex) {
               x1 = xScale(chartData[startIndex].age, startIndex);
               x2 = xScale(chartData[endIndex].age, endIndex);
             } else {
-              // 치료 영역이 데이터 범위 밖이면 그리지 않음
+              // 유효하지 않은 구간
               return;
             }
           } else {
@@ -203,7 +279,24 @@ export function MyoCareChartCanvas({
             x2 = xScale(area.x2);
           }
           
-          const color = TREATMENT_COLORS[area.treatment] || 'rgba(200, 200, 200, 0.3)';
+          // 투명도를 높여서 더 잘 보이게
+          let color = TREATMENT_COLORS[area.treatment];
+          
+          // TREATMENT_COLORS가 이미 rgba 형식이므로 투명도 조정
+          if (!color) {
+            color = 'rgba(200, 200, 200, 0.5)';
+          } else if (color.includes('rgba')) {
+            // 기존 투명도를 0.6으로 변경
+            color = color.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, 'rgba($1,$2,$3, 0.6)');
+          }
+          
+          console.log('[Canvas] 치료 배경:', {
+            treatment: area.treatment,
+            color: color,
+            x1: x1,
+            x2: x2,
+            available_colors: Object.keys(TREATMENT_COLORS)
+          });
           
           ctx.fillStyle = color;
           ctx.fillRect(x1, margin.top, x2 - x1, plotHeight);
@@ -325,15 +418,34 @@ export function MyoCareChartCanvas({
     
     ctx.setLineDash([]);
     
-    // 위험도별 색상 함수
-    const getRiskColor = (risk: any) => {
-      if (!risk) return '#3b82f6'; // 기본 파란색
-      // RiskLevel enum 값 체크 (RED=3, YELLOW=2, NORMAL=1)
-      if (risk === 3 || risk === 'RED') return '#ef4444'; // 빨강
-      if (risk === 2 || risk === 'YELLOW') return '#eab308'; // 노랑
-      if (risk === 1 || risk === 'NORMAL') return '#22c55e'; // 초록
-      return '#3b82f6'; // 기본값
+    // 진행 속도 계산 함수 (AL과 SE 모두 지원)
+    const calculateProgression = (dataPoints: typeof chartData, currentIndex: number, eye: 'od' | 'os') => {
+      // 첫 번째 점은 비교 불가 - 정상으로 처리
+      if (currentIndex < 1) return null;
+      
+      const current = dataPoints[currentIndex];
+      const previous = dataPoints[currentIndex - 1];
+      
+      const currentValue = current[eye];
+      const previousValue = previous[eye];
+      
+      if (currentValue === null || previousValue === null) return null;
+      
+      // 시간 차이 계산 (년 단위)
+      const timeDiff = current.age - previous.age;
+      if (timeDiff <= 0) return null;
+      
+      // 진행 속도 계산 (AL: mm/year, SE: D/year)
+      const progression = (currentValue - previousValue) / timeDiff;
+      
+      // AL은 증가가 위험, SE는 감소(음수 진행)가 위험
+      if (yAxisType === 'axial') {
+        return progression; // AL 진행속도 그대로 반환
+      } else {
+        return Math.abs(progression); // SE는 절대값으로 반환
+      }
     };
+    
 
     // 다이아몬드 마커 그리기 함수
     const drawDiamond = (ctx: CanvasRenderingContext2D, x: number, y: number, size: number) => {
@@ -392,25 +504,52 @@ export function MyoCareChartCanvas({
         if (value !== null) {
           const x = useTimeScale ? xScale(d.age, index) : xScale(d.age);
           const y = yScale(value);
-          const risk = dataKey === 'od' ? d.odRisk : d.osRisk;
           
-          // 위험도별 색상 적용
-          ctx.fillStyle = getRiskColor(risk);
+          // 전달받은 진행률 사용
+          let progression;
+          if (yAxisType === 'axial') {
+            progression = dataKey === 'od' ? d.al_progression_od : d.al_progression_os;
+          } else {
+            progression = dataKey === 'od' ? d.se_progression_od : d.se_progression_os;
+          }
+          
+          // 첫 번째 점은 isFirstVisit 플래그로 판별, 나머지는 중앙화된 로직 사용
+          const pointColor = d.isFirstVisit 
+            ? '#22c55e' 
+            : getProgressionColorHex(
+                progression,
+                yAxisType === 'axial' ? 'AL' : 'SE',
+                thresholdSettings
+              );
+          
+          console.log(`[Canvas] 점 ${index} - ${dataKey}:`, {
+            index,
+            isFirstVisit: d.isFirstVisit,
+            progression: progression?.toFixed(2),
+            color: pointColor,
+            value: value.toFixed(2)
+          });
+          
+          ctx.fillStyle = pointColor;
           ctx.strokeStyle = '#ffffff';
           ctx.lineWidth = 2;
           
-          // 안경처방 여부에 따라 다른 모양
+          // 원형 마커 그리기 (기본)
+          ctx.beginPath();
+          ctx.arc(x, y, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.stroke();
+          
+          // 안경처방 여부에 따라 안경 아이콘 추가
           if (d.new_prescription) {
-            // 다이아몬드 마커
-            drawDiamond(ctx, x, y, 6);
-            ctx.fill();
-            ctx.stroke();
-          } else {
-            // 원형 마커
-            ctx.beginPath();
-            ctx.arc(x, y, 4, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
+            // 안경 아이콘 그리기 (점 위에)
+            ctx.save();
+            ctx.font = '14px sans-serif';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+            ctx.fillStyle = '#4b5563'; // gray-600
+            ctx.fillText('👓', x, y - 8); // 안경 이모지
+            ctx.restore();
           }
         }
       });
@@ -461,38 +600,14 @@ export function MyoCareChartCanvas({
       legendX += 100;
     }
     
-    // 위험도 범례
-    const risks = [
-      { color: '#22c55e', text: '정상' },
-      { color: '#eab308', text: '주의' },
-      { color: '#ef4444', text: '위험' }
-    ];
-    
+    // 안경처방 범례 (위험도 범례는 상단 ProgressionStatusCard에 표시되므로 제거)
     legendX += 20;
-    risks.forEach(risk => {
-      ctx.fillStyle = risk.color;
-      ctx.beginPath();
-      ctx.arc(legendX, legendY, 4, 0, 2 * Math.PI);
-      ctx.fill();
-      ctx.strokeStyle = '#fff';
-      ctx.lineWidth = 1;
-      ctx.stroke();
-      
-      ctx.fillStyle = '#374151';
-      ctx.fillText(risk.text, legendX + 10, legendY + 4);
-      legendX += 50;
-    });
-    
-    // 처방 마커 범례
-    legendX += 10;
-    ctx.fillStyle = '#8b5cf6';
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 1;
-    drawDiamond(ctx, legendX, legendY, 5);
-    ctx.fill();
-    ctx.stroke();
+    ctx.fillStyle = '#4b5563'; // gray-600
+    ctx.font = '14px sans-serif';
+    ctx.fillText('👓', legendX, legendY + 2); // 안경 이모지
+    ctx.font = '12px sans-serif';
     ctx.fillStyle = '#374151';
-    ctx.fillText('안경처방', legendX + 12, legendY + 4);
+    ctx.fillText('안경처방', legendX + 18, legendY + 4);
     legendX += 80;
     
     // 치료법 범례 그리기 (하단에 표시)

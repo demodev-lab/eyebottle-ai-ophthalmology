@@ -245,3 +245,45 @@ export function getProgressionColorClass(
     return 'text-emerald-600';
   }
 }
+
+/**
+ * 진행 속도별 HEX 색상 코드 반환 (Canvas 차트용)
+ * @param progressionValue 진행 속도 값
+ * @param type 데이터 타입 ('SE' | 'AL')
+ * @param thresholds 임계값 설정
+ * @returns HEX 색상 코드
+ */
+export function getProgressionColorHex(
+  progressionValue: number | undefined,
+  type: 'SE' | 'AL',
+  thresholds?: Tables<'myopia_threshold_settings'> | null
+): string {
+  // 진행률이 없는 경우 (첫 번째 점 등) 초록색 반환
+  if (progressionValue === undefined || progressionValue === null) {
+    return '#22c55e'; // 초록 - 정상
+  }
+  
+  const absValue = type === 'SE' ? Math.abs(progressionValue) : progressionValue;
+  
+  if (type === 'SE') {
+    const redThreshold = thresholds?.se_red_threshold ?? 1.50;
+    const yellowThreshold = thresholds?.se_yellow_threshold ?? 0.75;
+    
+    if (absValue >= redThreshold) {
+      return '#ef4444'; // 빨강 - 고위험
+    } else if (absValue >= yellowThreshold) {
+      return '#eab308'; // 노랑 - 중위험
+    }
+    return '#22c55e'; // 초록 - 정상
+  } else {
+    const redThreshold = thresholds?.al_red_threshold ?? 0.60;
+    const yellowThreshold = thresholds?.al_yellow_threshold ?? 0.30;
+    
+    if (absValue >= redThreshold) {
+      return '#ef4444'; // 빨강 - 고위험
+    } else if (absValue >= yellowThreshold) {
+      return '#eab308'; // 노랑 - 중위험
+    }
+    return '#22c55e'; // 초록 - 정상
+  }
+}
