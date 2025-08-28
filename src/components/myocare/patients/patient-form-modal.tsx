@@ -284,24 +284,24 @@ export function PatientFormModal({
               </div>
             </div>
 
-            {/* 보호자 정보 섹션 */}
+            {/* 특이사항 및 메모 섹션 */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-2">
                 <Users className="h-4 w-4" />
-                보호자 정보 <span className="text-xs text-slate-500 font-normal">(미성년자의 경우)</span>
+                특이사항 및 메모
               </h3>
               
               <div>
                 <Label htmlFor="guardian_phone" className="text-sm font-medium text-slate-700 mb-1.5 block">
-                  보호자 연락처
+                  메모/특이사항
                 </Label>
                 <Input
                   id="guardian_phone"
-                  type="tel"
+                  type="text"
                   value={formData.guardian_phone}
                   onChange={(e) => setFormData({ ...formData, guardian_phone: e.target.value })}
                   className="border-slate-200 focus:border-blue-500"
-                  placeholder="010-0000-0000"
+                  placeholder="환자 관련 메모나 특이사항을 입력하세요"
                 />
               </div>
             </div>

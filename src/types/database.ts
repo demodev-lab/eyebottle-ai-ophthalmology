@@ -21,6 +21,10 @@ export interface Patient {
   patient_name?: string; // DB 호환성을 위한 필드
   birth_date: string; // YYYY-MM-DD
   chart_number?: string; // 선택적
+  gender?: 'M' | 'F';
+  phone?: string | null;
+  guardian_name?: string | null;
+  guardian_phone?: string | null; // 메모 필드로 사용
   treatment_method?: TreatmentMethod;
   notes?: string;
   created_at: string;

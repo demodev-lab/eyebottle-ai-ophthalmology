@@ -4,6 +4,7 @@ import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import {
   Select,
   SelectContent,
@@ -18,6 +19,7 @@ import {
   useThresholdSettings, 
   useEMRTemplate 
 } from '@/hooks/myocare';
+import { updatePatient } from '@/lib/supabase/patient-service';
 // 새로운 유틸리티 함수 import
 import { generateEMRText, copyEMRToClipboard } from '@/lib/myocare/emr-generator';
 import { TREATMENT_METHOD_LABELS, RiskLevel, TreatmentMethod } from '@/types/database';
@@ -29,7 +31,7 @@ import {
   calculateSE
 } from '@/lib/calculations';
 import { assessRiskByProgression } from '@/lib/myocare/risk-assessment';
-import { ArrowLeft, Printer, FileText, Plus, Glasses } from 'lucide-react';
+import { ArrowLeft, Printer, FileText, Plus, Glasses, StickyNote, Edit2 } from 'lucide-react';
 import { toast } from 'sonner';
 import { PrintFooter } from '@/components/print';
 import { MYOCARE_CHART_CONSTANTS } from '@/constants';
@@ -67,6 +69,11 @@ export default function PatientChartPage() {
   // UI 상태
   const [selectedEye, setSelectedEye] = useState<'both' | 'od' | 'os'>('both');
   
+  // 메모 상태
+  const [isEditingMemo, setIsEditingMemo] = useState(false);
+  const [memoText, setMemoText] = useState('');
+  const [memoLoading, setMemoLoading] = useState(false);
+  
   // 전체 로딩 상태 계산
   const loading = patientLoading || visitsLoading || settingsLoading;
 
@@ -82,6 +89,15 @@ export default function PatientChartPage() {
     }
   }, [patientError, router]);
 
+  // 메모 초기화
+  useEffect(() => {
+    if (patient) {
+      // guardian_phone 필드를 메모로 사용, null/undefined/빈 문자열 모두 빈 문자열로 처리
+      const memoValue = patient.guardian_phone?.trim() || '';
+      setMemoText(memoValue);
+      console.log('[MyoCare Chart] 메모 초기화:', { patientId: patient.id, memoValue });
+    }
+  }, [patient]);
 
   // EMR 복사 핸들러
   const handleCopyEMR = useCallback(async () => {
@@ -106,6 +122,33 @@ export default function PatientChartPage() {
       toast.error('EMR 복사에 실패했습니다.');
     }
   }, [patient, visits, emrSettings, thresholdSettings, setCopyButtonText]);
+
+  // 메모 저장 핸들러
+  const handleSaveMemo = useCallback(async () => {
+    if (!patient) return;
+    
+    setMemoLoading(true);
+    try {
+      const trimmedMemo = memoText.trim() || null;
+      await updatePatient(patient.id, { guardian_phone: trimmedMemo });
+      
+      // 저장 후 patient 데이터를 직접 업데이트하여 즉시 반영
+      const updatedPatient = { ...patient, guardian_phone: trimmedMemo };
+      // patient 상태를 직접 업데이트 (만약 patient 상태 setter가 있다면)
+      
+      console.log('[MyoCare Chart] 메모 저장 성공:', { patientId: patient.id, memo: trimmedMemo });
+      toast.success('메모가 저장되었습니다.');
+      setIsEditingMemo(false);
+      
+      // 메모 텍스트를 저장된 값으로 업데이트
+      setMemoText(trimmedMemo || '');
+    } catch (error) {
+      console.error('[MyoCare Chart] 메모 저장 실패:', error);
+      toast.error('메모 저장에 실패했습니다.');
+    } finally {
+      setMemoLoading(false);
+    }
+  }, [patient, memoText]);
 
   // 인쇄 준비 함수 - 간단하게
   const prepareForPrint = () => {
@@ -151,15 +194,6 @@ export default function PatientChartPage() {
   };
 
   // (unused) EMR 텍스트 미리보기 함수는 제거되었습니다.
-
-
-  // hex 색상을 rgba로 변환하는 헬퍼 함수
-  const hexToRgba = (hex: string, opacity: number): string => {
-    const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
-    return result ? 
-      `rgba(${parseInt(result[1], 16)}, ${parseInt(result[2], 16)}, ${parseInt(result[3], 16)}, ${opacity})` : 
-      hex;
-  };
 
   // 치료 구간 계산 - useMemo로 최적화
   const treatmentAreas = useMemo((): TreatmentArea[] => {
@@ -519,6 +553,7 @@ export default function PatientChartPage() {
     <div className="max-w-7xl mx-auto space-y-6 print:space-y-1 myocare-chart-page">
       {/* 헤더 - 인쇄 시 숨김 */}
       <div className="flex items-center justify-between print:hidden">
+        {/* 왼쪽 섹션 */}
         <div className="flex items-center space-x-4">
           <Button
             variant="ghost"
@@ -532,6 +567,75 @@ export default function PatientChartPage() {
             <p className="text-sm sm:text-lg text-slate-600 mt-1">{patient?.patient_name || '환자'} 환자의 근시 진행 상태</p>
           </div>
         </div>
+        
+        {/* 중앙 섹션 - 메모 */}
+        <div className="flex-1 max-w-md mx-6 print:hidden">
+          <div className="relative">
+            <div className="flex items-center gap-2 bg-slate-50/80 hover:bg-slate-100/80 transition-colors duration-200 rounded-lg px-3 py-2 border border-slate-200/60">
+              <StickyNote className="h-4 w-4 text-slate-500 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                {isEditingMemo ? (
+                  <span className="text-xs font-medium text-blue-600">메모 편집 중...</span>
+                ) : (
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-medium text-slate-600">메모:</span>
+                    <span className="text-sm text-slate-700 truncate">
+                      {memoText ? memoText : '메모 없음'}
+                    </span>
+                  </div>
+                )}
+              </div>
+              {!isEditingMemo && (
+                <Button 
+                  size="sm" 
+                  variant="ghost" 
+                  className="h-6 w-6 p-0 flex-shrink-0 hover:bg-slate-200"
+                  onClick={() => setIsEditingMemo(true)}
+                >
+                  <Edit2 className="h-3 w-3" />
+                </Button>
+              )}
+            </div>
+            
+            {/* 편집 모드 확장 영역 */}
+            {isEditingMemo && (
+              <div className="absolute top-full left-0 right-0 mt-2 bg-white rounded-lg shadow-lg border border-slate-200 z-50 p-4">
+                <div className="space-y-3">
+                  <Textarea 
+                    value={memoText} 
+                    onChange={(e) => setMemoText(e.target.value)}
+                    className="h-20 text-sm resize-none w-full focus:ring-1 focus:ring-blue-500"
+                    placeholder="환자 관련 메모를 입력하세요..."
+                    autoFocus
+                  />
+                  <div className="flex gap-2 justify-end">
+                    <Button 
+                      size="sm" 
+                      variant="outline" 
+                      className="h-8 px-3 text-sm"
+                      onClick={() => {
+                        setIsEditingMemo(false);
+                        setMemoText(patient.guardian_phone?.trim() || '');
+                      }}
+                    >
+                      취소
+                    </Button>
+                    <Button 
+                      size="sm" 
+                      className="h-8 px-3 text-sm bg-blue-600 hover:bg-blue-700"
+                      onClick={handleSaveMemo}
+                      disabled={memoLoading}
+                    >
+                      {memoLoading ? '저장중...' : '저장'}
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+        
+        {/* 오른쪽 섹션 */}
         <div className="flex items-center gap-2 sm:gap-3">
           <div className="relative group">
             <Button
@@ -598,18 +702,21 @@ export default function PatientChartPage() {
             </div>
           </CardHeader>
           <CardContent className="px-3 pb-0 pt-0 print:px-2 print:pb-2">
-            <div className="">
-              {/* 환자 기본 정보 - 한 줄로 배치 */}
-              <div className="flex items-center justify-between px-1 bg-gradient-to-r from-slate-50 to-slate-50/50 rounded">
+            <div className="space-y-3">
+              {/* 환자 기본 정보와 차트번호 - 한 줄 배치 */}
+              <div className="flex items-start justify-between px-1 bg-gradient-to-r from-slate-50 to-slate-50/50 rounded py-2">
                 <div className="flex items-center gap-2">
                   <p className="font-bold text-4xl print:!text-4xl">{patient.patient_name}</p>
                   <p className="text-sm text-slate-600">{patient.birth_date} ({age}세)</p>
                 </div>
+                
                 <div className="text-right">
                   <p className="text-[10px] text-slate-500">차트번호</p>
                   <p className="font-semibold text-sm">{patient.chart_number || '-'}</p>
                 </div>
               </div>
+              
+
               
               {/* 최근 검사 결과 */}
               <div className="grid grid-cols-3 gap-0.5 mt-0.5 print:gap-0.5">

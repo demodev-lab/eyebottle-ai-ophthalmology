@@ -63,6 +63,10 @@ export function dbPatientToPatient(dbPatient: DBPatient): Patient {
     patient_name: dbPatient.patient_name, // 호환성을 위해 두 필드 모두 제공
     birth_date: dbPatient.birth_date,
     chart_number: dbPatient.chart_number || undefined,
+    gender: dbPatient.gender,
+    phone: dbPatient.phone,
+    guardian_name: dbPatient.guardian_name,
+    guardian_phone: dbPatient.guardian_phone, // 메모로 사용하는 필드
     created_at: dbPatient.created_at,
     updated_at: dbPatient.updated_at,
   };
