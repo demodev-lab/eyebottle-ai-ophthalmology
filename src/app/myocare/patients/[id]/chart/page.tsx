@@ -516,7 +516,7 @@ export default function PatientChartPage() {
   console.log('[MyoCare Chart] 차트 나이 범위:', ageRange);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 myocare-chart-page">
+    <div className="max-w-7xl mx-auto space-y-6 print:space-y-1 myocare-chart-page">
       {/* 헤더 - 인쇄 시 숨김 */}
       <div className="flex items-center justify-between print:hidden">
         <div className="flex items-center space-x-4">
@@ -588,7 +588,7 @@ export default function PatientChartPage() {
       </div>
 
       {/* 환자 정보 및 진행 상태 카드 */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:gap-3">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 print:gap-2">
         {/* 통합된 환자 정보 카드 - 가독성 강화 */}
         <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow print:shadow-none print:border-slate-300">
           <CardHeader className="py-0 px-3 print:py-1 print:px-2">
@@ -602,7 +602,7 @@ export default function PatientChartPage() {
               {/* 환자 기본 정보 - 한 줄로 배치 */}
               <div className="flex items-center justify-between px-1 bg-gradient-to-r from-slate-50 to-slate-50/50 rounded">
                 <div className="flex items-center gap-2">
-                  <p className="font-bold text-4xl print:text-2xl">{patient.patient_name}</p>
+                  <p className="font-bold text-4xl print:!text-4xl">{patient.patient_name}</p>
                   <p className="text-sm text-slate-600">{patient.birth_date} ({age}세)</p>
                 </div>
                 <div className="text-right">
@@ -695,10 +695,10 @@ export default function PatientChartPage() {
       </div>
 
       {/* 그래프 섹션 */}
-      <div className="grid grid-cols-2 gap-6 print:grid-cols-2 print:gap-3">
+      <div className="grid grid-cols-2 gap-6 print:grid-cols-2 print:gap-0">
         {/* SE 그래프 */}
-        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow print:break-inside-avoid print:shadow-none print:border-slate-300">
-          <CardHeader className="print:py-2 print:px-3">
+        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow print:bg-transparent print:shadow-none print:border-slate-300 print:h-fit print:max-h-[280px] print:overflow-hidden">
+          <CardHeader className="print:py-1 print:px-2">
             <div className="flex items-center justify-between">
               <CardTitle className="text-xl print:text-sm">등가구면 굴절력(S.E.) 진행 그래프</CardTitle>
               <Select value={selectedEye} onValueChange={(value) => setSelectedEye(value as 'both' | 'od' | 'os')}>
@@ -713,32 +713,32 @@ export default function PatientChartPage() {
               </Select>
             </div>
             {/* 진행 속도 위험도 가이드 */}
-            <div className="mt-3 flex items-center justify-center space-x-4 text-xs print:mt-1 print:space-x-2 print:text-[10px]">
+            <div className="mt-3 flex items-center justify-center space-x-4 text-xs print:mt-0 print:space-x-0.5 print:text-[8px]">
               <span className="text-slate-600">진행 속도:</span>
               <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                <div className="w-3 h-3 rounded-full print:w-2 print:h-2 bg-green-500"></div>
                 <span className="text-slate-600">정상</span>
               </div>
               <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div className="w-3 h-3 rounded-full print:w-2 print:h-2 bg-yellow-500"></div>
                 <span className="text-slate-600">주의</span>
               </div>
               <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                <div className="w-3 h-3 rounded-full print:w-2 print:h-2 bg-red-500"></div>
                 <span className="text-slate-600">위험</span>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="print:p-2">
-            <div className="h-[350px] print:h-[180px] relative">
+          <CardContent className="print:p-0 print:pb-0">
+            <div className="h-[350px] print:h-[140px] relative">
               {/* 치료 배경 오버레이 */}
               <div 
-                className="absolute" 
+                className="absolute print:hidden" 
                 style={{
                   top: 20,
                   left: 20,
                   right: 30,
-                  bottom: 60,
+                  bottom: 20,
                   pointerEvents: 'none'
                 }}
               >
@@ -765,34 +765,34 @@ export default function PatientChartPage() {
             </div>
             
             {/* 범례 설명 */}
-            <div className="mt-4 space-y-3 print:mt-2 print:space-y-1">
-              <div className="flex items-center justify-center space-x-6 text-sm print:space-x-3 print:text-[10px]">
+            <div className="mt-4 space-y-3 print:hidden">
+              <div className="flex items-center justify-center space-x-6 text-sm print:space-x-2 print:text-[8px]">
                 <div className="flex items-center space-x-2">
-                  <div className="w-4 h-0.5 border-t-2 border-dashed border-red-500"></div>
-                  <span className="text-slate-600">고도근시 기준 (-6D)</span>
+                  <div className="w-4 h-0.5 border-t-2 border-dashed print:w-2 print:h-0.5 border-red-500"></div>
+                  <span className="text-slate-600 print:hidden">고도근시 기준 (-6D)</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <div className="w-4 h-0.5 border-t-2 border-dashed border-yellow-500"></div>
-                  <span className="text-slate-600">중등도근시 기준 (-3D)</span>
+                  <div className="w-4 h-0.5 border-t-2 border-dashed print:w-2 print:h-0.5 border-yellow-500"></div>
+                  <span className="text-slate-600 print:hidden">중등도근시 기준 (-3D)</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <Glasses className="w-4 h-4 text-blue-600" />
-                  <span className="text-slate-600">안경처방</span>
+                  <Glasses className="w-4 h-4 text-blue-600 print:w-2 print:h-2" />
+                  <span className="text-slate-600 print:hidden">안경처방</span>
                 </div>
               </div>
               
               {/* 치료 방법 색상 범례 */}
               {visits.some(v => v.myopia_treatments?.length > 0) && (
-                <div className="border-t pt-3 print:pt-1">
-                  <p className="text-xs text-slate-600 text-center mb-2 print:text-[10px] print:mb-1">치료 방법</p>
-                  <div className="flex flex-wrap justify-center gap-2">
+                <div className="border-t pt-3 print:pt-0.5 print:hidden">
+                  <p className="text-xs text-slate-600 text-center mb-2 print:text-[8px] print:mb-0.5">치료 방법</p>
+                  <div className="flex flex-wrap justify-center gap-2 print:gap-1">
                     {Array.from(new Set(visits.filter(v => v.myopia_treatments?.length > 0).map(v => v.myopia_treatments[0].treatment_method))).map(method => (
                       <div key={method} className="flex items-center space-x-1">
                         <div 
-                          className="w-3 h-3 rounded" 
+                          className="w-3 h-3 rounded print:w-2 print:h-2" 
                           style={{ backgroundColor: treatmentColors[method as string] || treatmentColors[method!] }}
                         />
-                        <span className="text-xs text-slate-600">
+                        <span className="text-xs text-slate-600 print:text-[8px]">
                           {TREATMENT_METHOD_LABELS[method as TreatmentMethod]}
                         </span>
                       </div>
@@ -805,36 +805,36 @@ export default function PatientChartPage() {
         </Card>
 
         {/* 안축장 그래프 */}
-        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow print:break-inside-avoid print:shadow-none print:border-slate-300">
-          <CardHeader className="print:py-2 print:px-3">
+        <Card className="bg-white/95 border border-slate-200/60 shadow-sm hover:shadow-md transition-shadow print:bg-transparent print:shadow-none print:border-slate-300 print:h-fit print:max-h-[280px] print:overflow-hidden">
+          <CardHeader className="print:py-1 print:px-2">
             <CardTitle className="text-xl print:text-sm">안축장 (Axial Length) 진행 그래프</CardTitle>
             {/* 진행 속도 위험도 가이드 */}
-            <div className="mt-3 flex items-center justify-center space-x-4 text-xs print:mt-1 print:space-x-2 print:text-[10px]">
+            <div className="mt-3 flex items-center justify-center space-x-4 text-xs print:mt-0 print:space-x-0.5 print:text-[8px]">
               <span className="text-slate-600">진행 속도:</span>
               <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-green-500"></div>
+                <div className="w-3 h-3 rounded-full print:w-2 print:h-2 bg-green-500"></div>
                 <span className="text-slate-600">정상</span>
               </div>
               <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
+                <div className="w-3 h-3 rounded-full print:w-2 print:h-2 bg-yellow-500"></div>
                 <span className="text-slate-600">주의</span>
               </div>
               <div className="flex items-center space-x-1">
-                <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                <div className="w-3 h-3 rounded-full print:w-2 print:h-2 bg-red-500"></div>
                 <span className="text-slate-600">위험</span>
               </div>
             </div>
           </CardHeader>
-          <CardContent className="print:p-2">
-            <div className="h-[350px] print:h-[180px] relative">
+          <CardContent className="print:p-0 print:pb-0">
+            <div className="h-[350px] print:h-[140px] relative">
               {/* 치료 배경 오버레이 */}
               <div 
-                className="absolute" 
+                className="absolute print:hidden" 
                 style={{
                   top: 20,
                   left: 20,
                   right: 30,
-                  bottom: 60,
+                  bottom: 20,
                   pointerEvents: 'none'
                 }}
               >
@@ -861,34 +861,34 @@ export default function PatientChartPage() {
             </div>
             
             {/* 범례 설명 */}
-            <div className="mt-4 space-y-3 print:mt-2 print:space-y-1">
-              <div className="flex items-center justify-center space-x-6 text-sm print:space-x-3 print:text-[10px]">
+            <div className="mt-4 space-y-3 print:hidden">
+              <div className="flex items-center justify-center space-x-6 text-sm print:space-x-2 print:text-[8px]">
                 <div className="flex items-center space-x-2">
-                  <div className="w-4 h-0.5 border-t-2 border-dashed border-red-500"></div>
-                  <span className="text-slate-600">고도근시 기준 (26mm)</span>
+                  <div className="w-4 h-0.5 border-t-2 border-dashed print:w-2 print:h-0.5 border-red-500"></div>
+                  <span className="text-slate-600 print:hidden">고도근시 기준 (26mm)</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <div className="w-4 h-0.5 border-t-2 border-dashed border-yellow-500"></div>
-                  <span className="text-slate-600">중등도근시 기준 (24.5mm)</span>
+                  <div className="w-4 h-0.5 border-t-2 border-dashed print:w-2 print:h-0.5 border-yellow-500"></div>
+                  <span className="text-slate-600 print:hidden">중등도근시 기준 (24.5mm)</span>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <Glasses className="w-4 h-4 text-blue-600" />
-                  <span className="text-slate-600">안경처방</span>
+                  <Glasses className="w-4 h-4 text-blue-600 print:w-2 print:h-2" />
+                  <span className="text-slate-600 print:hidden">안경처방</span>
                 </div>
               </div>
               
               {/* 치료 방법 색상 범례 */}
               {visits.some(v => v.myopia_treatments?.length > 0) && (
-                <div className="border-t pt-3 print:pt-1">
-                  <p className="text-xs text-slate-600 text-center mb-2 print:text-[10px] print:mb-1">치료 방법</p>
-                  <div className="flex flex-wrap justify-center gap-2">
+                <div className="border-t pt-3 print:pt-0.5 print:hidden">
+                  <p className="text-xs text-slate-600 text-center mb-2 print:text-[8px] print:mb-0.5">치료 방법</p>
+                  <div className="flex flex-wrap justify-center gap-2 print:gap-1">
                     {Array.from(new Set(visits.filter(v => v.myopia_treatments?.length > 0).map(v => v.myopia_treatments[0].treatment_method))).map(method => (
                       <div key={method} className="flex items-center space-x-1">
                         <div 
-                          className="w-3 h-3 rounded" 
+                          className="w-3 h-3 rounded print:w-2 print:h-2" 
                           style={{ backgroundColor: treatmentColors[method as string] || treatmentColors[method!] }}
                         />
-                        <span className="text-xs text-slate-600">
+                        <span className="text-xs text-slate-600 print:text-[8px]">
                           {TREATMENT_METHOD_LABELS[method as TreatmentMethod]}
                         </span>
                       </div>
@@ -900,9 +900,8 @@ export default function PatientChartPage() {
           </CardContent>
         </Card>
       </div>
-
       {/* 검사 이력 */}
-      <div className="print:break-inside-avoid">
+      <div className="">
         <ExamHistoryTable
           visits={visits}
           thresholdSettings={thresholdSettings}

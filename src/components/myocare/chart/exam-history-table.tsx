@@ -97,7 +97,7 @@ export function ExamHistoryTable({
       </CardHeader>
       <CardContent className="p-0 print:p-0">
         <div className="overflow-x-auto max-h-[600px] overflow-y-auto relative print:max-h-none print:overflow-visible">
-          <table className="w-full print:text-[10px]">
+          <table className="w-full print:text-[7px]">
             <thead className="sticky top-0 z-10 bg-white shadow-sm print:static">
               <tr className="border-b border-slate-200 bg-slate-100">
                 <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">#</th>
