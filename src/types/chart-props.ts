@@ -56,4 +56,6 @@ export interface TreatmentArea {
   key: string;
   treatment?: string;
   isCurrent?: boolean;
+  startIndex?: number; // 균등 분포 모드용 시작 인덱스
+  endIndex?: number;   // 균등 분포 모드용 종료 인덱스
 }

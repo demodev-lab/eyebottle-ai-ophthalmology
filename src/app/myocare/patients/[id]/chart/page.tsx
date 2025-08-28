@@ -33,6 +33,7 @@ import { ArrowLeft, Printer, FileText, Plus, Glasses } from 'lucide-react';
 import { toast } from 'sonner';
 import { PrintFooter } from '@/components/print';
 import { MYOCARE_CHART_CONSTANTS } from '@/constants';
+import { standardizeTreatmentColor } from '@/lib/utils/color-utils';
 // 인쇄 스타일은 globals.css에서 제공
 // import { PRINT_CONSTANTS } from '@/constants';
 import { TreatmentArea } from '@/types/chart-props';
@@ -165,32 +166,44 @@ export default function PatientChartPage() {
     const areas: TreatmentArea[] = [];
     if (visits.length < 1 || !patient) return areas;
     
+    // visits를 오래된 순서로 정렬 (차트에서 왼쪽부터 오른쪽으로)
+    const sortedVisits = [...visits].reverse();
+    
     console.log('[MyoCare Chart] 치료 구간 계산 시작:', {
-      visitsCount: visits.length,
+      visitsCount: sortedVisits.length,
       patient: patient.patient_name,
-      patientTreatment: (patient as unknown as {treatment_method?: string}).treatment_method || 'none',
-      treatments: visits.map(v => ({ 
+      treatments: sortedVisits.map((v, idx) => ({ 
+        index: idx,
         date: v.exam_date, 
-        method: v.myopia_treatments[0]?.treatment_method,
-        hasMethod: !!v.myopia_treatments[0]?.treatment_method 
+        age: calculateAge(patient.birth_date, v.exam_date).toFixed(1),
+        method: v.myopia_treatments[0]?.treatment_method || 'none',
       }))
     });
 
-    for (let i = 0; i < visits.length - 1; i++) {
-      const currentVisit = visits[i];
-      const nextVisit = visits[i + 1];
+    // 각 검사의 치료법이 다음 검사까지의 구간에 적용됨
+    for (let i = 0; i < sortedVisits.length - 1; i++) {
+      const currentVisit = sortedVisits[i];
+      const nextVisit = sortedVisits[i + 1];
       const currentTreatment = currentVisit.myopia_treatments[0];
       
-      // 치료방법이 없으면 환자의 기본 치료방법 사용
-      const treatmentMethod = currentTreatment?.treatment_method || (patient as unknown as {treatment_method?: string}).treatment_method || 'none';
+      // 현재 검사의 치료방법을 사용 (없으면 'none')
+      const treatmentMethod = currentTreatment?.treatment_method || 'none';
       
-      if (treatmentMethod) {
+      if (treatmentMethod && treatmentMethod !== 'none') {
         const startAge = calculateAge(patient.birth_date, currentVisit.exam_date);
         const endAge = calculateAge(patient.birth_date, nextVisit.exam_date);
         
-        // 임계값 설정에서 치료 색상 가져오기 (Supabase에는 treatmentColors가 없으므로 기본값 사용)
-        const treatmentColor = treatmentColors[treatmentMethod as string] || treatmentColors[treatmentMethod as TreatmentMethod];
-        const fillColor = treatmentColor ? hexToRgba(treatmentColor, 0.15) : 'rgba(240, 240, 240, 0.15)';
+        // 치료 색상 가져오기 - 타입 안전하게 처리
+        let treatmentColor = treatmentColors[treatmentMethod];
+        if (!treatmentColor) {
+          // enum 값으로 재시도
+          treatmentColor = treatmentColors[treatmentMethod as keyof typeof treatmentColors];
+        }
+        
+        // 색상을 표준화된 RGBA로 변환 (투명도 0.3)
+        const fillColor = treatmentColor 
+          ? standardizeTreatmentColor(treatmentColor, 0.3) 
+          : 'rgba(240, 240, 240, 0.3)';
         
         areas.push({
           x1: startAge,
@@ -199,33 +212,60 @@ export default function PatientChartPage() {
           opacity: 1,
           key: `area-${i}`,
           treatment: treatmentMethod,
+          startIndex: i, // 균등 분포 모드용
+          endIndex: i + 1, // 균등 분포 모드용
+        });
+        
+        console.log(`[MyoCare Chart] 치료 구간 ${i}: ${treatmentMethod}`, {
+          startAge: startAge.toFixed(1),
+          endAge: endAge.toFixed(1),
+          startIndex: i,
+          endIndex: i + 1,
+          color: fillColor
         });
       }
     }
 
     // 마지막 치료 구간 (마지막 검사부터 현재까지) - 현재 치료 중
-    const lastVisit = visits[visits.length - 1];
-    const lastTreatment = lastVisit.myopia_treatments[0];
-    const lastTreatmentMethod = lastTreatment?.treatment_method || (patient as any).treatment_method || 'none';
-    
-    if (lastTreatmentMethod) {
-      const startAge = calculateAge(patient.birth_date, lastVisit.exam_date);
-      const currentAge = calculateAge(patient.birth_date);
+    if (sortedVisits.length > 0) {
+      const lastVisit = sortedVisits[sortedVisits.length - 1];
+      const lastTreatment = lastVisit.myopia_treatments[0];
+      const lastTreatmentMethod = lastTreatment?.treatment_method || 'none';
       
-      const treatmentColor = treatmentColors[lastTreatmentMethod as string] || treatmentColors[lastTreatmentMethod as TreatmentMethod];
-      const fillColor = treatmentColor 
-        ? hexToRgba(treatmentColor, MYOCARE_CHART_CONSTANTS.CURRENT_TREATMENT_OPACITY) // 현재 치료 중이므로 약간 더 진하게
-        : 'rgba(240, 240, 240, 0.25)'; // 기본 색상
-      
-      areas.push({
-        x1: startAge,
-        x2: currentAge,
-        fill: fillColor,
-        opacity: 1,
-        key: `area-last`,
-        treatment: lastTreatmentMethod,
-        isCurrent: true, // 현재 치료 중 표시
-      });
+      if (lastTreatmentMethod && lastTreatmentMethod !== 'none') {
+        const startAge = calculateAge(patient.birth_date, lastVisit.exam_date);
+        const currentAge = calculateAge(patient.birth_date);
+        
+        // 치료 색상 가져오기
+        let treatmentColor = treatmentColors[lastTreatmentMethod];
+        if (!treatmentColor) {
+          treatmentColor = treatmentColors[lastTreatmentMethod as keyof typeof treatmentColors];
+        }
+        
+        // 현재 치료 중이므로 투명도를 조금 더 높게 (0.4)
+        const fillColor = treatmentColor 
+          ? standardizeTreatmentColor(treatmentColor, 0.4)
+          : 'rgba(240, 240, 240, 0.4)';
+        
+        areas.push({
+          x1: startAge,
+          x2: currentAge,
+          fill: fillColor,
+          opacity: 1,
+          key: `area-last`,
+          treatment: lastTreatmentMethod,
+          isCurrent: true,
+          startIndex: sortedVisits.length - 1, // 균등 분포 모드용
+          endIndex: sortedVisits.length, // 균등 분포 모드용
+        });
+        
+        console.log(`[MyoCare Chart] 현재 치료 구간: ${lastTreatmentMethod}`, {
+          startAge: startAge.toFixed(1),
+          currentAge: currentAge.toFixed(1),
+          startIndex: sortedVisits.length - 1,
+          color: fillColor
+        });
+      }
     }
 
     console.log('[MyoCare Chart] 치료 구간 계산 완료:', {
@@ -235,7 +275,8 @@ export default function PatientChartPage() {
         x2: a.x2.toFixed(1),
         treatment: a.treatment,
         isCurrent: a.isCurrent,
-        fill: a.fill
+        startIndex: a.startIndex,
+        endIndex: a.endIndex,
       }))
     });
     

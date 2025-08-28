@@ -22,7 +22,17 @@ interface MyoCareChartCanvasProps {
   yAxisType: 'se' | 'axial';
   formatValue?: (value: number) => string;
   yAxisDomain?: [number, number];
-  treatmentAreas?: Array<{ x1: number; x2: number; treatment?: string; }>;
+  treatmentAreas?: Array<{ 
+    x1: number; 
+    x2: number; 
+    treatment?: string;
+    fill?: string;
+    opacity?: number;
+    key?: string;
+    isCurrent?: boolean;
+    startIndex?: number;
+    endIndex?: number;
+  }>;
   visits?: unknown[];
   includeTable?: boolean;
   thresholdSettings?: {
@@ -82,26 +92,14 @@ export function MyoCareChartCanvas({
     const plotWidth = width - margin.left - margin.right;
     const plotHeight = height - margin.top - margin.bottom;
     
-    // 데이터 범위 계산
+    // 데이터 범위 계산 (나이 표시용)
     const ages = chartData.map(d => d.age);
     const minAge = Math.min(...ages);
     const maxAge = Math.max(...ages);
     
-    // Excel처럼 균등 분포할지 결정
-    // 검사 간격이 3-4개월이고 나이 범위가 작으면 균등 분포 사용
-    const ageRange = maxAge - minAge;
-    // 평균 간격 계산 (연 단위)
-    const avgInterval = ageRange / Math.max(chartData.length - 1, 1);
-    // 나이 범위가 2년 이하거나, 평균 간격이 0.5년(6개월) 미만이면 균등 분포
-    // 또는 모든 데이터가 1년 이내에 있으면 균등 분포
-    const useTimeScale = ageRange <= 2 || avgInterval < 0.5 || 
-                         (chartData.length > 2 && ageRange < 1);
-    
-    // 균등 분포 사용 여부 결정됨
-    
-    // X축 범위 설정
-    const minX = useTimeScale ? 0 : minAge;
-    const maxX = useTimeScale ? Math.max(chartData.length - 1, 1) : maxAge;
+    // X축 범위 설정 (항상 균등 분포)
+    const minX = 0;
+    const maxX = Math.max(chartData.length - 1, 1);
     
     // yAxisDomain이 있으면 사용, 없으면 계산
     let minValue: number, maxValue: number;
@@ -123,21 +121,15 @@ export function MyoCareChartCanvas({
       });
     }
     
-    // 좌표 변환 함수 - Excel처럼 균등 분포
-    const xScale = (value: number, index?: number) => {
-      if (useTimeScale && index !== undefined) {
-        const totalPoints = chartData.length;
-        if (totalPoints === 1) {
-          return margin.left + plotWidth / 2; // 한 점일 때 중앙에
-        }
-        // 균등하게 분포 - Excel과 같은 방식
-        // 각 포인트를 plotWidth를 균등하게 나눈 위치에 배치
-        const spacing = plotWidth / (totalPoints - 1);
-        const xPos = margin.left + (index * spacing);
-        return xPos;
+    // 좌표 변환 함수 - 균등 분포
+    const xScale = (index: number) => {
+      const totalPoints = chartData.length;
+      if (totalPoints === 1) {
+        return margin.left + plotWidth / 2; // 한 점일 때 중앙에
       }
-      // 나이 범위가 충분할 때는 실제 나이 기반 스케일
-      return margin.left + ((value - minAge) / (maxAge - minAge || 1)) * plotWidth;
+      // 균등하게 분포
+      const spacing = plotWidth / (totalPoints - 1);
+      return margin.left + (index * spacing);
     };
     
     const yScale = (value: number) => {
@@ -233,69 +225,95 @@ export function MyoCareChartCanvas({
     
     // 치료 영역 배경 그리기 (그리드 뒤, 데이터 앞)
     if (treatmentAreas && treatmentAreas.length > 0) {
-      console.log('[Canvas] 치료 영역 그리기:', treatmentAreas);
-      treatmentAreas.forEach(area => {
+      console.log('[Canvas] 치료 영역 그리기:', {
+        areas: treatmentAreas.length,
+        chartDataLength: chartData.length
+      });
+      
+      console.log('[Treatment Areas Debug]', {
+        totalAreas: treatmentAreas.length,
+        chartDataLength: chartData.length,
+        areas: treatmentAreas.map(a => ({
+          treatment: a.treatment,
+          x1: a.x1,
+          x2: a.x2,
+          startIndex: a.startIndex,
+          endIndex: a.endIndex,
+          isCurrent: a.isCurrent,
+          fill: a.fill
+        }))
+      });
+      
+      treatmentAreas.forEach((area, areaIdx) => {
         if (area.treatment && area.treatment !== 'none') {
           let x1, x2;
           
-          if (useTimeScale) {
-            // 균등 분포 모드에서는 인덱스 기반으로 처리
-            // chartData는 오래된 순서로 정렬되어 있음 (왼쪽부터 오른쪽)
+          if (area.startIndex !== undefined && area.endIndex !== undefined) {
+            // 균등 분포 모드에서 인덱스 기반 처리
+            const startIndex = area.startIndex;
+            const endIndex = area.endIndex;
             
-            // area.x1과 area.x2는 나이값이므로, 가장 가까운 데이터 포인트 찾기
+            // 인덱스가 유효한지 확인
+            if (startIndex < chartData.length) {
+              x1 = xScale(startIndex);
+              
+              // 마지막 구간인 경우 (isCurrent) 현재까지 그리기
+              if (area.isCurrent || endIndex >= chartData.length) {
+                x2 = margin.left + plotWidth; // 차트 끝까지
+              } else if (endIndex < chartData.length) {
+                x2 = xScale(endIndex);
+              } else {
+                // endIndex가 범위를 벗어난 경우 차트 끝까지
+                x2 = margin.left + plotWidth;
+              }
+            } else {
+              // 유효하지 않은 인덱스
+              console.log(`[Canvas] 무효한 인덱스 - area ${areaIdx}:`, {
+                startIndex,
+                endIndex,
+                chartDataLength: chartData.length
+              });
+              return;
+            }
+          } else {
+            // 균등 분포 모드이지만 인덱스 정보가 없는 경우 (하위 호환성)
+            // 나이값으로 가장 가까운 인덱스 찾기
             let startIndex = 0;
             let endIndex = chartData.length - 1;
             
-            // 시작점 찾기: x1보다 크거나 같은 첫 번째 점
             for (let i = 0; i < chartData.length; i++) {
-              if (chartData[i].age >= area.x1 - 0.1) { // 작은 허용 오차
+              if (chartData[i].age >= area.x1 - 0.1) {
                 startIndex = i;
                 break;
               }
             }
             
-            // 끝점 찾기: x2보다 작거나 같은 마지막 점
             for (let i = chartData.length - 1; i >= 0; i--) {
-              if (chartData[i].age <= area.x2 + 0.1) { // 작은 허용 오차
+              if (chartData[i].age <= area.x2 + 0.1) {
                 endIndex = i;
                 break;
               }
             }
             
-            // 마지막 구간인 경우 (isCurrent) 현재까지 그리기
-            if (area.isCurrent && endIndex === chartData.length - 1) {
-              x1 = xScale(chartData[startIndex].age, startIndex);
-              x2 = margin.left + plotWidth; // 차트 끝까지
-            } else if (startIndex <= endIndex) {
-              x1 = xScale(chartData[startIndex].age, startIndex);
-              x2 = xScale(chartData[endIndex].age, endIndex);
+            if (startIndex <= endIndex) {
+              x1 = xScale(startIndex);
+              x2 = area.isCurrent ? margin.left + plotWidth : xScale(endIndex);
             } else {
-              // 유효하지 않은 구간
               return;
             }
-          } else {
-            // 나이 기반 스케일
-            x1 = xScale(area.x1);
-            x2 = xScale(area.x2);
           }
           
-          // 투명도를 높여서 더 잘 보이게
-          let color = TREATMENT_COLORS[area.treatment];
+          // 색상 처리 - 이미 fill 속성에 표준화된 RGBA가 있음
+          const color = area.fill || 'rgba(240, 240, 240, 0.3)';
           
-          // TREATMENT_COLORS가 이미 rgba 형식이므로 투명도 조정
-          if (!color) {
-            color = 'rgba(200, 200, 200, 0.5)';
-          } else if (color.includes('rgba')) {
-            // 기존 투명도를 0.6으로 변경
-            color = color.replace(/rgba\(([^,]+),([^,]+),([^,]+),[^)]+\)/, 'rgba($1,$2,$3, 0.6)');
-          }
-          
-          console.log('[Canvas] 치료 배경:', {
+          console.log(`[Canvas] 치료 배경 ${areaIdx}:`, {
             treatment: area.treatment,
             color: color,
             x1: x1,
             x2: x2,
-            available_colors: Object.keys(TREATMENT_COLORS)
+            startIndex: area.startIndex,
+            endIndex: area.endIndex,
+            isCurrent: area.isCurrent
           });
           
           ctx.fillStyle = color;
@@ -322,35 +340,15 @@ export function MyoCareChartCanvas({
     
     // X축 레이블
     ctx.fillStyle = '#6b7280';
+    // X축 레이블 (나이만 표시)
     ctx.font = '12px sans-serif';
     ctx.textAlign = 'center';
     
-    if (useTimeScale) {
-      // 균등 분포 모드: 검사 날짜 또는 번호로 표시
-      chartData.forEach((d, i) => {
-        const x = xScale(d.age, i);
-        // date 속성이 있으면 날짜 표시, 없으면 검사 번호 표시
-        const label = d.date ? 
-          new Date(d.date).toLocaleDateString('ko-KR', { month: 'numeric', day: 'numeric' }) :
-          `검사${i + 1}`;
-        ctx.fillText(label, x, margin.top + plotHeight + 20);
-      });
-      
-      // 나이 정보도 추가로 표시 (작게)
-      ctx.font = '10px sans-serif';
-      ctx.fillStyle = '#9ca3af';
-      chartData.forEach((d, i) => {
-        const x = xScale(d.age, i);
-        ctx.fillText(`${d.age.toFixed(1)}세`, x, margin.top + plotHeight + 35);
-      });
-    } else {
-      // 나이 범위가 충분할 때는 나이로 표시
-      for (let i = 0; i <= 5; i++) {
-        const age = minAge + ((maxAge - minAge) / 5) * i;
-        const x = xScale(age);
-        ctx.fillText(`${Math.round(age)}세`, x, margin.top + plotHeight + 20);
-      }
-    }
+    // 각 데이터 포인트의 나이 표시
+    chartData.forEach((d, i) => {
+      const x = xScale(i);
+      ctx.fillText(`${d.age.toFixed(1)}세`, x, margin.top + plotHeight + 20);
+    });
     
     // Y축 레이블
     ctx.textAlign = 'right';
@@ -463,7 +461,7 @@ export function MyoCareChartCanvas({
         .map((d, index) => ({ age: d.age, value: d[dataKey], index, risk: dataKey === 'od' ? d.odRisk : d.osRisk, prescription: d.new_prescription }))
         .filter(p => p.value !== null)
         .map(p => ({ 
-          x: useTimeScale ? xScale(p.age, p.index) : xScale(p.age), 
+          x: xScale(p.index), 
           y: yScale(p.value as number),
           risk: p.risk,
           prescription: p.prescription
@@ -502,7 +500,7 @@ export function MyoCareChartCanvas({
       chartData.forEach((d, index) => {
         const value = d[dataKey];
         if (value !== null) {
-          const x = useTimeScale ? xScale(d.age, index) : xScale(d.age);
+          const x = xScale(index);
           const y = yScale(value);
           
           // 전달받은 진행률 사용
