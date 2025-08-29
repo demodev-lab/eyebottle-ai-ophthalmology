@@ -4,6 +4,7 @@ import { calculateRecentProgression } from '@/lib/myocare/progression-calculator
 import { assessOverallRisk, getRiskText } from '@/lib/myocare/risk-assessment';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
 import type { EMRGeneratorParams } from '@/types/myopia';
+import { generateTemplate, normalizeVariableToken } from '@/lib/myocare/emr-template';
 
 /**
  * EMR 텍스트 생성 함수
@@ -27,56 +28,21 @@ export function generateEMRText({
   const variables = (emrSettings.template_variables || []) as string[];
   console.log('[EMR Generator] Variables:', variables);
   
-  // 템플릿이 없으면 변수를 기반으로 동적 생성
-  let emrText = '';
+  // 템플릿 생성 (새 유틸리티 사용)
+  let emrText = generateTemplate(variables, emrSettings.custom_comment);
   
-  // 치료방법
-  if (variables.includes('[치료방법]')) {
-    emrText += '치료방법: [치료방법]\n\n';
-  }
+  // 변수 정규화를 위해 normalizeVariableToken 사용
+  const normalizedVars = variables.map(normalizeVariableToken);
+  const hasSEProgress = normalizedVars.includes('[SE 진행속도]');
+  const hasALProgress = normalizedVars.includes('[AL 진행속도]');
   
-  // SE 정보
-  if (variables.includes('[등가구면 굴절력]') || variables.includes('[등가구면굴절력]')) {
-    emrText += '우안 S.E.: [SE_OD] D / 좌안 S.E.: [SE_OS] D\n';
-  }
-  
-  // AL 정보
-  if (variables.includes('[안축장]')) {
-    emrText += '우안 안축장: [AL_OD] mm / 좌안 안축장: [AL_OS] mm\n';
-  }
-  
-  // 진행속도
-  const hasSEProgress = variables.includes('[SE 진행속도]');
-  const hasALProgress = variables.includes('[AL 진행속도]');
-  
-  if (hasSEProgress || hasALProgress) {
-    emrText += '\n연간 진행속도:\n';
-    
-    if (hasSEProgress) {
-      emrText += '우안 S.E.: [SE_PROGRESS_OD] D/yr / 좌안 S.E.: [SE_PROGRESS_OS] D/yr\n';
-    }
-    
-    if (hasALProgress) {
-      emrText += '우안 A.L.: [AL_PROGRESS_OD] mm/yr / 좌안 A.L.: [AL_PROGRESS_OS] mm/yr\n';
-    }
-  }
-  
-  // 진행 위험도
-  if (variables.includes('[진행위험도]')) {
-    emrText += '\n진행 위험도: [진행위험도]\n';
-  }
-  
-  // 안경처방
-  if (variables.includes('[안경처방]')) {
+  // 안경처방 특별 처리 (실제 데이터 확인 필요)
+  if (normalizedVars.includes('[안경처방]')) {
     const latestTreatment = visits[0]?.myopia_treatments?.[0];
-    if (latestTreatment?.new_prescription) {
-      emrText += '\n당일 안경처방함';
+    if (!latestTreatment?.new_prescription) {
+      // 안경처방이 없으면 해당 부분 제거
+      emrText = emrText.replace('\n당일 안경처방함', '');
     }
-  }
-  
-  // 사용자 경과 문구
-  if (variables.includes('[사용자 경과 문구]')) {
-    emrText += '\n[사용자 경과 문구]';
   }
   
   console.log('[EMR Generator] Generated template:', emrText);
@@ -109,8 +75,8 @@ export function generateEMRText({
   variableMap['[검사일]'] = latestVisit.examination_date || '';
   variableMap['[다음 방문일]'] = latestVisit.next_visit_date || '미정';
   
-  // 위험도 정보
-  if (variables.includes('[진행위험도]')) {
+  // 위험도 정보 (변수 정규화 사용)
+  if (normalizedVars.includes('[진행위험도]')) {
     const riskLevel = assessOverallRisk(latestVisit, progression, thresholdSettings);
     variableMap['[진행위험도]'] = getRiskText(riskLevel);
   }
@@ -211,8 +177,8 @@ export function generateEMRText({
     .join(', ');
   variableMap['[치료방법]'] = treatmentMethods || '미정';
 
-  // 사용자 경과 문구 처리
-  if (variables.includes('[사용자 경과 문구]') && emrSettings.custom_comment) {
+  // 사용자 경과 문구 처리 (변수 정규화 사용)
+  if (normalizedVars.includes('[사용자 경과 문구]') && emrSettings.custom_comment) {
     variableMap['[사용자 경과 문구]'] = emrSettings.custom_comment;
   }
 

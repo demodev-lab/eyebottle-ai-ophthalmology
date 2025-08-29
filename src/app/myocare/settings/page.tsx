@@ -9,6 +9,7 @@ import {
   getDisplaySettings,
   saveDisplaySettings
 } from '@/lib/supabase-storage';
+import { generateTemplate, generateSampleTemplate } from '@/lib/myocare/emr-template';
 import type { Tables } from '@/types/supabase';
 import { Settings } from 'lucide-react';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
@@ -238,114 +239,6 @@ export default function SettingsPage() {
   };
 
   // 선택된 변수들을 기반으로 템플릿 생성
-  const generateTemplate = (variables: string[], comment?: string) => {
-    let template = '';
-    
-    // 치료방법
-    if (variables.includes('[치료방법]')) {
-      template += '치료방법: [치료방법]\n\n';
-    }
-    
-    // SE 정보
-    if (variables.includes('[등가구면굴절력]')) {
-      template += '우안 S.E.: [SE_OD] D / 좌안 S.E.: [SE_OS] D\n';
-    }
-    
-    // AL 정보
-    if (variables.includes('[안축장]')) {
-      template += '우안 안축장: [AL_OD] mm / 좌안 안축장: [AL_OS] mm\n';
-    }
-    
-    // 진행속도
-    const hasSEProgress = variables.includes('[SE 진행속도]');
-    const hasALProgress = variables.includes('[AL 진행속도]');
-    
-    if (hasSEProgress || hasALProgress) {
-      template += '\n연간 진행속도:\n';
-      
-      // SE 진행속도
-      if (hasSEProgress) {
-        template += '우안 S.E.: [SE_PROGRESS_OD] D/yr / 좌안 S.E.: [SE_PROGRESS_OS] D/yr\n';
-      }
-      
-      // AL 진행속도
-      if (hasALProgress) {
-        template += '우안 A.L.: [AL_PROGRESS_OD] mm/yr / 좌안 A.L.: [AL_PROGRESS_OS] mm/yr\n';
-      }
-    }
-    
-    // 진행 위험도
-    if (variables.includes('[진행위험도]')) {
-      template += '\n진행 위험도: [진행위험도]\n';
-    }
-    
-    // 안경처방
-    if (variables.includes('[안경처방]')) {
-      template += '\n당일 안경처방함';
-    }
-    
-    // 사용자 경과 문구
-    if (variables.includes('[사용자 경과 문구]')) {
-      template += comment ? `\n${comment}` : '\n[사용자 경과 문구]';
-    }
-    
-    return template.trim();
-  };
-
-  // 예시 데이터로 템플릿 생성
-  const generateSampleTemplate = (variables: string[], comment?: string) => {
-    let template = '';
-    
-    // 치료방법
-    if (variables.includes('[치료방법]')) {
-      template += '치료방법: 아트로핀 0.01%\n\n';
-    }
-    
-    // SE 정보
-    if (variables.includes('[등가구면굴절력]')) {
-      template += '우안 S.E.: -3.50 D / 좌안 S.E.: -3.75 D\n';
-    }
-    
-    // AL 정보
-    if (variables.includes('[안축장]')) {
-      template += '우안 안축장: 25.2 mm / 좌안 안축장: 25.4 mm\n';
-    }
-    
-    // 진행속도
-    const hasSEProgress = variables.includes('[SE 진행속도]');
-    const hasALProgress = variables.includes('[AL 진행속도]');
-    
-    if (hasSEProgress || hasALProgress) {
-      template += '\n연간 진행속도:\n';
-      
-      // SE 진행속도
-      if (hasSEProgress) {
-        template += '우안 S.E.: -0.75 D/yr / 좌안 S.E.: -0.80 D/yr\n';
-      }
-      
-      // AL 진행속도
-      if (hasALProgress) {
-        template += '우안 A.L.: 0.35 mm/yr / 좌안 A.L.: 0.38 mm/yr\n';
-      }
-    }
-    
-    // 진행 위험도
-    if (variables.includes('[진행위험도]')) {
-      template += '\n진행 위험도: 중위험\n';
-    }
-    
-    // 안경처방
-    if (variables.includes('[안경처방]')) {
-      template += '\n당일 안경처방함';
-    }
-    
-    // 사용자 경과 문구
-    if (variables.includes('[사용자 경과 문구]')) {
-      template += comment ? `\n${comment}` : '\n4개월 뒤 경과관찰, AL, 안경시력, 교정 후 진료';
-    }
-    
-    return template.trim();
-  };
 
   const updateThreshold = (
     type: 'se' | 'al',
