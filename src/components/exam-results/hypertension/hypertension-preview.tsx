@@ -175,24 +175,24 @@ export function HypertensionPreview({ data }: HypertensionPreviewProps) {
  </section>
 
  {/* 권고 사항 */}
- <section className="bg-yellow-50 rounded-lg p-6 mt-6 shadow-md border-2 border-yellow-200">
- <h2 className="text-xl font-bold mb-4 text-yellow-800">권고 사항</h2>
+ <section className="recommendation-card bg-blue-50 rounded-lg p-6 mt-6 shadow-md border-2 border-blue-200">
+ <h2 className="text-xl font-bold mb-4 text-blue-800">권고 사항</h2>
  <ol className="space-y-3">
  <li className="flex items-start">
- <span className="text-yellow-600 font-bold mr-3">1.</span>
+ <span className="text-blue-600 font-bold mr-3">1.</span>
  <span>혈압을 꾸준히 관리해 <strong>{hypertensionInfo.bloodPressureTarget} mmHg</strong> 미만을 유지하세요.</span>
  </li>
  <li className="flex items-start">
- <span className="text-yellow-600 font-bold mr-3">2.</span>
+ <span className="text-blue-600 font-bold mr-3">2.</span>
  <span><strong>{hypertensionInfo.followUp}</strong> 후 안저 검사를 예약해 변화 여부를 확인하세요.</span>
  </li>
  <li className="flex items-start">
- <span className="text-yellow-600 font-bold mr-3">3.</span>
+ <span className="text-blue-600 font-bold mr-3">3.</span>
  <span>시력 변화·점이나 번쩍임이 느껴지면 바로 내원하세요.</span>
  </li>
  </ol>
  {data.summary.comment && (
- <div className="mt-4 pt-4 border-t border-yellow-200">
+ <div className="mt-4 pt-4 border-t border-blue-200">
  <p className="text-gray-700">{data.summary.comment}</p>
  </div>
  )}

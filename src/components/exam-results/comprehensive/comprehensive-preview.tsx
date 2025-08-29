@@ -251,7 +251,7 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
  </section>
 
  {/* 권고 사항 */}
- <section className="bg-blue-50 rounded-lg p-6 mt-6 shadow-md border-2 border-blue-200">
+ <section className="recommendation-card bg-blue-50 rounded-lg p-6 mt-6 shadow-md border-2 border-blue-200">
  <h2 className="text-xl font-bold mb-4 text-blue-800">권고 사항</h2>
  <ol className="space-y-3">
  {data.summary.riskLevel === '고위험' ? (

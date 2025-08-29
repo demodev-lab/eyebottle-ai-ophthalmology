@@ -1,6 +1,7 @@
 import { calculateAge } from '@/lib/utils';
 import { calculateSE } from '@/lib/calculations';
 import { calculateRecentProgression } from '@/lib/myocare/progression-calculator';
+import { assessOverallRisk, getRiskText } from '@/lib/myocare/risk-assessment';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
 import type { EMRGeneratorParams } from '@/types/myopia';
 
@@ -12,8 +13,7 @@ export function generateEMRText({
   patient,
   visits,
   emrSettings,
-  // thresholdSettings는 향후 템플릿 확장 시 사용 예정
-  thresholdSettings: _thresholdSettings
+  thresholdSettings
 }: EMRGeneratorParams): string {
   console.log('[EMR Generator] Starting EMR text generation');
   console.log('[EMR Generator] EMR Settings:', emrSettings);
@@ -61,6 +61,11 @@ export function generateEMRText({
     }
   }
   
+  // 진행 위험도
+  if (variables.includes('[진행위험도]')) {
+    emrText += '\n진행 위험도: [진행위험도]\n';
+  }
+  
   // 안경처방
   if (variables.includes('[안경처방]')) {
     const latestTreatment = visits[0]?.myopia_treatments?.[0];
@@ -104,7 +109,11 @@ export function generateEMRText({
   variableMap['[검사일]'] = latestVisit.examination_date || '';
   variableMap['[다음 방문일]'] = latestVisit.next_visit_date || '미정';
   
-  // 위험도 정보 (필요시 추가 가능)
+  // 위험도 정보
+  if (variables.includes('[진행위험도]')) {
+    const riskLevel = assessOverallRisk(latestVisit, progression, thresholdSettings);
+    variableMap['[진행위험도]'] = getRiskText(riskLevel);
+  }
 
   // 우안 데이터
   if (latestOdData) {

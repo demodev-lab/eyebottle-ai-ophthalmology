@@ -16,7 +16,7 @@ export function DiabeticPreview({ data }: DiabeticPreviewProps) {
  // 검진 단계에 따른 색상 결정
  const getSeverityLevel = () => {
  const stages = [data.fundus.od.stage, data.fundus.os.stage]
- if (stages.some(s => s?.includes('증식성'))) return 'severe'
+ if (stages.some(s => s && s.includes('증식') && !s.includes('비증식'))) return 'severe'
  if (stages.some(s => s?.includes('중증'))) return 'moderate'
  if (stages.some(s => s?.includes('경증') || s?.includes('중등도'))) return 'mild'
  return 'normal'
@@ -181,24 +181,24 @@ export function DiabeticPreview({ data }: DiabeticPreviewProps) {
  </section>
 
  {/* 권고 사항 */}
- <section className="bg-orange-50 rounded-lg p-6 mt-6 shadow-md border-2 border-orange-200">
- <h2 className="text-xl font-bold mb-4 text-orange-800">권고 사항</h2>
+ <section className="recommendation-card bg-blue-50 rounded-lg p-6 mt-6 shadow-md border-2 border-blue-200">
+ <h2 className="text-xl font-bold mb-4 text-blue-800">권고 사항</h2>
  <ol className="space-y-3">
  <li className="flex items-start">
- <span className="text-orange-600 font-bold mr-3">1.</span>
+ <span className="text-blue-600 font-bold mr-3">1.</span>
  <span className="">혈당·혈압·지질을 목표 범위로 관리하세요.</span>
  </li>
  <li className="flex items-start">
- <span className="text-orange-600 font-bold mr-3">2.</span>
+ <span className="text-blue-600 font-bold mr-3">2.</span>
  <span className=""><strong>{diabeticInfo.followUp}</strong> 후 안저 검사를 예약해 진행 여부를 확인하세요.</span>
  </li>
  <li className="flex items-start">
- <span className="text-orange-600 font-bold mr-3">3.</span>
+ <span className="text-blue-600 font-bold mr-3">3.</span>
  <span className="">시력 저하·비문증·광시증이 나타나면 즉시 내원하세요.</span>
  </li>
  </ol>
  {data.summary.comment && (
- <div className="mt-4 pt-4 border-t border-orange-200">
+ <div className="mt-4 pt-4 border-t border-blue-200">
  <p className="text-gray-700">{data.summary.comment}</p>
  </div>
  )}

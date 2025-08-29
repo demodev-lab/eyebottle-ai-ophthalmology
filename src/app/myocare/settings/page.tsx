@@ -34,6 +34,7 @@ const DEFAULT_EMR_VARIABLES = [
   '[안축장]',
   '[SE 진행속도]',
   '[AL 진행속도]',
+  '[진행위험도]',
   '[안경처방]',
   '[사용자 경과 문구]'
 ];
@@ -224,6 +225,7 @@ export default function SettingsPage() {
         '[안축장]',
         '[SE 진행속도]',
         '[AL 진행속도]',
+        '[진행위험도]',
         '[안경처방]',
         '[사용자 경과 문구]'
       ];
@@ -270,6 +272,11 @@ export default function SettingsPage() {
       if (hasALProgress) {
         template += '우안 A.L.: [AL_PROGRESS_OD] mm/yr / 좌안 A.L.: [AL_PROGRESS_OS] mm/yr\n';
       }
+    }
+    
+    // 진행 위험도
+    if (variables.includes('[진행위험도]')) {
+      template += '\n진행 위험도: [진행위험도]\n';
     }
     
     // 안경처방
@@ -320,6 +327,11 @@ export default function SettingsPage() {
       if (hasALProgress) {
         template += '우안 A.L.: 0.35 mm/yr / 좌안 A.L.: 0.38 mm/yr\n';
       }
+    }
+    
+    // 진행 위험도
+    if (variables.includes('[진행위험도]')) {
+      template += '\n진행 위험도: 중위험\n';
     }
     
     // 안경처방

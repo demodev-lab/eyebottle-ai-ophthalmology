@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
-import { Save, RotateCcw, Pill, Eye, Ruler, TrendingUp, Glasses, MessageSquare, Copy, CheckCircle2, FileText } from 'lucide-react';
+import { Save, RotateCcw, Pill, Eye, Ruler, TrendingUp, Glasses, MessageSquare, Copy, CheckCircle2, FileText, AlertTriangle } from 'lucide-react';
 import { useState } from 'react';
 
 interface EMRTemplateSettingsProps {
@@ -25,6 +25,7 @@ const EMR_VARIABLES = [
   { var: '[안축장]', desc: '우안/좌안 안축장', icon: Ruler },
   { var: '[SE 진행속도]', desc: '등가구면 굴절력 진행속도', icon: TrendingUp },
   { var: '[AL 진행속도]', desc: '안축장 진행속도', icon: TrendingUp },
+  { var: '[진행위험도]', desc: '근시 진행 위험도 평가', icon: AlertTriangle },
   { var: '[안경처방]', desc: '당일 안경처방', icon: Glasses },
   { var: '[사용자 경과 문구]', desc: '사용자 정의', icon: MessageSquare },
 ];

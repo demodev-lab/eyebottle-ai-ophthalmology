@@ -518,4 +518,10 @@ body {
   .page-break-before { page-break-before: always; }
   .page-break-after { page-break-after: always; }
   .page-break-avoid { page-break-inside: avoid; }
+
+  /* 권고사항 카드 - 인쇄 시 연파랑 강제 */
+  .recommendation-card {
+    background-color: #e0f2fe !important; /* bg-blue-50 */
+    border-color: #bfdbfe !important;     /* border-blue-200 */
+  }
 }
