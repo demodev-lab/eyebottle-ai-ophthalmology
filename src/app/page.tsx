@@ -483,7 +483,7 @@ export default function Home() {
       <StickyAppHeader 
         transparentOnTop={false}
         showHomeText={true}
-        customNavigation={<LandingNavigation onUpdateClick={() => setIsUpdateModalOpen(true)} />}
+        customNavigation={<LandingNavigation onUpdateClick={() => setIsUpdateModalOpen(true)} onContactClick={openMailPopup} />}
       />
 
       {/* 메인 히어로 섹션 */}

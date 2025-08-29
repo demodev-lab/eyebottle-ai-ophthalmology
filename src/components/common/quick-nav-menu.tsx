@@ -272,7 +272,7 @@ export function QuickNavMenu() {
           {/* 슬라이드 메뉴 */}
           <div 
             className={cn(
-              "fixed top-0 right-0 h-full w-80 bg-white/95 backdrop-blur-md shadow-2xl z-[9999] transform transition-transform duration-300 ease-in-out border-l border-slate-200",
+              "fixed top-0 right-0 h-full w-80 bg-white/95 backdrop-blur-md shadow-2xl z-[9999] transform transition-transform duration-300 ease-in-out border-l border-slate-200 flex flex-col",
               "translate-x-0"
             )}
             onClick={(e) => e.stopPropagation()}
@@ -299,8 +299,13 @@ export function QuickNavMenu() {
         </div>
 
         {/* 메뉴 리스트 */}
-        <div className="flex-1 overflow-y-auto py-4">
-          <div className="space-y-1 px-4">
+        <div className="relative flex-1 overflow-hidden">
+          {/* 상단 그라데이션 */}
+          <div className="absolute top-0 left-0 right-0 h-4 bg-gradient-to-b from-white/95 to-transparent pointer-events-none z-10" />
+          
+          {/* 스크롤 가능한 컨텐츠 */}
+          <div className="overflow-y-auto py-4 scrollbar-custom h-full">
+            <div className="space-y-1 px-4">
             {/* 일반 메뉴 */}
             {menuItems.map((item) => {
               const Icon = item.icon;
@@ -431,7 +436,11 @@ export function QuickNavMenu() {
                 })}
               </>
             )}
+            </div>
           </div>
+          
+          {/* 하단 그라데이션 */}
+          <div className="absolute bottom-0 left-0 right-0 h-4 bg-gradient-to-t from-white/95 to-transparent pointer-events-none z-10" />
         </div>
 
         {/* 메뉴 푸터 */}

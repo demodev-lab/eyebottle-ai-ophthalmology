@@ -273,14 +273,14 @@ body {
     .grid.grid-cols-1.md\:grid-cols-2 {
       display: grid !important;
       grid-template-columns: repeat(2, 1fr) !important;
-      gap: 1.5rem !important;
+      gap: 0.5rem !important;
     }
     
     /* 그래프 섹션 - 2열 그리드 유지 */
     .grid.grid-cols-2 {
       display: grid !important;
       grid-template-columns: repeat(2, 1fr) !important;
-      gap: 1.5rem !important;
+      gap: 0.5rem !important;
       page-break-inside: avoid;
     }
     
@@ -289,9 +289,9 @@ body {
       page-break-inside: avoid;
     }
     
-    /* 차트 컨테이너 높이 */
+    /* 차트 컨테이너 높이 (캔버스와 일치) */
     .h-\[350px\] {
-      height: 350px !important;
+      height: 180px !important;
     }
     
     /* Recharts 컴포넌트 크기 유지 */

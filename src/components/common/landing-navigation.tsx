@@ -2,9 +2,10 @@
 
 interface LandingNavigationProps {
   onUpdateClick: () => void;
+  onContactClick: () => void;
 }
 
-export function LandingNavigation({ onUpdateClick }: LandingNavigationProps) {
+export function LandingNavigation({ onUpdateClick, onContactClick }: LandingNavigationProps) {
   return (
     <nav className="flex items-center space-x-8">
       <a 
@@ -25,12 +26,12 @@ export function LandingNavigation({ onUpdateClick }: LandingNavigationProps) {
       >
         소개
       </a>
-      <a 
-        href="#footer-nav" 
+      <button 
+        onClick={onContactClick} 
         className="text-base font-medium text-slate-600 hover:text-blue-600 transition-colors"
       >
         문의
-      </a>
+      </button>
     </nav>
   );
 }
