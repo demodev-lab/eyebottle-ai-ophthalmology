@@ -15,7 +15,8 @@ import { Save, X, Edit2, Trash2 } from 'lucide-react';
 import { Tables } from '@/types/supabase';
 import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
 import type { MyopiaRecordWithData, EditingData } from '@/types/myopia';
-import { calculateSE } from '@/lib/calculations';
+import { calculateSE, calculateProgressionRateSupabase, getRiskText } from '@/lib/calculations';
+import { RiskLevel } from '@/types/database';
 import { calculateProgressionBetween } from '@/lib/myocare/progression-calculator';
 import { getProgressionColorClass } from '@/lib/myocare/risk-assessment';
 
@@ -110,8 +111,9 @@ export function ExamHistoryTable({
                 <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">좌안<br/>AL</th>
                 <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">SE 진행<br/>(D/yr)</th>
                 <th className="text-center p-2 font-semibold text-sm text-slate-700 print:p-1 print:text-[10px]">AL 진행<br/>(mm/yr)</th>
-                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">안경</th>
                 <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">치료</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">위험도</th>
+                <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:p-1 print:text-[10px]">안경</th>
                 <th className="text-center p-2 font-semibold text-sm text-slate-700 whitespace-nowrap print:hidden">관리</th>
               </tr>
             </thead>
@@ -147,6 +149,20 @@ export function ExamHistoryTable({
                     al_od: result.al_od ?? undefined,
                     al_os: result.al_os ?? undefined
                   };
+                }
+                
+                // 해당 방문 시점까지의 위험도 계산
+                let visitRiskLevel: RiskLevel = RiskLevel.NORMAL;
+                if (visits.length >= 2) {
+                  // 현재 방문부터 이전 방문들까지 포함하여 진행률 계산
+                  const visitsUpToThisPoint = visits.slice(index);
+                  if (visitsUpToThisPoint.length >= 2) {
+                    const progressionData = calculateProgressionRateSupabase(
+                      visitsUpToThisPoint,
+                      thresholdSettings
+                    );
+                    visitRiskLevel = progressionData.riskLevel || RiskLevel.NORMAL;
+                  }
                 }
                 
                 return (
@@ -354,24 +370,6 @@ export function ExamHistoryTable({
                     </td>
                     <td className="p-3 text-center print:p-1 print:text-[10px]">
                       {isEditing ? (
-                        <input
-                          type="checkbox"
-                          checked={editingData.new_prescription ?? treatment?.new_prescription ?? false}
-                          onChange={(e) => setEditingData({ ...editingData, new_prescription: e.target.checked })}
-                          className="h-5 w-5"
-                        />
-                      ) : (
-                        treatment?.new_prescription ? (
-                          <span className="inline-flex items-center justify-center w-7 h-7 bg-emerald-100 text-emerald-700 rounded-full font-bold text-sm print:w-5 print:h-5 print:text-[10px]">
-                            ✓
-                          </span>
-                        ) : (
-                          <span className="text-slate-400 text-sm">-</span>
-                        )
-                      )}
-                    </td>
-                    <td className="p-3 text-center print:p-1 print:text-[10px]">
-                      {isEditing ? (
                         <Select
                           value={editingData.treatment_method || treatment?.treatment_method || ''}
                           onValueChange={(value) => setEditingData({ ...editingData, treatment_method: value as TreatmentMethod })}
@@ -388,14 +386,72 @@ export function ExamHistoryTable({
                           </SelectContent>
                         </Select>
                       ) : (
-                        treatment?.treatment_method && (
-                          <span className={`inline-flex items-center px-3 py-1.5 rounded-full font-semibold text-sm border bg-gradient-to-r print:px-2 print:py-1 print:text-[10px] ${getTreatmentColorClass(treatment.treatment_method)}`}>
+                        treatment?.treatment_method ? (
+                          <span className={`inline-flex items-center px-3 py-1.5 rounded-full font-semibold text-sm border bg-gradient-to-r print:px-1 print:py-0.5 print:text-[9px] print:whitespace-nowrap ${getTreatmentColorClass(treatment.treatment_method)}`}>
                             {treatment.treatment_method.includes('atropine') ? (
-                              `아트로핀 ${treatment.treatment_method.replace('atropine_', '').replace(/_/g, '.')}%`
+                              <>
+                                {/* 화면용 표시 */}
+                                <span className="print:hidden">
+                                  아트로핀 {treatment.treatment_method.replace('atropine_', '').replace(/_/g, '.')}%
+                                </span>
+                                {/* 인쇄용 - 물방울 아이콘 + 농도 */}
+                                <span className="hidden print:inline-flex print:items-center print:gap-0.5">
+                                  <span className="print:text-[10px]">💧</span>
+                                  <span className="print:text-[9px] print:font-bold">
+                                    {treatment.treatment_method.replace('atropine_', '').replace(/_/g, '.')}
+                                  </span>
+                                </span>
+                              </>
                             ) : (
                               TREATMENT_METHOD_LABELS[treatment.treatment_method as TreatmentMethod]
                             )}
                           </span>
+                        ) : (
+                          <span className="text-slate-400 text-sm">-</span>
+                        )
+                      )}
+                    </td>
+                    <td className="p-3 text-center print:p-1 print:text-[10px]">
+                      {index === visits.length - 1 ? (
+                        <span className="text-slate-400 text-sm">-</span>
+                      ) : (
+                        <span className={`
+                          inline-flex items-center px-2 py-1 rounded-full 
+                          font-semibold text-xs border
+                          print:px-1.5 print:py-0.5 print:text-[9px]
+                          ${visitRiskLevel === RiskLevel.RED 
+                            ? 'bg-red-100 text-red-700 border-red-200'
+                            : visitRiskLevel === RiskLevel.YELLOW
+                            ? 'bg-yellow-100 text-yellow-700 border-yellow-200'
+                            : 'bg-green-100 text-green-700 border-green-200'}
+                        `}>
+                          {/* 화면용 표시 */}
+                          <span className="print:hidden">
+                            {getRiskText(visitRiskLevel)}
+                          </span>
+                          {/* 인쇄용 - 축약형 */}
+                          <span className="hidden print:inline">
+                            {visitRiskLevel === RiskLevel.RED ? '고' :
+                             visitRiskLevel === RiskLevel.YELLOW ? '중' : '정'}
+                          </span>
+                        </span>
+                      )}
+                    </td>
+                    <td className="p-3 text-center print:p-1 print:text-[10px]">
+                      {isEditing ? (
+                        <input
+                          type="checkbox"
+                          checked={editingData.new_prescription ?? treatment?.new_prescription ?? false}
+                          onChange={(e) => setEditingData({ ...editingData, new_prescription: e.target.checked })}
+                          className="h-5 w-5"
+                        />
+                      ) : (
+                        treatment?.new_prescription ? (
+                          <span className="inline-flex items-center justify-center w-7 h-7 bg-emerald-100 text-emerald-700 rounded-full font-bold text-sm print:w-5 print:h-5 print:text-[10px]">
+                            ✓
+                          </span>
+                        ) : (
+                          <span className="text-slate-400 text-sm">-</span>
                         )
                       )}
                     </td>
