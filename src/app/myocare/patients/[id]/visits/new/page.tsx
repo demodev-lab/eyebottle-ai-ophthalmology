@@ -310,6 +310,7 @@ export default function NewVisitPage() {
                     </td>
                     <td className="p-3">
                       <Input
+                        tabIndex={1}
                         type="text"
                         placeholder="-2.50"
                         value={formData.od_sphere}
@@ -325,6 +326,7 @@ export default function NewVisitPage() {
                     </td>
                     <td className="p-3">
                       <Input
+                        tabIndex={2}
                         type="text"
                         placeholder="-1.00"
                         value={formData.od_cylinder}
@@ -344,6 +346,7 @@ export default function NewVisitPage() {
                     </td>
                     <td className="p-3">
                       <Input
+                        tabIndex={5}
                         type="text"
                         placeholder="24.50"
                         value={formData.od_axial_length}
@@ -370,6 +373,7 @@ export default function NewVisitPage() {
                     </td>
                     <td className="p-3">
                       <Input
+                        tabIndex={3}
                         type="text"
                         placeholder="-2.50"
                         value={formData.os_sphere}
@@ -384,6 +388,7 @@ export default function NewVisitPage() {
                     </td>
                     <td className="p-3">
                       <Input
+                        tabIndex={4}
                         type="text"
                         placeholder="-1.00"
                         value={formData.os_cylinder}
@@ -403,6 +408,7 @@ export default function NewVisitPage() {
                     </td>
                     <td className="p-3">
                       <Input
+                        tabIndex={6}
                         type="text"
                         placeholder="24.50"
                         value={formData.os_axial_length}

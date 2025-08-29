@@ -151,18 +151,21 @@ export function ExamHistoryTable({
                   };
                 }
                 
-                // 해당 방문 시점까지의 위험도 계산
+                // 해당 방문 시점의 위험도 계산 (이전 방문과의 직접 비교)
                 let visitRiskLevel: RiskLevel = RiskLevel.NORMAL;
-                if (visits.length >= 2) {
-                  // 현재 방문부터 이전 방문들까지 포함하여 진행률 계산
-                  const visitsUpToThisPoint = visits.slice(index);
-                  if (visitsUpToThisPoint.length >= 2) {
-                    const progressionData = calculateProgressionRateSupabase(
-                      visitsUpToThisPoint,
-                      thresholdSettings
-                    );
-                    visitRiskLevel = progressionData.riskLevel || RiskLevel.NORMAL;
-                  }
+                if (index < visits.length - 1) {
+                  // 현재 방문과 바로 이전 방문만 사용
+                  const currentVisit = visits[index];
+                  const previousVisit = visits[index + 1]; // visits는 최신순이므로 index+1이 이전 방문
+                  
+                  // 두 방문을 오래된 순서로 정렬하여 계산
+                  const twoVisits = [previousVisit, currentVisit];
+                  
+                  const progressionData = calculateProgressionRateSupabase(
+                    twoVisits,
+                    thresholdSettings
+                  );
+                  visitRiskLevel = progressionData.riskLevel || RiskLevel.NORMAL;
                 }
                 
                 return (
