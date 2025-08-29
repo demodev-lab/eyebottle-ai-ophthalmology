@@ -198,7 +198,7 @@ export default function PatientChartPage() {
   // 치료 구간 계산 - useMemo로 최적화
   const treatmentAreas = useMemo((): TreatmentArea[] => {
     const areas: TreatmentArea[] = [];
-    if (visits.length < 1 || !patient) return areas;
+    if (!patient || visits.length < 2) return areas;
     
     // visits를 오래된 순서로 정렬 (차트에서 왼쪽부터 오른쪽으로)
     const sortedVisits = [...visits].reverse();
@@ -260,47 +260,7 @@ export default function PatientChartPage() {
       }
     }
 
-    // 마지막 치료 구간 (마지막 검사부터 현재까지) - 현재 치료 중
-    if (sortedVisits.length > 0) {
-      const lastVisit = sortedVisits[sortedVisits.length - 1];
-      const lastTreatment = lastVisit.myopia_treatments[0];
-      const lastTreatmentMethod = lastTreatment?.treatment_method || 'none';
-      
-      if (lastTreatmentMethod && lastTreatmentMethod !== 'none') {
-        const startAge = calculateAge(patient.birth_date, lastVisit.exam_date);
-        const currentAge = calculateAge(patient.birth_date);
-        
-        // 치료 색상 가져오기
-        let treatmentColor = treatmentColors[lastTreatmentMethod];
-        if (!treatmentColor) {
-          treatmentColor = treatmentColors[lastTreatmentMethod as keyof typeof treatmentColors];
-        }
-        
-        // 현재 치료 중이므로 투명도를 조금 더 높게 (0.4)
-        const fillColor = treatmentColor 
-          ? standardizeTreatmentColor(treatmentColor, 0.4)
-          : 'rgba(240, 240, 240, 0.4)';
-        
-        areas.push({
-          x1: startAge,
-          x2: currentAge,
-          fill: fillColor,
-          opacity: 1,
-          key: `area-last`,
-          treatment: lastTreatmentMethod,
-          isCurrent: true,
-          startIndex: sortedVisits.length - 1, // 균등 분포 모드용
-          endIndex: sortedVisits.length, // 균등 분포 모드용
-        });
-        
-        console.log(`[MyoCare Chart] 현재 치료 구간: ${lastTreatmentMethod}`, {
-          startAge: startAge.toFixed(1),
-          currentAge: currentAge.toFixed(1),
-          startIndex: sortedVisits.length - 1,
-          color: fillColor
-        });
-      }
-    }
+    // 마지막 검사 이후 현재까지는 배경색을 표시하지 않음 (요구사항 반영)
 
     console.log('[MyoCare Chart] 치료 구간 계산 완료:', {
       areasCount: areas.length,
@@ -452,39 +412,7 @@ export default function PatientChartPage() {
     return chartData;
   }, [visits, patient, thresholdSettings]);
 
-  // CSS 오버레이 방식으로 치료 배경 렌더링
-  const renderTreatmentOverlay = (type: 'se' | 'axial') => {
-    // treatmentAreas는 이미 계산된 값
-    if (treatmentAreas.length === 0) return null;
-    
-    const chartData = prepareChartData(type);
-    if (chartData.length === 0) return null;
-    
-    const minAge = Math.min(...chartData.map(d => d.age));
-    const maxAge = Math.max(...chartData.map(d => d.age));
-    const ageRange = maxAge - minAge;
-    
-    return treatmentAreas.map((area, index) => {
-      const x1Percent = ((area.x1 - minAge) / ageRange) * 100;
-      const x2Percent = ((area.x2 - minAge) / ageRange) * 100;
-      const widthPercent = x2Percent - x1Percent;
-      
-      return (
-        <div
-          key={`overlay-${index}`}
-          className="absolute h-full"
-          style={{
-            left: `${x1Percent}%`,
-            width: `${widthPercent}%`,
-            backgroundColor: area.fill,
-            opacity: area.opacity,
-            pointerEvents: 'none',
-            zIndex: 1
-          }}
-        />
-      );
-    });
-  };
+  // CSS 오버레이 제거: 배경은 Canvas에서만 렌더링
 
 
   // 모든 Hook은 조건부 early return 전에 호출되어야 함 (React Hook 규칙)
@@ -838,20 +766,6 @@ export default function PatientChartPage() {
           </CardHeader>
           <CardContent className="print:p-0 print:pb-0">
             <div className="h-[350px] print:h-[140px] relative">
-              {/* 치료 배경 오버레이 */}
-              <div 
-                className="absolute print:hidden" 
-                style={{
-                  top: 20,
-                  left: 20,
-                  right: 30,
-                  bottom: 20,
-                  pointerEvents: 'none'
-                }}
-              >
-                {renderTreatmentOverlay('se')}
-              </div>
-              
               {seChartData.length > 0 ? (
                 <MyoCareChart
                   chartData={seChartData}
@@ -934,20 +848,6 @@ export default function PatientChartPage() {
           </CardHeader>
           <CardContent className="print:p-0 print:pb-0">
             <div className="h-[350px] print:h-[140px] relative">
-              {/* 치료 배경 오버레이 */}
-              <div 
-                className="absolute print:hidden" 
-                style={{
-                  top: 20,
-                  left: 20,
-                  right: 30,
-                  bottom: 20,
-                  pointerEvents: 'none'
-                }}
-              >
-                {renderTreatmentOverlay('axial')}
-              </div>
-              
               {axialChartData.length > 0 ? (
                 <MyoCareChart
                   chartData={axialChartData}
