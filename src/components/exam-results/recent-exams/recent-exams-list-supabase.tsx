@@ -23,6 +23,7 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
   const [recentExams, setRecentExams] = useState<ExamWithPatient[]>([])
   const [loading, setLoading] = useState(true)
   const [userIdReady, setUserIdReady] = useState(false)
+  const [deletingAll, setDeletingAll] = useState(false)
 
   // 사용자 ID 확인 및 설정
   useEffect(() => {
@@ -92,6 +93,40 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
       await loadRecentExams()
     } catch {
       alert('삭제 중 오류가 발생했습니다.')
+    }
+  }
+
+  // 모든 검진 삭제 처리
+  const handleDeleteAll = async () => {
+    if (recentExams.length === 0) return
+    
+    // 첫 번째 확인
+    if (!confirm(`총 ${recentExams.length}개의 검진 결과를 모두 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.`)) {
+      return
+    }
+    
+    // 두 번째 확인 (더 강한 경고)
+    if (!confirm('정말로 모든 검진 결과를 삭제하시겠습니까?\n삭제된 데이터는 복구할 수 없습니다.')) {
+      return
+    }
+    
+    setDeletingAll(true)
+    
+    try {
+      // 모든 검진 결과를 순차적으로 삭제
+      for (const exam of recentExams) {
+        await deleteExamResult(exam.id)
+      }
+      
+      alert('모든 검진 결과가 삭제되었습니다.')
+      await loadRecentExams()
+    } catch (error) {
+      console.error('[RecentExamsList] Failed to delete all exams:', error)
+      alert('일부 검진 결과 삭제 중 오류가 발생했습니다.')
+      // 부분적으로 삭제된 경우도 목록 새로고침
+      await loadRecentExams()
+    } finally {
+      setDeletingAll(false)
     }
   }
 
@@ -172,7 +207,20 @@ export function RecentExamsListSupabase({ onSelectExam }: RecentExamsListSupabas
           <Clock className="w-6 h-6 mr-2 text-blue-600" />
           최근 작성 내역
         </h2>
-        <span className="text-sm text-gray-500">최대 10개까지 표시됩니다</span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-gray-500">최대 10개까지 표시됩니다</span>
+          {recentExams.length > 0 && (
+            <button
+              onClick={handleDeleteAll}
+              disabled={deletingAll}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              title="모든 검진 결과 삭제"
+            >
+              <Trash2 className="w-4 h-4" />
+              {deletingAll ? '삭제 중...' : '모두 삭제'}
+            </button>
+          )}
+        </div>
       </div>
 
       {recentExams.length === 0 ? (
