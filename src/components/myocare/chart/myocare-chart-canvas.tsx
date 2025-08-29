@@ -1,3 +1,5 @@
+// MyoCare 차트 캔버스 - 근시 진행 데이터를 시각화하는 차트 렌더링 컴포넌트
+
 'use client';
 
 import { useEffect, useRef } from 'react';
@@ -5,42 +7,83 @@ import { TREATMENT_COLORS, MYOCARE_CHART_CONSTANTS } from '@/constants';
 import { TREATMENT_METHOD_LABELS } from '@/types/database';
 import { getProgressionColorHex } from '@/lib/myocare/risk-assessment';
 
+/** 위험도 레벨 타입 */
+type RiskLevel = 'high' | 'medium' | 'low' | 'normal';
+
+/** 위험도 정보 타입 */
+interface RiskInfo {
+  level: RiskLevel;
+  score?: number;
+  threshold?: number;
+}
+
+/** 차트 데이터 포인트 타입 */
 interface ChartDataPoint {
   age: number;
   od: number | null;
   os: number | null;
-  odRisk?: any; // 위험도 정보
-  osRisk?: any; // 위험도 정보
-  new_prescription?: boolean; // 안경처방 여부
+  odRisk?: RiskInfo;
+  osRisk?: RiskInfo;
+  new_prescription?: boolean;
   date?: string;
-  [key: string]: any;
+  al_progression_od?: number;
+  al_progression_os?: number;
+  se_progression_od?: number;
+  se_progression_os?: number;
+  isFirstVisit?: boolean;
 }
 
+/** 치료 영역 타입 */
+interface TreatmentArea {
+  x1: number;
+  x2: number;
+  treatment?: string;
+  fill?: string;
+  opacity?: number;
+  key?: string;
+  isCurrent?: boolean;
+  startIndex?: number;
+  endIndex?: number;
+}
+
+/** 임계값 설정 타입 */
+interface ThresholdSettings {
+  al_yellow_threshold: number;
+  al_red_threshold: number;
+}
+
+/** 방문 기록 타입 */
+interface Visit {
+  id: string;
+  exam_date: string;
+}
+
+/** MyoCare 차트 캔버스 컴포넌트 Props */
 interface MyoCareChartCanvasProps {
   chartData: ChartDataPoint[];
   selectedEye: 'both' | 'od' | 'os';
   yAxisType: 'se' | 'axial';
   formatValue?: (value: number) => string;
   yAxisDomain?: [number, number];
-  treatmentAreas?: Array<{ 
-    x1: number; 
-    x2: number; 
-    treatment?: string;
-    fill?: string;
-    opacity?: number;
-    key?: string;
-    isCurrent?: boolean;
-    startIndex?: number;
-    endIndex?: number;
-  }>;
-  visits?: unknown[];
+  treatmentAreas?: TreatmentArea[];
+  visits?: Visit[];
   includeTable?: boolean;
-  thresholdSettings?: {
-    al_yellow_threshold: number;
-    al_red_threshold: number;
-  };
+  thresholdSettings?: ThresholdSettings;
 }
 
+/**
+ * MyoCare 차트 캔버스 컴포넌트
+ * @param chartData - 차트에 표시할 데이터 포인트 배열
+ * @param selectedEye - 표시할 눈 선택 (both/od/os)
+ * @param yAxisType - Y축 타입 (se/axial)
+ * @param formatValue - 값 포맷팅 함수
+ * @param yAxisDomain - Y축 도메인 범위
+ * @param treatmentAreas - 치료 영역 배열
+ * @param visits - 방문 기록 배열
+ * @param includeTable - 테이블 포함 여부
+ * @param thresholdSettings - 임계값 설정
+ * @returns 캔버스 기반 차트 렌더링
+ */
 export function MyoCareChartCanvas({ 
   chartData, 
   selectedEye, 
@@ -127,7 +170,11 @@ export function MyoCareChartCanvas({
       });
     }
     
-    // 좌표 변환 함수 - 균등 분포
+    /**
+     * X축 스케일 함수 - 인덱스를 X좌표로 변환
+     * @param index - 데이터 포인트 인덱스
+     * @returns X축 픽셀 좌표
+     */
     const xScale = (index: number) => {
       const totalPoints = chartData.length;
       if (totalPoints === 1) {
@@ -138,6 +185,11 @@ export function MyoCareChartCanvas({
       return margin.left + (index * spacing);
     };
     
+    /**
+     * Y축 스케일 함수 - 값을 Y좌표로 변환
+     * @param value - 데이터 값
+     * @returns Y축 픽셀 좌표
+     */
     const yScale = (value: number) => {
       if (yAxisType === 'se') {
         // SE는 Y축 반전: 고도 근시(음수)가 위, 정상(양수)이 아래
@@ -176,6 +228,12 @@ export function MyoCareChartCanvas({
     // 근시 기준선 그리기 (그리드 다음, 데이터 전)
     let referenceLineCount = 0; // 디버깅용 카운터
     
+    /**
+     * 기준선 그리기 함수
+     * @param value - 기준선 Y축 값
+     * @param label - 기준선 라벨
+     * @param color - 기준선 색상
+     */
     const drawReferenceLine = (value: number, label: string, color: string) => {
       const y = yScale(value);
       
@@ -450,7 +508,11 @@ export function MyoCareChartCanvas({
       ctx.closePath();
     };
 
-    // 베지어 곡선으로 부드러운 라인 그리기
+    /**
+     * 부드러운 라인 그리기 함수
+     * @param dataKey - 그릴 눈 데이터 키 (od/os)
+     * @param color - 라인 색상
+     */
     const drawSmoothLine = (dataKey: 'od' | 'os', color: string) => {
       const validPoints = chartData
         .map((d, index) => ({ age: d.age, value: d[dataKey], index, risk: dataKey === 'od' ? d.odRisk : d.osRisk, prescription: d.new_prescription }))
@@ -634,10 +696,11 @@ export function MyoCareChartCanvas({
             
             // 라벨
             ctx.fillStyle = '#374151';
-            ctx.fillText(TREATMENT_METHOD_LABELS[treatment] || treatment, treatmentLegendX + 20, treatmentLegendY);
+            const treatmentLabel = TREATMENT_METHOD_LABELS[treatment as keyof typeof TREATMENT_METHOD_LABELS] || treatment;
+            ctx.fillText(treatmentLabel, treatmentLegendX + 20, treatmentLegendY);
             
             // 다음 항목 위치 계산
-            const labelWidth = ctx.measureText(TREATMENT_METHOD_LABELS[treatment] || treatment).width;
+            const labelWidth = ctx.measureText(treatmentLabel).width;
             treatmentLegendX += 25 + labelWidth + 15;
             
             // 줄바꿈 처리 (화면 너비 초과 시)
@@ -662,7 +725,7 @@ export function MyoCareChartCanvas({
     }, 100); // 100ms 지연
     
     return () => clearTimeout(timer);
-  }, [chartData, selectedEye, yAxisType, yAxisDomain, treatmentAreas]);
+  }, [chartData, selectedEye, yAxisType, yAxisDomain, treatmentAreas, thresholdSettings]);
   
   return (
     <canvas 
