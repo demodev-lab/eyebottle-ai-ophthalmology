@@ -127,7 +127,7 @@ export async function fetchWithTimeout<T = any>(
           ok: true,
           data: data as T,
         };
-      } catch (error) {
+      } catch {
         // JSON 파싱 에러
         return {
           ok: false,
