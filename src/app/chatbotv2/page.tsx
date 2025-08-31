@@ -5,9 +5,7 @@ import { useUser } from '@clerk/nextjs';
 import { chatbotV2Storage } from '@/lib/chatbot-v2/storage';
 import { ChatMessage } from '@/components/chatbot-v2/chat/ChatMessage';
 import { ChatInput } from '@/components/chatbot-v2/chat/ChatInput';
-import { ChatHeader } from '@/components/chatbot-v2/chat/ChatHeader';
-import { ChatLayout } from '@/components/chatbot-v2/chat/ChatContainer';
-import { QuickActions } from '@/components/chatbot-v2/chat/QuickActions';
+import { LeftSidebar } from '@/components/chatbot-v2/chat/LeftSidebar';
 import type { ChatbotV2SystemConfig, ChatbotV2ProviderConfig } from '@/lib/chatbot-v2/storage';
 
 interface Message {
@@ -47,7 +45,7 @@ export default function ChatbotV2Page() {
       setSystemConfig(config);
       setProviderConfig(provider);
       
-      console.log('📋 챗봇 V2 설정 로드 완료:', { config: config.name, provider: provider.primary_provider });
+      console.log('📋 아이보틀 챗봇 설정 로드 완료:', { config: config.name, provider: provider.primary_provider });
     } catch (err) {
       console.error('❌ 설정 로드 실패:', err);
       setError('설정을 불러오는데 실패했습니다');
@@ -94,7 +92,7 @@ export default function ChatbotV2Page() {
       setMessages([{
         id: 'welcome',
         role: 'assistant',
-        content: `안녕하세요! 아이보틀 챗봇 V2입니다. 💡
+        content: `안녕하세요! 아이보틀 챗봇입니다. 💡
 
 저는 안과 전문의의 진료보조 AI로, 다음과 같은 의료 문서 작성을 도와드립니다:
 
@@ -134,7 +132,7 @@ export default function ChatbotV2Page() {
     if (!user) return;
 
     try {
-      console.log('📨 챗봇 V2 API 요청 시작:', messageContent.substring(0, 50) + '...');
+      console.log('📨 아이보틀 챗봇 API 요청 시작:', messageContent.substring(0, 50) + '...');
       
       // provider 설정 포함
       const requestBody: any = {
@@ -184,7 +182,7 @@ export default function ChatbotV2Page() {
 
       const data = await response.json();
       
-      console.log('✅ 챗봇 V2 API 응답 완료:', {
+      console.log('✅ 아이보틀 챗봇 API 응답 완료:', {
         provider: data.provider,
         usage: data.usage,
         dailyUsage: data.dailyUsage
@@ -207,7 +205,7 @@ export default function ChatbotV2Page() {
       setMessages(prev => [...prev, assistantMessage]);
       
     } catch (err: any) {
-      console.error('❌ 챗봇 V2 API 오류:', err);
+      console.error('❌ 아이보틀 챗봇 API 오류:', err);
       
       const errorMessage: Message = {
         id: `error_${Date.now()}`,
@@ -240,7 +238,7 @@ export default function ChatbotV2Page() {
     return (
       <div className="text-center py-12">
         <h2 className="text-xl font-semibold text-gray-900 mb-4">로그인이 필요합니다</h2>
-        <p className="text-gray-600">챗봇 V2를 사용하려면 로그인해주세요.</p>
+        <p className="text-gray-600">아이보틀 챗봇을 사용하려면 로그인해주세요.</p>
       </div>
     );
   }
@@ -259,25 +257,24 @@ export default function ChatbotV2Page() {
         </div>
       )}
 
-      <ChatLayout
-        header={
-          <ChatHeader
-            title="아이보틀 챗봇"
-            provider={providerConfig ? {
-              primary: providerConfig.primary_provider,
-              fallbackEnabled: false
-            } : undefined}
-            usage={dailyUsage ? {
-              current: dailyUsage.current,
-              limit: dailyUsage.limit,
-              remaining: dailyUsage.remaining,
-              usageRate: dailyUsage.usageRate
-            } : undefined}
-            onClearChat={clearMessages}
-          />
-        }
-        messages={
-          <>
+      {/* 메인 레이아웃: 왼쪽 사이드바 + 채팅 영역 */}
+      <div className="flex gap-4" style={{ height: '850px' }}>
+        {/* 왼쪽 사이드바 */}
+        <LeftSidebar
+          usage={dailyUsage ? {
+            current: dailyUsage.current,
+            limit: dailyUsage.limit,
+            remaining: dailyUsage.remaining,
+            usageRate: dailyUsage.usageRate
+          } : undefined}
+          onQuickQuestion={handleMessage}
+          onClearChat={clearMessages}
+        />
+
+        {/* 채팅 영역 */}
+        <div className="flex-1 flex flex-col bg-white rounded-xl shadow-lg border border-gray-200">
+          {/* 메시지 영역 */}
+          <div className="flex-1 overflow-y-auto p-6" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
             {messages.map((message) => (
               <ChatMessage
                 key={message.id}
@@ -287,10 +284,6 @@ export default function ChatbotV2Page() {
                 provider={message.provider}
               />
             ))}
-            
-            {messages.length === 1 && messages[0].id === 'welcome' && (
-              <QuickActions onQuickQuestion={handleMessage} />
-            )}
             
             {isLoading && (
               <ChatMessage
@@ -302,9 +295,9 @@ export default function ChatbotV2Page() {
             )}
             
             <div ref={messagesEndRef} />
-          </>
-        }
-        input={
+          </div>
+
+          {/* 입력 영역 */}
           <ChatInput
             onSendMessage={handleMessage}
             isLoading={isLoading}
@@ -314,9 +307,8 @@ export default function ChatbotV2Page() {
             } : undefined}
             placeholder="💡 의료 문서 작성을 위해 환자명, 진단명, 날짜 등 정확한 정보를 제공해주세요."
           />
-        }
-        containerHeight="600px"
-      />
+        </div>
+      </div>
     </div>
   );
 }

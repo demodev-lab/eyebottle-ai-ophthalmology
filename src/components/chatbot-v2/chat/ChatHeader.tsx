@@ -1,6 +1,6 @@
 "use client";
 
-import { semanticColors, colors } from "@/lib/design-system/colors";
+import { semanticColors } from "@/lib/design-system/colors";
 import { typography } from "@/lib/design-system/typography";
 
 export interface ChatHeaderProps {
@@ -25,7 +25,7 @@ export interface ChatHeaderProps {
 export function ChatHeader({
   title = "아이보틀 챗봇",
   subtitle,
-  provider,
+  provider: _provider,
   usage,
   onClearChat,
   onOpenSettings,
@@ -44,6 +44,11 @@ export function ChatHeader({
     <div className={`bg-white rounded-xl shadow-lg border border-gray-200 p-6 ${className}`}>
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-4">
+          {/* 로봇 아이콘 */}
+          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 border-2 border-blue-200">
+            <span className="text-xl">🤖</span>
+          </div>
+          
           {/* 제목 */}
           <h1 style={typography.heading.h3}>{title}</h1>
           

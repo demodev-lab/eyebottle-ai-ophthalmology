@@ -49,6 +49,20 @@ export const colors = {
     90: "#15293D",   // 거의 검정 네이비
   },
   
+  // Sky 팔레트 (아이보틀 브랜드 하늘색)
+  sky: {
+    5: "#F0F9FF",    // 매우 연한 하늘 배경
+    10: "#E0F2FE",   // 연한 하늘 배경  
+    20: "#BAE6FD",   // 하늘 배경
+    30: "#7DD3FC",   // 연한 하늘
+    40: "#38BDF8",   // 중간 하늘
+    50: "#0EA5E9",   // 하늘
+    60: "#0284C7",   // Primary 하늘 (주 색상)
+    70: "#0369A1",   // 진한 하늘
+    80: "#075985",   // 매우 진한 하늘
+    90: "#0C4A6E",   // 거의 검정 하늘
+  },
+
   // Accent 색상
   accent: {
     point: "#F44949",    // 강조/오류 빨강
@@ -61,14 +75,14 @@ export const colors = {
 // 용도별 색상 매핑 (의미론적 색상)
 export const semanticColors = {
   // 주요 색상
-  primary: colors.beige[60],
-  secondary: colors.navy[60],
+  primary: colors.sky[60],
+  secondary: colors.sky[70],
   
   // 배경 색상
   background: {
     primary: colors.gray[0],        // 메인 배경 (흰색)
     secondary: colors.gray[5],      // 보조 배경
-    tertiary: colors.beige[5],      // 3차 배경
+    tertiary: colors.sky[5],        // 3차 배경 (하늘색)
     elevated: colors.gray[0],       // 카드/모달 배경
     overlay: "rgba(0, 0, 0, 0.5)",  // 오버레이
   },
@@ -80,7 +94,7 @@ export const semanticColors = {
     tertiary: colors.gray[50],      // 3차 텍스트
     muted: colors.gray[40],         // 비활성 텍스트
     inverse: colors.gray[0],        // 반전 텍스트 (어두운 배경용)
-    brand: colors.beige[60],        // 브랜드 텍스트
+    brand: colors.sky[60],          // 브랜드 텍스트
   },
   
   // 보더 색상
@@ -88,7 +102,7 @@ export const semanticColors = {
     default: colors.gray[20],       // 기본 보더
     light: colors.gray[5],          // 연한 보더
     strong: colors.gray[30],        // 강한 보더
-    focus: colors.beige[60],        // 포커스 보더
+    focus: colors.sky[60],          // 포커스 보더
   },
   
   // 상태 색상
@@ -101,13 +115,13 @@ export const semanticColors = {
   
   // 채팅 관련 색상
   chat: {
-    userBubble: colors.beige[60],           // 사용자 메시지 버블
+    userBubble: colors.sky[60],             // 사용자 메시지 버블
     userText: colors.gray[0],               // 사용자 메시지 텍스트
-    assistantBubble: colors.gray[5],        // AI 메시지 버블
+    assistantBubble: colors.sky[5],         // AI 메시지 버블
     assistantText: colors.gray[100],        // AI 메시지 텍스트
     inputBg: colors.gray[0],                // 입력창 배경
-    inputBorder: colors.gray[20],           // 입력창 보더
-    inputFocus: colors.beige[60],           // 입력창 포커스
+    inputBorder: colors.sky[20],            // 입력창 보더
+    inputFocus: colors.sky[60],             // 입력창 포커스
   }
 } as const;
 

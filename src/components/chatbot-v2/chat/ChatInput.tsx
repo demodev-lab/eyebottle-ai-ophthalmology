@@ -27,7 +27,7 @@ export function ChatInput({
   dailyUsage,
 }: ChatInputProps) {
   const [message, setMessage] = useState("");
-  const [isFocused, setIsFocused] = useState(false);
+  const [_isFocused, setIsFocused] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   
   const isDisabled = disabled || isLoading || (dailyUsage && dailyUsage.remaining === 0);

@@ -1,0 +1,179 @@
+"use client";
+
+import { semanticColors } from "@/lib/design-system/colors";
+import { typography } from "@/lib/design-system/typography";
+
+interface UsageInfo {
+  current: number;
+  limit: number;
+  remaining: number;
+  usageRate: number;
+}
+
+export interface LeftSidebarProps {
+  usage?: UsageInfo;
+  onQuickQuestion: (question: string) => void;
+  onClearChat?: () => void;
+  className?: string;
+}
+
+const quickQuestions = [
+  {
+    id: "cataract",
+    text: "백내장 수술 문의",
+    icon: "👁️",
+    question: "백내장 수술에 대해 문의하고 싶습니다. 수술 과정과 주의사항을 알려주세요."
+  },
+  {
+    id: "certificate",
+    text: "진단서 작성",
+    icon: "📋",
+    question: "진단서 작성이 필요합니다. 어떤 정보가 필요한지 안내해주세요."
+  },
+  {
+    id: "prescription",
+    text: "처방전 문의",
+    icon: "💊",
+    question: "처방전 작성에 대해 문의하고 싶습니다."
+  },
+  {
+    id: "consultation",
+    text: "일반 상담",
+    icon: "💬",
+    question: "안과 관련 상담을 받고 싶습니다."
+  }
+];
+
+export function LeftSidebar({ usage, onQuickQuestion, onClearChat, className = "" }: LeftSidebarProps) {
+  const getUsageColor = () => {
+    if (!usage) return semanticColors.text.tertiary;
+    if (usage.remaining === 0) return semanticColors.status.error;
+    if (usage.usageRate >= 80) return semanticColors.status.warning;
+    return semanticColors.status.success;
+  };
+
+  return (
+    <div className={`w-72 bg-white border-r border-gray-200 flex flex-col ${className}`}>
+      {/* 헤더 섹션 */}
+      <div className="p-4 border-b border-gray-200">
+        <div className="flex items-center gap-3 mb-3">
+          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-blue-100 border-2 border-blue-200">
+            <span className="text-xl">🤖</span>
+          </div>
+          <h1 style={{ ...typography.heading.h4, color: semanticColors.text.primary }}>
+            아이보틀 챗봇
+          </h1>
+        </div>
+        
+        {onClearChat && (
+          <button
+            onClick={onClearChat}
+            className="w-full px-3 py-2 text-sm rounded-lg hover:bg-gray-100 transition-colors font-medium border border-gray-200"
+            style={{ color: semanticColors.text.secondary }}
+          >
+            🔄 새 대화
+          </button>
+        )}
+      </div>
+
+      {usage && (
+        <div className="p-4 border-b border-gray-200">
+          <h3 style={{ ...typography.bodyBold[3], color: semanticColors.text.primary }} className="mb-3">
+            💡 오늘의 사용량
+          </h3>
+          
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <span style={{ ...typography.body[4], color: semanticColors.text.secondary }}>
+                사용된 횟수
+              </span>
+              <span style={{ ...typography.bodyBold[3], color: getUsageColor() }}>
+                {usage.current}/{usage.limit}
+              </span>
+            </div>
+            
+            <div className="w-full bg-gray-200 rounded-full h-2">
+              <div 
+                className="h-2 rounded-full transition-all duration-300"
+                style={{
+                  width: `${usage.usageRate}%`,
+                  backgroundColor: getUsageColor(),
+                }}
+              />
+            </div>
+            
+            <div className="text-center">
+              <span style={{ ...typography.body[4], color: semanticColors.text.tertiary }}>
+                남은 횟수: 
+              </span>
+              <span 
+                style={{ 
+                  ...typography.bodyBold[4],
+                  color: usage.remaining <= 5 ? semanticColors.status.warning : semanticColors.text.primary
+                }}
+                className="ml-1"
+              >
+                {usage.remaining}회
+              </span>
+            </div>
+            
+            {usage.remaining === 0 && (
+              <div 
+                className="mt-2 p-2 rounded-md text-center"
+                style={{
+                  backgroundColor: `${semanticColors.status.error}10`,
+                  borderColor: semanticColors.status.error,
+                }}
+              >
+                <span style={{ ...typography.body[4], color: semanticColors.status.error }}>
+                  ⚠️ 한도 초과
+                </span>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="flex-1 p-4">
+        <div className="mb-4">
+          <h3 style={{ ...typography.bodyBold[3], color: semanticColors.text.primary }}>
+            ⚡ 빠른 질문
+          </h3>
+          <p style={{ ...typography.body[4], color: semanticColors.text.tertiary }} className="text-xs mt-1">
+            클릭해서 시작하세요
+          </p>
+        </div>
+        
+        <div className="space-y-2">
+          {quickQuestions.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => onQuickQuestion(item.question)}
+              className="group w-full flex items-center gap-3 p-3 rounded-lg border transition-all duration-300 hover:shadow-md hover:scale-[1.01] active:scale-[0.99] text-left"
+              style={{
+                backgroundColor: semanticColors.background.tertiary,
+                borderColor: semanticColors.border.focus,
+                color: semanticColors.text.primary,
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = semanticColors.primary;
+                e.currentTarget.style.backgroundColor = semanticColors.background.primary;
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = semanticColors.border.focus;
+                e.currentTarget.style.backgroundColor = semanticColors.background.tertiary;
+              }}
+            >
+              <span className="text-xl group-hover:scale-110 transition-transform flex-shrink-0">
+                {item.icon}
+              </span>
+              <span style={typography.body[4]} className="font-medium leading-tight">
+                {item.text}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}

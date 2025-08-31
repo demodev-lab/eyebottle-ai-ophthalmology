@@ -21,10 +21,10 @@ export default function ChatbotV2Layout({
       }}
     >
       <StickyAppHeader
-        pageTitle="챗봇 V2"
+        pageTitle="아이보틀 챗봇"
         showDemoVideo={true}
         demoVideoUrl={DEMO_VIDEO_URLS.CHATBOT || "https://www.youtube.com/watch?v=example"}
-        demoVideoTitle={DEMO_VIDEO_TITLES.CHATBOT || "챗봇 V2 사용법"}
+        demoVideoTitle={DEMO_VIDEO_TITLES.CHATBOT || "아이보틀 챗봇 사용법"}
         customNavigation={(
           <div className="flex gap-1">
             <a
@@ -81,7 +81,7 @@ export default function ChatbotV2Layout({
             ...typography.bodyBold[4]
           }}
         >
-          V2 Beta
+          아이보틀 챗봇
         </div>
       </div>
     </div>
