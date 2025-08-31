@@ -37,22 +37,22 @@ const quickQuestions = [
 
 export function QuickActions({ onQuickQuestion, className = "" }: QuickActionsProps) {
   return (
-    <div className={`p-4 ${className}`}>
-      <div className="mb-3">
+    <div className={`w-64 p-4 border-l border-gray-200 bg-gray-50/30 ${className}`}>
+      <div className="mb-4">
         <h3 style={{ ...typography.bodyBold[3], color: semanticColors.text.secondary }}>
           ⚡ 빠른 질문
         </h3>
-        <p style={{ ...typography.body[4], color: semanticColors.text.tertiary }}>
-          자주 묻는 질문들을 클릭해보세요
+        <p style={{ ...typography.body[4], color: semanticColors.text.tertiary }} className="text-xs mt-1">
+          클릭해서 시작하세요
         </p>
       </div>
       
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className="space-y-2">
         {quickQuestions.map((item) => (
           <button
             key={item.id}
             onClick={() => onQuickQuestion(item.question)}
-            className="group flex items-center gap-3 p-3 rounded-lg border transition-all duration-300 hover:shadow-md hover:scale-[1.02] active:scale-[0.98]"
+            className="group w-full flex items-center gap-3 p-3 rounded-lg border transition-all duration-300 hover:shadow-md hover:scale-[1.01] active:scale-[0.99] text-left"
             style={{
               backgroundColor: semanticColors.background.secondary,
               borderColor: semanticColors.border.default,
@@ -67,10 +67,10 @@ export function QuickActions({ onQuickQuestion, className = "" }: QuickActionsPr
               e.currentTarget.style.backgroundColor = semanticColors.background.secondary;
             }}
           >
-            <span className="text-xl group-hover:scale-110 transition-transform">
+            <span className="text-xl group-hover:scale-110 transition-transform flex-shrink-0">
               {item.icon}
             </span>
-            <span style={typography.body[3]} className="text-left">
+            <span style={typography.body[4]} className="font-medium leading-tight">
               {item.text}
             </span>
           </button>
