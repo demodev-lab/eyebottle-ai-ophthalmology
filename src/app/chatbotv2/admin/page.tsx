@@ -284,7 +284,7 @@ export default function ChatbotV2AdminPage() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">챗봇 V2 관리자</h1>
+              <h1 className="text-2xl font-bold text-gray-900">아이보틀 챗봇 관리자</h1>
               <p className="text-gray-600 mt-1">시스템 설정 및 제공자 관리</p>
             </div>
             

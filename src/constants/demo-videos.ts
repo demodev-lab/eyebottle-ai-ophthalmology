@@ -26,7 +26,7 @@ export const DEMO_VIDEO_TITLES = {
   OVERVIEW: "전체 기능 데모",
   EXAM_RESULTS: "검진결과 데모영상",
   MYOCARE: "근시케어 데모영상",
-  CHATBOT: "AI 챗봇 데모영상",
+  CHATBOT: "아이보틀 챗봇 데모영상",
   CARTOONS: "안과 만화 데모영상",
 } as const;
 
@@ -72,7 +72,7 @@ export const LANDING_DEMO_VIDEOS: DemoVideo[] = [
   },
   {
     id: "ai-chatbot",
-    title: "AI 챗봇 Eye Bottle (Beta)",
+    title: "아이보틀 챗봇 (Beta)",
     description: "수술확인서와 진단서를 AI로 자동 작성하는 혁신적인 기능입니다.",
     url: DEMO_VIDEO_URLS.CHATBOT,
     thumbnail: "https://picsum.photos/480/270?random=3",
