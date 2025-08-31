@@ -73,7 +73,7 @@ export class ChatbotV2 {
       const conversationHistory = this.convertConversationHistory(request.conversation_history || []);
       
       // 2.5. 사용자 제공자 설정 가져오기
-      let userProviderConfig = undefined;
+      let userProviderConfig: { primary_provider?: 'gemini' | 'openai'; fallback_enabled?: boolean } | undefined = undefined;
       
       // provider_settings가 있으면 사용
       if (request.provider_settings) {
@@ -272,7 +272,7 @@ export class ChatbotV2 {
     return history
       .filter(msg => msg.role === 'user' || msg.role === 'assistant')
       .map(msg => ({
-        role: msg.role,
+        role: msg.role as 'user' | 'assistant',
         content: msg.content
       }));
   }

@@ -45,15 +45,19 @@ export interface ChatbotProvider {
   id: string;
   provider_name: 'gemini' | 'openai' | 'anthropic';
   priority: number;
-  is_active: boolean;
+  is_active?: boolean;
   api_key_env: string;
+  api_key?: string; // 런타임에 실제 API 키 (서버 사이드 전용)
   model_name: string;
+  model?: string; // 모델명 별칭
+  enabled?: boolean; // 활성화 상태 별칭
+  fallbackModel?: string; // 폴백 모델명
   max_tokens: number;
   temperature: number;
-  max_retries: number;
+  max_retries?: number;
   timeout_ms: number;
-  created_at: string;
-  updated_at: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 // 메시지
