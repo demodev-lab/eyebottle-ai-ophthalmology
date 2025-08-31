@@ -3,10 +3,14 @@
 import { useState, useEffect, useRef } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { chatbotV2Storage } from '@/lib/chatbot-v2/storage';
-import { UsageIndicator, UsageIndicatorCompact } from '@/components/chatbot-v2/usage-indicator';
+import { ChatMessage } from '@/components/chatbot-v2/chat/ChatMessage';
+import { ChatInput } from '@/components/chatbot-v2/chat/ChatInput';
+import { ChatHeader } from '@/components/chatbot-v2/chat/ChatHeader';
+import { ChatLayout } from '@/components/chatbot-v2/chat/ChatContainer';
+import { QuickActions } from '@/components/chatbot-v2/chat/QuickActions';
 import type { ChatbotV2SystemConfig, ChatbotV2ProviderConfig } from '@/lib/chatbot-v2/storage';
 
-interface ChatMessage {
+interface Message {
   id: string;
   role: 'user' | 'assistant';
   content: string;
@@ -24,8 +28,7 @@ interface DailyUsageInfo {
 
 export default function ChatbotV2Page() {
   const { user, isLoaded } = useUser();
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [inputMessage, setInputMessage] = useState('');
+  const [messages, setMessages] = useState<Message[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [systemConfig, setSystemConfig] = useState<ChatbotV2SystemConfig | null>(null);
   const [providerConfig, setProviderConfig] = useState<ChatbotV2ProviderConfig | null>(null);
@@ -34,7 +37,6 @@ export default function ChatbotV2Page() {
   const [usageError, setUsageError] = useState<string | null>(null);
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // 초기 설정 로드
   useEffect(() => {
@@ -113,27 +115,30 @@ export default function ChatbotV2Page() {
     }
   }, [systemConfig, messages.length]);
 
-  const handleSendMessage = async () => {
-    if (!inputMessage.trim() || isLoading || !user) return;
-
-    const userMessage: ChatMessage = {
+  const handleMessage = (messageContent: string) => {
+    const userMessage: Message = {
       id: `user_${Date.now()}`,
       role: 'user',
-      content: inputMessage.trim(),
+      content: messageContent,
       timestamp: new Date().toISOString()
     };
 
     setMessages(prev => [...prev, userMessage]);
-    setInputMessage('');
     setIsLoading(true);
     setError(null);
 
+    handleApiRequest(messageContent);
+  };
+
+  const handleApiRequest = async (messageContent: string) => {
+    if (!user) return;
+
     try {
-      console.log('📨 챗봇 V2 API 요청 시작:', inputMessage.substring(0, 50) + '...');
+      console.log('📨 챗봇 V2 API 요청 시작:', messageContent.substring(0, 50) + '...');
       
       // provider 설정 포함
       const requestBody: any = {
-        message: inputMessage.trim(),
+        message: messageContent.trim(),
         conversation_history: messages.slice(-5) // 최근 5개 메시지만 포함
       };
 
@@ -191,7 +196,7 @@ export default function ChatbotV2Page() {
         setUsageError(null);
       }
 
-      const assistantMessage: ChatMessage = {
+      const assistantMessage: Message = {
         id: `assistant_${Date.now()}`,
         role: 'assistant',
         content: data.message.content || data.message,
@@ -204,7 +209,7 @@ export default function ChatbotV2Page() {
     } catch (err: any) {
       console.error('❌ 챗봇 V2 API 오류:', err);
       
-      const errorMessage: ChatMessage = {
+      const errorMessage: Message = {
         id: `error_${Date.now()}`,
         role: 'assistant',
         content: `죄송합니다. 요청을 처리하는 중 오류가 발생했습니다.\n\n오류 내용: ${err.message}\n\n잠시 후 다시 시도해주세요.`,
@@ -215,14 +220,6 @@ export default function ChatbotV2Page() {
       setError(err.message);
     } finally {
       setIsLoading(false);
-      inputRef.current?.focus();
-    }
-  };
-
-  const handleKeyPress = (e: React.KeyboardEvent) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSendMessage();
     }
   };
 
@@ -249,161 +246,77 @@ export default function ChatbotV2Page() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
-      {/* 상태 표시 헤더 */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200/60 p-4 mb-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <h1 className="text-xl font-semibold text-gray-900">챗봇 V2</h1>
-            {providerConfig && (
-              <div className="flex items-center space-x-2">
-                <span className="text-sm text-gray-500">주 제공자:</span>
-                <div className={`px-2 py-1 rounded text-xs font-medium ${
-                  providerConfig.primary_provider === 'gemini' 
-                    ? 'bg-blue-100 text-blue-800' 
-                    : 'bg-green-100 text-green-800'
-                }`}>
-                  {providerConfig.primary_provider === 'gemini' ? '🤖 Gemini' : '🧠 OpenAI'}
-                </div>
-                {providerConfig.fallback_enabled && (
-                  <span className="text-xs text-gray-500">+ 폴백 활성화</span>
-                )}
-              </div>
-            )}
-          </div>
-          
-          <div className="flex items-center space-x-3">
-            {/* 사용량 표시 (컴팩트) */}
-            <div className="hidden sm:block">
-              <UsageIndicatorCompact usage={dailyUsage} />
-            </div>
+    <div className="p-4 max-w-full mx-auto">
+      {error && (
+        <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
+          <p className="text-sm text-red-700">⚠️ {error}</p>
+        </div>
+      )}
+
+      {usageError && (
+        <div className="mb-6 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p className="text-sm text-yellow-700">⚠️ 사용량 정보 로드 실패: {usageError}</p>
+        </div>
+      )}
+
+      <ChatLayout
+        header={
+          <ChatHeader
+            title="아이보틀 챗봇"
+            provider={providerConfig ? {
+              primary: providerConfig.primary_provider,
+              fallbackEnabled: false
+            } : undefined}
+            usage={dailyUsage ? {
+              current: dailyUsage.current,
+              limit: dailyUsage.limit,
+              remaining: dailyUsage.remaining,
+              usageRate: dailyUsage.usageRate
+            } : undefined}
+            onClearChat={clearMessages}
+          />
+        }
+        messages={
+          <>
+            {messages.map((message) => (
+              <ChatMessage
+                key={message.id}
+                role={message.role}
+                content={message.content}
+                timestamp={message.timestamp}
+                provider={message.provider}
+              />
+            ))}
             
-            <button
-              onClick={clearMessages}
-              className="px-3 py-1 text-sm text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors"
-            >
-              🗑️ 대화 초기화
-            </button>
-            <a
-              href="/chatbotv2/admin"
-              className="px-3 py-1 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
-            >
-              ⚙️ 설정
-            </a>
-          </div>
-        </div>
-        
-        {error && (
-          <div className="mt-3 p-3 bg-red-50 border border-red-200 rounded-lg">
-            <p className="text-sm text-red-700">⚠️ {error}</p>
-          </div>
-        )}
-
-        {usageError && (
-          <div className="mt-3 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
-            <p className="text-sm text-yellow-700">⚠️ 사용량 정보 로드 실패: {usageError}</p>
-          </div>
-        )}
-
-        {/* 사용량 상세 정보 (모바일에서도 표시) */}
-        {dailyUsage && (
-          <div className="mt-3">
-            <UsageIndicator usage={dailyUsage} showDetails={true} />
-          </div>
-        )}
-      </div>
-
-      {/* 채팅 영역 */}
-      <div className="bg-white rounded-xl shadow-sm border border-slate-200/60 flex flex-col h-[600px]">
-        {/* 메시지 목록 */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-4">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex ${message.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-3xl rounded-xl px-4 py-3 ${
-                  message.role === 'user'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-900'
-                }`}
-              >
-                <div className="whitespace-pre-wrap text-sm leading-relaxed">
-                  {message.content}
-                </div>
-                
-                {/* 메타 정보 */}
-                <div className={`text-xs mt-2 flex items-center justify-between ${
-                  message.role === 'user' ? 'text-blue-100' : 'text-gray-500'
-                }`}>
-                  <span>{new Date(message.timestamp).toLocaleTimeString()}</span>
-                  {message.provider && (
-                    <span className="ml-2">
-                      {message.provider === 'gemini' ? '🤖 Gemini' : '🧠 OpenAI'}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-          ))}
-          
-          {isLoading && (
-            <div className="flex justify-start">
-              <div className="bg-gray-100 rounded-xl px-4 py-3 max-w-xs">
-                <div className="flex items-center space-x-2">
-                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-600"></div>
-                  <span className="text-sm text-gray-600">응답 생성 중...</span>
-                </div>
-              </div>
-            </div>
-          )}
-          
-          <div ref={messagesEndRef} />
-        </div>
-
-        {/* 입력 영역 */}
-        <div className="border-t border-gray-200 p-4">
-          <div className="flex space-x-3">
-            <textarea
-              ref={inputRef}
-              value={inputMessage}
-              onChange={(e) => setInputMessage(e.target.value)}
-              onKeyPress={handleKeyPress}
-              placeholder="메시지를 입력하세요... (Shift+Enter: 줄바꿈, Enter: 전송)"
-              className="flex-1 resize-none rounded-lg border border-gray-300 px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-              rows={3}
-              disabled={isLoading}
-            />
-            <button
-              onClick={handleSendMessage}
-              disabled={!inputMessage.trim() || isLoading || (dailyUsage && dailyUsage.remaining === 0)}
-              className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-              title={dailyUsage && dailyUsage.remaining === 0 ? '일일 사용량 한도에 도달했습니다' : ''}
-            >
-              {isLoading ? (
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white"></div>
-              ) : (
-                '전송'
-              )}
-            </button>
-          </div>
-          
-          <div className="mt-2 flex items-center justify-between text-xs text-gray-500">
-            <span>
-              💡 의료 문서 작성을 위해 환자명, 진단명, 날짜 등 정확한 정보를 제공해주세요.
-            </span>
-            {dailyUsage && (
-              <span className={`flex items-center gap-1 ${
-                dailyUsage.remaining === 0 ? 'text-red-600' : 
-                dailyUsage.usageRate >= 80 ? 'text-orange-600' : 'text-gray-500'
-              }`}>
-                📊 남은 횟수: {dailyUsage.remaining}회
-              </span>
+            {messages.length === 1 && messages[0].id === 'welcome' && (
+              <QuickActions onQuickQuestion={handleMessage} />
             )}
-          </div>
-        </div>
-      </div>
+            
+            {isLoading && (
+              <ChatMessage
+                role="assistant"
+                content=""
+                timestamp={new Date().toISOString()}
+                isLoading={true}
+              />
+            )}
+            
+            <div ref={messagesEndRef} />
+          </>
+        }
+        input={
+          <ChatInput
+            onSendMessage={handleMessage}
+            isLoading={isLoading}
+            dailyUsage={dailyUsage ? {
+              remaining: dailyUsage.remaining,
+              limit: dailyUsage.limit
+            } : undefined}
+            placeholder="💡 의료 문서 작성을 위해 환자명, 진단명, 날짜 등 정확한 정보를 제공해주세요."
+          />
+        }
+        containerHeight="600px"
+      />
     </div>
   );
 }

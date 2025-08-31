@@ -9,6 +9,8 @@ import { useEffect, useState } from 'react';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
 import { AlertTriangle, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { semanticColors } from '@/lib/design-system/colors';
+import { typography } from '@/lib/design-system/typography';
 
 interface DailyUsageInfo {
   current: number;
@@ -60,8 +62,16 @@ export function UsageIndicator({ usage, className = '', showDetails = true }: Us
   if (!usage) {
     return (
       <div className={`flex items-center gap-2 ${className}`}>
-        <div className="w-4 h-4 bg-gray-200 rounded-full animate-pulse" />
-        <span className="text-sm text-gray-500">사용량 로딩 중...</span>
+        <div 
+          className="w-4 h-4 rounded-full animate-pulse" 
+          style={{ backgroundColor: semanticColors.border.light }}
+        />
+        <span 
+          className="text-sm"
+          style={{ color: semanticColors.text.tertiary, ...typography.body[3] }}
+        >
+          사용량 로딩 중...
+        </span>
       </div>
     );
   }
@@ -81,32 +91,32 @@ export function UsageIndicator({ usage, className = '', showDetails = true }: Us
     switch (level) {
       case 'exceeded':
         return {
-          color: 'bg-red-500',
-          textColor: 'text-red-600',
+          color: semanticColors.status.error,
+          textColor: semanticColors.status.error,
           badgeVariant: 'destructive' as const,
           icon: XCircle,
           message: '사용량 초과'
         };
       case 'critical':
         return {
-          color: 'bg-orange-500',
-          textColor: 'text-orange-600',
+          color: semanticColors.status.warning,
+          textColor: semanticColors.status.warning,
           badgeVariant: 'destructive' as const,
           icon: AlertTriangle,
           message: '사용량 임계'
         };
       case 'warning':
         return {
-          color: 'bg-yellow-500',
-          textColor: 'text-yellow-600',
+          color: semanticColors.status.warning,
+          textColor: semanticColors.status.warning,
           badgeVariant: 'outline' as const,
           icon: AlertTriangle,
           message: '사용량 경고'
         };
       default:
         return {
-          color: 'bg-green-500',
-          textColor: 'text-green-600',
+          color: semanticColors.status.success,
+          textColor: semanticColors.status.success,
           badgeVariant: 'outline' as const,
           icon: CheckCircle,
           message: '정상'
@@ -122,8 +132,11 @@ export function UsageIndicator({ usage, className = '', showDetails = true }: Us
       {/* 메인 표시 */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <StatusIcon className={`w-4 h-4 ${status.textColor}`} />
-          <span className="text-sm font-medium">
+          <StatusIcon className="w-4 h-4" style={{ color: status.textColor }} />
+          <span 
+            className="font-medium"
+            style={{ ...typography.bodyBold[3], color: semanticColors.text.primary }}
+          >
             오늘 사용량: {usage.current}/{usage.limit}
           </span>
           <Badge variant={status.badgeVariant} className="text-xs">
@@ -132,7 +145,10 @@ export function UsageIndicator({ usage, className = '', showDetails = true }: Us
         </div>
         
         {showDetails && (
-          <div className="flex items-center gap-1 text-xs text-gray-500">
+          <div 
+            className="flex items-center gap-1"
+            style={{ ...typography.body[4], color: semanticColors.text.tertiary }}
+          >
             <Clock className="w-3 h-3" />
             {timeToReset}
           </div>
@@ -149,7 +165,10 @@ export function UsageIndicator({ usage, className = '', showDetails = true }: Us
         
         {/* 상세 정보 */}
         {showDetails && (
-          <div className="flex justify-between text-xs text-gray-500">
+          <div 
+            className="flex justify-between"
+            style={{ ...typography.body[4], color: semanticColors.text.tertiary }}
+          >
             <span>남은 횟수: {usage.remaining}회</span>
             <span>{status.message}</span>
           </div>
@@ -158,18 +177,34 @@ export function UsageIndicator({ usage, className = '', showDetails = true }: Us
 
       {/* 경고 메시지 */}
       {warningLevel === 'critical' && (
-        <div className="flex items-center gap-2 p-2 bg-orange-50 border border-orange-200 rounded-lg">
-          <AlertTriangle className="w-4 h-4 text-orange-600" />
-          <span className="text-sm text-orange-800">
+        <div 
+          className="flex items-center gap-2 p-2 rounded-lg border"
+          style={{
+            backgroundColor: `${semanticColors.status.warning}10`,
+            borderColor: semanticColors.status.warning
+          }}
+        >
+          <AlertTriangle className="w-4 h-4" style={{ color: semanticColors.status.warning }} />
+          <span 
+            style={{ ...typography.body[3], color: semanticColors.status.warning }}
+          >
             {usage.remaining}회만 더 사용 가능합니다
           </span>
         </div>
       )}
 
       {warningLevel === 'exceeded' && (
-        <div className="flex items-center gap-2 p-2 bg-red-50 border border-red-200 rounded-lg">
-          <XCircle className="w-4 h-4 text-red-600" />
-          <span className="text-sm text-red-800">
+        <div 
+          className="flex items-center gap-2 p-2 rounded-lg border"
+          style={{
+            backgroundColor: `${semanticColors.status.error}10`,
+            borderColor: semanticColors.status.error
+          }}
+        >
+          <XCircle className="w-4 h-4" style={{ color: semanticColors.status.error }} />
+          <span 
+            style={{ ...typography.body[3], color: semanticColors.status.error }}
+          >
             일일 사용량을 모두 사용했습니다. {timeToReset}
           </span>
         </div>
@@ -185,8 +220,15 @@ export function UsageIndicatorCompact({ usage, className = '' }: UsageIndicatorP
   if (!usage) {
     return (
       <div className={`flex items-center gap-1 ${className}`}>
-        <div className="w-3 h-3 bg-gray-200 rounded-full animate-pulse" />
-        <span className="text-xs text-gray-500">로딩...</span>
+        <div 
+          className="w-3 h-3 rounded-full animate-pulse" 
+          style={{ backgroundColor: semanticColors.border.light }}
+        />
+        <span 
+          style={{ ...typography.body[4], color: semanticColors.text.tertiary }}
+        >
+          로딩...
+        </span>
       </div>
     );
   }
@@ -197,21 +239,35 @@ export function UsageIndicatorCompact({ usage, className = '' }: UsageIndicatorP
 
   const getColor = (level: string) => {
     switch (level) {
-      case 'exceeded': return 'text-red-600';
-      case 'critical': return 'text-orange-600';
-      case 'warning': return 'text-yellow-600';
-      default: return 'text-green-600';
+      case 'exceeded': return semanticColors.status.error;
+      case 'critical': return semanticColors.status.warning;
+      case 'warning': return semanticColors.status.warning;
+      default: return semanticColors.status.success;
+    }
+  };
+
+  const getBgColor = (level: string) => {
+    switch (level) {
+      case 'exceeded': return semanticColors.status.error;
+      case 'critical': return semanticColors.status.warning;
+      case 'warning': return semanticColors.status.warning;
+      default: return semanticColors.status.success;
     }
   };
 
   return (
     <div className={`flex items-center gap-1 ${className}`}>
-      <div className={`w-2 h-2 rounded-full ${
-        warningLevel === 'exceeded' ? 'bg-red-500' :
-        warningLevel === 'critical' ? 'bg-orange-500' :
-        warningLevel === 'warning' ? 'bg-yellow-500' : 'bg-green-500'
-      }`} />
-      <span className={`text-xs font-medium ${getColor(warningLevel)}`}>
+      <div 
+        className="w-2 h-2 rounded-full" 
+        style={{ backgroundColor: getBgColor(warningLevel) }}
+      />
+      <span 
+        className="font-medium"
+        style={{ 
+          ...typography.bodyBold[4], 
+          color: getColor(warningLevel) 
+        }}
+      >
         {usage.current}/{usage.limit}
       </span>
     </div>

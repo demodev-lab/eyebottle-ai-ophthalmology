@@ -27,6 +27,15 @@ body {
   .animate-indicator1 {
     animation: indicator1 10s infinite ease-in-out;
   }
+
+  /* ChatBot V2 메시지 애니메이션 */
+  .animate-slide-in-left {
+    animation: slideInLeft 0.4s ease-out forwards;
+  }
+  
+  .animate-slide-in-right {
+    animation: slideInRight 0.4s ease-out forwards;
+  }
   
   .animate-indicator2 {
     animation: indicator2 10s infinite ease-in-out;
@@ -523,5 +532,30 @@ body {
   .recommendation-card {
     background-color: #e0f2fe !important; /* bg-blue-50 */
     border-color: #bfdbfe !important;     /* border-blue-200 */
+  }
+}
+
+/* ==========================================
+   ChatBot V2 애니메이션 키프레임
+   ========================================== */
+@keyframes slideInLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+  }
+}
+
+@keyframes slideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(20px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0) scale(1);
   }
 }
