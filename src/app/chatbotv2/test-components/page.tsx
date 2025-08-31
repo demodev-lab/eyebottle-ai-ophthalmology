@@ -4,10 +4,10 @@ import { useState } from "react";
 import { ChatMessage } from "@/components/chatbot-v2/chat/ChatMessage";
 import { ChatInput } from "@/components/chatbot-v2/chat/ChatInput";
 import { ChatHeader } from "@/components/chatbot-v2/chat/ChatHeader";
-import { ChatContainer, ChatLayout } from "@/components/chatbot-v2/chat/ChatContainer";
+import { ChatLayout } from "@/components/chatbot-v2/chat/ChatContainer";
 
 export default function TestComponentsPage() {
-  const [testInput, setTestInput] = useState("");
+  const [_testInput, _setTestInput] = useState("");
   const [messages, setMessages] = useState<Array<{ id: string; role: "user" | "assistant"; content: string; timestamp: string; provider?: string }>>([]);
 
   const testMessages = [
