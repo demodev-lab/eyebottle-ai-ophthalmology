@@ -19,22 +19,22 @@ export interface LeftSidebarProps {
 
 const quickQuestions = [
   {
-    id: "cataract",
-    text: "백내장 수술 문의",
-    icon: "👁️",
-    question: "백내장 수술에 대해 문의하고 싶습니다. 수술 과정과 주의사항을 알려주세요."
-  },
-  {
-    id: "certificate",
-    text: "진단서 작성",
+    id: "surgery_cert",
+    text: "수술확인서 작성",
     icon: "📋",
-    question: "진단서 작성이 필요합니다. 어떤 정보가 필요한지 안내해주세요."
+    question: "백내장 수술확인서 작성해주세요. 환자명: 홍길동, 수술일: 2024년 1월 15일"
   },
   {
-    id: "prescription",
-    text: "처방전 문의",
-    icon: "💊",
-    question: "처방전 작성에 대해 문의하고 싶습니다."
+    id: "english_translation",
+    text: "영문 진단서 번역",
+    icon: "🌐",
+    question: "한글 진단서를 영문으로 번역해주세요."
+  },
+  {
+    id: "disability_info",
+    text: "진단 기준 조회",
+    icon: "📄",
+    question: "장애/병사용/운전면허/상해 진단 기준을 알려주세요."
   },
   {
     id: "consultation",
