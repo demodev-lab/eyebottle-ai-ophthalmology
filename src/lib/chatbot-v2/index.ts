@@ -66,8 +66,13 @@ export class ChatbotV2 {
       const _manager = getProviderManager();
       console.log('✅ Provider Manager 인스턴스 획득 완료');
       
-      // 1. 프롬프트 조합 (파일 + DB + 전달받은 설정 + 전달받은 예시)
-      const fullPrompt = await assembleFullPrompt(request.user_id, request.systemConfig, request.user_examples);
+      // 1. 프롬프트 조합 (파일 + DB + 전달받은 설정 + 전달받은 예시 + 병원 정보)
+      const fullPrompt = await assembleFullPrompt(
+        request.user_id, 
+        request.systemConfig, 
+        request.user_examples,
+        request.hospitalProfile
+      );
       
       // 2. 대화 히스토리 변환
       const conversationHistory = this.convertConversationHistory(request.conversation_history || []);
@@ -166,8 +171,13 @@ export class ChatbotV2 {
     try {
       console.log(`💬 챗봇 V2 요청 처리 (${request.provider}): ${request.user_id}`);
       
-      // 1. 프롬프트 조합 (전달받은 예시 포함)
-      const fullPrompt = await assembleFullPrompt(request.user_id, request.systemConfig, request.user_examples);
+      // 1. 프롬프트 조합 (전달받은 예시 + 병원 정보 포함)
+      const fullPrompt = await assembleFullPrompt(
+        request.user_id, 
+        request.systemConfig, 
+        request.user_examples,
+        request.hospitalProfile
+      );
       
       // 2. 대화 히스토리 변환
       const conversationHistory = this.convertConversationHistory(request.conversation_history || []);

@@ -9,18 +9,20 @@ import {
   ensureSystemConfig
 } from './localstorage-example-loader';
 import { getDefaultSystemPrompt, getDefaultMedicalCriteria } from '../config/server-config';
-import type { PromptComponents, ChatbotUserExample, ChatbotRequest } from '../types';
+import type { PromptComponents, ChatbotUserExample, ChatbotRequest, HospitalProfile } from '../types';
 
 /**
- * 전체 프롬프트 조합 (시스템 프롬프트 + 의료 기준 + Few-shot 예시)
+ * 전체 프롬프트 조합 (시스템 프롬프트 + 의료 기준 + Few-shot 예시 + 병원 정보)
  * @param userId 사용자 ID
  * @param passedSystemConfig 클라이언트에서 전달받은 시스템 설정 (optional)
  * @param passedExamples 클라이언트에서 전달받은 활성 사용자 예시 (optional)
+ * @param hospitalProfile 클라이언트에서 전달받은 병원 프로필 (optional)
  */
 export async function assembleFullPrompt(
   userId: string,
   passedSystemConfig?: ChatbotRequest['systemConfig'],
-  passedExamples?: ChatbotUserExample[]
+  passedExamples?: ChatbotUserExample[],
+  hospitalProfile?: HospitalProfile
 ): Promise<string> {
   try {
     console.log(`🔧 프롬프트 조합 시작: ${userId}`);
@@ -36,7 +38,23 @@ export async function assembleFullPrompt(
     // 1. 시스템 프롬프트를 최상단에 배치
     let fullPrompt = '## 세부 지침\n' + systemPrompt + '\n\n';
     
-    // 2. 의료 기준 (전달값 우선)
+    // 2. 병원 정보 섹션 (있는 경우)
+    if (hospitalProfile) {
+      console.log('🏥 병원 프로필 정보 추가');
+      fullPrompt += '## 🏥 병원 정보\n';
+      fullPrompt += `- **의사명**: ${hospitalProfile.doctor_name}\n`;
+      fullPrompt += `- **병원명**: ${hospitalProfile.hospital_name}\n`;
+      fullPrompt += `- **병원 주소**: ${hospitalProfile.hospital_address}\n`;
+      if (hospitalProfile.hospital_phone) {
+        fullPrompt += `- **전화번호**: ${hospitalProfile.hospital_phone}\n`;
+      }
+      if (hospitalProfile.license_number) {
+        fullPrompt += `- **의사 면허번호**: ${hospitalProfile.license_number}\n`;
+      }
+      fullPrompt += '\n💡 **중요**: 의료 문서 작성 시 위의 병원 정보를 자동으로 포함하세요.\n\n';
+    }
+    
+    // 3. 의료 기준 (전달값 우선)
     let medicalCriteriaSection = '';
     if (passedSystemConfig?.medical_criteria) {
       console.log('✨ 관리자 설정 의료 기준 사용');
@@ -59,7 +77,7 @@ export async function assembleFullPrompt(
     }
     fullPrompt += medicalCriteriaSection;
     
-    // 3. Few-shot 예시 (전달 예시 우선, 최대 3개)
+    // 4. Few-shot 예시 (전달 예시 우선, 최대 3개) - 병원 정보로 플레이스홀더 치환
     const userExamples = (passedExamples && passedExamples.length > 0) 
       ? passedExamples 
       : await getUserExamples(userId);
@@ -72,7 +90,11 @@ export async function assembleFullPrompt(
       const limited = userExamples
         .sort((a, b) => a.order_index - b.order_index)
         .slice(0, 3);
-      fullPrompt += buildFewShotSection(limited) + '\n\n';
+      
+      // 병원 정보로 플레이스홀더 치환
+      const processedExamples = hospitalProfile ? replacePlaceholdersInExamples(limited, hospitalProfile) : limited;
+      
+      fullPrompt += buildFewShotSection(processedExamples) + '\n\n';
       console.log(`📚 활성 Few-shot 예시 ${limited.length}개 추가됨`);
       
       // 예시가 있는 경우 강조 문구 추가
@@ -281,6 +303,34 @@ function getBaseSystemPrompt(): string {
 - 한국 의료 환경과 보험 체계에 맞는 정보 제공
 - 간결하고 실용적인 답변
 - 필요시 관련 의학 문헌이나 가이드라인 인용`;
+}
+
+/**
+ * 플레이스홀더를 병원 정보로 치환
+ */
+function replacePlaceholdersInExamples(
+  examples: ChatbotUserExample[], 
+  hospitalProfile: HospitalProfile
+): ChatbotUserExample[] {
+  return examples.map(example => ({
+    ...example,
+    input_example: replacePlaceholders(example.input_example, hospitalProfile),
+    output_example: replacePlaceholders(example.output_example, hospitalProfile)
+  }));
+}
+
+/**
+ * 텍스트 내 플레이스홀더 치환
+ */
+function replacePlaceholders(text: string, hospitalProfile: HospitalProfile): string {
+  return text
+    .replace(/\[의사명\]/g, hospitalProfile.doctor_name)
+    .replace(/\[병원명\]/g, hospitalProfile.hospital_name)
+    .replace(/\[병원 주소\]/g, hospitalProfile.hospital_address)
+    .replace(/\[병원주소\]/g, hospitalProfile.hospital_address)
+    .replace(/\[전화번호\]/g, hospitalProfile.hospital_phone || '[전화번호]')
+    .replace(/\[의사 면허번호\]/g, hospitalProfile.license_number || '[의사 면허번호]')
+    .replace(/\[면허번호\]/g, hospitalProfile.license_number || '[면허번호]');
 }
 
 /**

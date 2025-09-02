@@ -3,10 +3,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { useUser } from '@clerk/nextjs';
 import { chatbotV2Storage, examplesStorage } from '@/lib/chatbot-v2/storage';
+import { getUserProfile } from '@/lib/supabase-storage';
 import { ChatMessage } from '@/components/chatbot-v2/chat/ChatMessage';
 import { ChatInput } from '@/components/chatbot-v2/chat/ChatInput';
 import { LeftSidebar } from '@/components/chatbot-v2/chat/LeftSidebar';
 import type { ChatbotV2SystemConfig, ChatbotV2ProviderConfig } from '@/lib/chatbot-v2/storage';
+import type { HospitalProfile } from '@/lib/chatbot-v2/types';
 
 interface Message {
   id: string;
@@ -30,6 +32,7 @@ export default function ChatbotV2Page() {
   const [isLoading, setIsLoading] = useState(false);
   const [systemConfig, setSystemConfig] = useState<ChatbotV2SystemConfig | null>(null);
   const [providerConfig, setProviderConfig] = useState<ChatbotV2ProviderConfig | null>(null);
+  const [hospitalProfile, setHospitalProfile] = useState<HospitalProfile | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dailyUsage, setDailyUsage] = useState<DailyUsageInfo | null>(null);
   const [usageError, setUsageError] = useState<string | null>(null);
@@ -78,6 +81,41 @@ export default function ChatbotV2Page() {
 
     if (isLoaded && user) {
       loadUsageInfo();
+    }
+  }, [user, isLoaded]);
+
+  // 병원 프로필 로드
+  useEffect(() => {
+    const loadHospitalProfile = async () => {
+      if (!user) return;
+      
+      try {
+        console.log('🏥 병원 프로필 로드 중...');
+        const profile = await getUserProfile();
+        
+        if (profile) {
+          const hospitalData: HospitalProfile = {
+            doctor_name: profile.doctor_name || '',
+            hospital_name: profile.hospital_name || '',
+            hospital_address: profile.hospital_address || '',
+            hospital_phone: profile.hospital_phone,
+            license_number: profile.license_number,
+            logo_url: profile.logo_url
+          };
+          
+          setHospitalProfile(hospitalData);
+          console.log('✅ 병원 프로필 로드 완료:', hospitalData.hospital_name);
+        } else {
+          console.log('📋 병원 프로필 없음');
+        }
+      } catch (err) {
+        console.error('❌ 병원 프로필 로드 실패:', err);
+        // 병원 프로필 로드 실패는 무시 (선택사항)
+      }
+    };
+    
+    if (isLoaded && user) {
+      loadHospitalProfile();
     }
   }, [user, isLoaded]);
 
@@ -176,6 +214,12 @@ export default function ChatbotV2Page() {
       } catch (exampleError) {
         console.error('❌ 예시 로드 실패:', exampleError);
         // 예시 로드 실패는 요청을 중단하지 않음
+      }
+
+      // 병원 프로필 포함
+      if (hospitalProfile) {
+        requestBody.hospitalProfile = hospitalProfile;
+        console.log('🏥 병원 프로필 포함:', hospitalProfile.hospital_name);
       }
 
       const response = await fetch('/api/chatbot-v2', {

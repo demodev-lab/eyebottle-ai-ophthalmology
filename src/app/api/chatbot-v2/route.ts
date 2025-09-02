@@ -72,7 +72,8 @@ export async function POST(request: NextRequest) {
       provider_preference,
       provider_settings,  // 추가: 클라이언트에서 전달한 제공자 설정
       systemConfig,  // 추가: 클라이언트에서 전달한 시스템 설정 (관리자 설정)
-      user_examples  // 추가: 클라이언트에서 전달한 활성 사용자 예시
+      user_examples,  // 추가: 클라이언트에서 전달한 활성 사용자 예시
+      hospitalProfile  // 추가: 클라이언트에서 전달한 병원/의사 정보
     } = body;
     
     // 4. 요청 유효성 검사
@@ -98,7 +99,8 @@ export async function POST(request: NextRequest) {
       provider_preference: provider_preference || provider_settings?.primary_provider,
       provider_settings,  // 전체 설정 전달
       systemConfig,  // 시스템 설정 전달 (관리자가 설정한 프롬프트와 의료 기준)
-      user_examples  // 사용자 예시 전달 (localStorage에서 읽은 활성 예시)
+      user_examples,  // 사용자 예시 전달 (localStorage에서 읽은 활성 예시)
+      hospitalProfile  // 병원 프로필 전달 (Supabase에서 읽은 병원/의사 정보)
     };
     
     console.log(`📨 챗봇 V2 API 요청: ${chatbotRequest.user_id}, ${message.substring(0, 50)}...`);
@@ -119,6 +121,15 @@ export async function POST(request: NextRequest) {
     // 사용자 예시 전달 확인 로그
     if (user_examples && user_examples.length > 0) {
       console.log(`📚 클라이언트에서 전달된 활성 예시 ${user_examples.length}개`);
+    }
+    
+    // 병원 프로필 전달 확인 로그
+    if (hospitalProfile) {
+      console.log('🏥 병원 프로필 전달됨:', {
+        doctor_name: hospitalProfile.doctor_name,
+        hospital_name: hospitalProfile.hospital_name,
+        has_address: !!hospitalProfile.hospital_address
+      });
     }
     
     // 6. 챗봇 응답 생성

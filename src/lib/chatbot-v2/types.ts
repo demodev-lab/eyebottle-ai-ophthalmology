@@ -73,6 +73,16 @@ export interface ChatMessage {
   };
 }
 
+// 병원 프로필 타입 (의사 정보)
+export interface HospitalProfile {
+  doctor_name: string;
+  hospital_name: string;
+  hospital_address: string;
+  hospital_phone?: string;
+  license_number?: string;
+  logo_url?: string | null;
+}
+
 // 챗봇 요청
 export interface ChatbotRequest {
   message: string;
@@ -95,6 +105,8 @@ export interface ChatbotRequest {
   };
   // 클라이언트에서 전달하는 활성 사용자 예시 (localStorage에서 읽은 값)
   user_examples?: ChatbotUserExample[];
+  // 클라이언트에서 전달하는 병원/의사 정보 (Supabase에서 읽은 값)
+  hospitalProfile?: HospitalProfile;
 }
 
 // 챗봇 응답
