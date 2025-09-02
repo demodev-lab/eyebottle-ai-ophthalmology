@@ -71,7 +71,8 @@ export async function POST(request: NextRequest) {
       conversation_history = [], 
       provider_preference,
       provider_settings,  // 추가: 클라이언트에서 전달한 제공자 설정
-      systemConfig  // 추가: 클라이언트에서 전달한 시스템 설정 (관리자 설정)
+      systemConfig,  // 추가: 클라이언트에서 전달한 시스템 설정 (관리자 설정)
+      user_examples  // 추가: 클라이언트에서 전달한 활성 사용자 예시
     } = body;
     
     // 4. 요청 유효성 검사
@@ -96,7 +97,8 @@ export async function POST(request: NextRequest) {
       conversation_history: Array.isArray(conversation_history) ? conversation_history : [],
       provider_preference: provider_preference || provider_settings?.primary_provider,
       provider_settings,  // 전체 설정 전달
-      systemConfig  // 시스템 설정 전달 (관리자가 설정한 프롬프트와 의료 기준)
+      systemConfig,  // 시스템 설정 전달 (관리자가 설정한 프롬프트와 의료 기준)
+      user_examples  // 사용자 예시 전달 (localStorage에서 읽은 활성 예시)
     };
     
     console.log(`📨 챗봇 V2 API 요청: ${chatbotRequest.user_id}, ${message.substring(0, 50)}...`);
@@ -112,6 +114,11 @@ export async function POST(request: NextRequest) {
       });
     } else {
       console.log('⚠️ 시스템 설정이 전달되지 않음 (기본값 사용)');
+    }
+    
+    // 사용자 예시 전달 확인 로그
+    if (user_examples && user_examples.length > 0) {
+      console.log(`📚 클라이언트에서 전달된 활성 예시 ${user_examples.length}개`);
     }
     
     // 6. 챗봇 응답 생성

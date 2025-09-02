@@ -15,31 +15,28 @@ import type { PromptComponents, ChatbotUserExample, ChatbotRequest } from '../ty
  * 전체 프롬프트 조합 (시스템 프롬프트 + 의료 기준 + Few-shot 예시)
  * @param userId 사용자 ID
  * @param passedSystemConfig 클라이언트에서 전달받은 시스템 설정 (optional)
+ * @param passedExamples 클라이언트에서 전달받은 활성 사용자 예시 (optional)
  */
 export async function assembleFullPrompt(
   userId: string,
-  passedSystemConfig?: ChatbotRequest['systemConfig']
+  passedSystemConfig?: ChatbotRequest['systemConfig'],
+  passedExamples?: ChatbotUserExample[]
 ): Promise<string> {
   try {
     console.log(`🔧 프롬프트 조합 시작: ${userId}`);
     
-    // 1. 간단한 역할 정의 (최소화)
-    let fullPrompt = '당신은 안과 의료진을 위한 전문 AI 어시스턴트입니다.\n\n';
+    // 0. 시스템 프롬프트 결정 (전달값 우선)
+    const systemPrompt = passedSystemConfig?.system_prompt || getDefaultSystemPrompt();
+    console.log('🧩 시스템 프롬프트 사용:', {
+      from: passedSystemConfig?.system_prompt ? 'client' : 'default',
+      length: systemPrompt.length,
+      head: systemPrompt.slice(0, 80)
+    });
     
-    // 2. 사용자 Few-shot 예시 (OpenAI는 효과 제한적이므로 줄임)
-    const userExamples = await getUserExamples(userId);
-    let fewShotSection = '';
-    if (userExamples.length > 0) {
-      // OpenAI는 Few-Shot 효과가 제한적이므로 2-3개로 제한
-      const limitedExamples = userExamples.slice(0, 3);
-      fewShotSection = buildFewShotSection(limitedExamples);
-      console.log(`📚 활성 Few-shot 예시 ${limitedExamples.length}개 추가됨 (OpenAI 최적화)`);
-      fullPrompt += fewShotSection + '\n\n';
-    } else {
-      console.log('📝 활성화된 사용자 예시 없음');
-    }
+    // 1. 시스템 프롬프트를 최상단에 배치
+    let fullPrompt = '## 세부 지침\n' + systemPrompt + '\n\n';
     
-    // 3. 의료 기준 정보 (예시 다음에 배치)
+    // 2. 의료 기준 (전달값 우선)
     let medicalCriteriaSection = '';
     if (passedSystemConfig?.medical_criteria) {
       console.log('✨ 관리자 설정 의료 기준 사용');
@@ -54,35 +51,37 @@ export async function assembleFullPrompt(
         .join('\n');
       
       if (medicalCriteria) {
-        medicalCriteriaSection = '## 의료 기준 정보' + medicalCriteria;
+        medicalCriteriaSection = '## 의료 기준 정보' + medicalCriteria + '\n\n';
       }
     } else {
       console.log('📋 서버 기본 의료 기준 사용');
-      medicalCriteriaSection = getDefaultMedicalCriteria();
+      medicalCriteriaSection = getDefaultMedicalCriteria() + '\n\n';
+    }
+    fullPrompt += medicalCriteriaSection;
+    
+    // 3. Few-shot 예시 (전달 예시 우선, 최대 3개)
+    const userExamples = (passedExamples && passedExamples.length > 0) 
+      ? passedExamples 
+      : await getUserExamples(userId);
+    
+    if (passedExamples?.length) {
+      console.log(`📱 클라이언트 전달 예시 사용: ${passedExamples.length}개`);
     }
     
-    if (medicalCriteriaSection) {
-      fullPrompt += medicalCriteriaSection + '\n\n';
-    }
-    
-    // 4. 상세 시스템 프롬프트 (마지막에 배치)
-    let systemPrompt = '';
-    if (passedSystemConfig?.system_prompt) {
-      console.log('✨ 관리자 설정 시스템 프롬프트 사용 (길이:', passedSystemConfig.system_prompt.length, '자)');
-      systemPrompt = passedSystemConfig.system_prompt;
-    } else {
-      console.log('📋 서버 기본 시스템 프롬프트 사용');
-      systemPrompt = getDefaultSystemPrompt();
-    }
-    
-    fullPrompt += '## 세부 지침\n' + systemPrompt;
-    
-    // 5. 최종 강조 (예시가 있는 경우만)
     if (userExamples.length > 0) {
-      fullPrompt += '\n\n💡 중요: 위에 제시된 예시들의 스타일과 형식을 반드시 따라주세요.';
+      const limited = userExamples
+        .sort((a, b) => a.order_index - b.order_index)
+        .slice(0, 3);
+      fullPrompt += buildFewShotSection(limited) + '\n\n';
+      console.log(`📚 활성 Few-shot 예시 ${limited.length}개 추가됨`);
+      
+      // 예시가 있는 경우 강조 문구 추가
+      fullPrompt += '💡 중요: 위에 제시된 예시들의 스타일과 형식을 반드시 따라주세요.';
+    } else {
+      console.log('📝 활성화된 사용자 예시 없음');
     }
     
-    console.log(`✅ 프롬프트 조합 완료: ${fullPrompt.length}자 (활성 예시: ${Math.min(userExamples.length, 5)}개)`);
+    console.log(`✅ 프롬프트 조합 완료: ${fullPrompt.length}자`);
     return fullPrompt;
     
   } catch (error) {

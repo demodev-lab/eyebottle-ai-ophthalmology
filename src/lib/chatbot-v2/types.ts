@@ -93,6 +93,8 @@ export interface ChatbotRequest {
       injury?: string;
     };
   };
+  // 클라이언트에서 전달하는 활성 사용자 예시 (localStorage에서 읽은 값)
+  user_examples?: ChatbotUserExample[];
 }
 
 // 챗봇 응답

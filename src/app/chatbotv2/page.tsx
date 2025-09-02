@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useUser } from '@clerk/nextjs';
-import { chatbotV2Storage } from '@/lib/chatbot-v2/storage';
+import { chatbotV2Storage, examplesStorage } from '@/lib/chatbot-v2/storage';
 import { ChatMessage } from '@/components/chatbot-v2/chat/ChatMessage';
 import { ChatInput } from '@/components/chatbot-v2/chat/ChatInput';
 import { LeftSidebar } from '@/components/chatbot-v2/chat/LeftSidebar';
@@ -149,13 +149,33 @@ export default function ChatbotV2Page() {
         console.log('🔧 Provider 설정 포함:', requestBody.provider_settings);
       }
 
-      // localStorage에서 저장된 시스템 설정 추가 (관리자가 설정한 프롬프트와 의료 기준)
-      if (systemConfig) {
-        requestBody.systemConfig = {
-          system_prompt: systemConfig.system_prompt,
-          medical_criteria: systemConfig.medical_criteria
-        };
-        console.log('📋 시스템 설정 포함: 프롬프트 길이', systemConfig.system_prompt?.length, '자');
+      // 시스템 설정: 미로딩 시 즉시 재로딩 폴백
+      try {
+        const effectiveConfig = systemConfig || chatbotV2Storage.system.getSystemConfig();
+        if (effectiveConfig?.system_prompt) {
+          requestBody.systemConfig = {
+            system_prompt: effectiveConfig.system_prompt,
+            medical_criteria: effectiveConfig.medical_criteria
+          };
+          console.log('📋 시스템 설정 포함:', {
+            length: effectiveConfig.system_prompt.length,
+            head: effectiveConfig.system_prompt.slice(0, 80)
+          });
+        }
+      } catch (e) {
+        console.warn('⚠️ systemConfig 로딩 실패, 기본값 사용');
+      }
+
+      // 활성 예시 포함
+      try {
+        const activeExamples = examplesStorage.getActiveExamples(user.id);
+        if (activeExamples.length > 0) {
+          requestBody.user_examples = activeExamples;
+          console.log('📚 활성 예시 포함:', activeExamples.length, '개');
+        }
+      } catch (exampleError) {
+        console.error('❌ 예시 로드 실패:', exampleError);
+        // 예시 로드 실패는 요청을 중단하지 않음
       }
 
       const response = await fetch('/api/chatbot-v2', {
