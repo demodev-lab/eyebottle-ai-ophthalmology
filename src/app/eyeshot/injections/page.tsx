@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
 import { 
@@ -29,7 +29,7 @@ import { injectionStorage } from '@/lib/eyeshot/injection-storage';
 import { patientStorage } from '@/lib/eyeshot/patient-storage';
 import type { EyeShotInjection, EyeShotPatient, DrugType } from '@/types/eyeshot-database';
 
-export default function InjectionsPage() {
+function InjectionsPageContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { user } = useUser();
@@ -415,5 +415,13 @@ export default function InjectionsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function InjectionsPage() {
+  return (
+    <Suspense fallback={<div className="container mx-auto px-4 py-6"><div className="text-center">로딩 중...</div></div>}>
+      <InjectionsPageContent />
+    </Suspense>
   );
 }
