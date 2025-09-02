@@ -202,30 +202,6 @@ export default function ChatbotV2ExamplesPage() {
     }
   };
 
-  // 예시 가져오기
-  const handleImportExamples = (event: React.ChangeEvent<HTMLInputElement>) => {
-    if (!user?.id) return;
-    
-    const file = event.target.files?.[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      try {
-        const content = e.target?.result as string;
-        const imported = chatbotV2Storage.examples.importExamples(user.id, content);
-        setExamples(prev => [...prev, ...imported]);
-        showMessage('success', `${imported.length}개의 예시가 가져오기되었습니다`);
-      } catch (error) {
-        console.error('❌ 예시 가져오기 실패:', error);
-        showMessage('error', '가져오기에 실패했습니다');
-      }
-    };
-    reader.readAsText(file);
-    
-    // 파일 입력 초기화
-    event.target.value = '';
-  };
 
   const getCategoryInfo = (categoryId: string) => {
     return categories.find(cat => cat.id === categoryId) || {
@@ -281,15 +257,6 @@ export default function ChatbotV2ExamplesPage() {
             >
               📤 내보내기
             </button>
-            <label className="px-4 py-2 text-sm bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors cursor-pointer">
-              📥 가져오기
-              <input
-                type="file"
-                accept=".json"
-                onChange={handleImportExamples}
-                className="hidden"
-              />
-            </label>
           </div>
         </div>
         
