@@ -262,7 +262,7 @@ export function PatientSearch({
             {query && (
               <Badge variant="secondary" className="gap-1">
                 <Search className="h-3 w-3" />
-                "{query}"
+                &ldquo;{query}&rdquo;
               </Badge>
             )}
             
