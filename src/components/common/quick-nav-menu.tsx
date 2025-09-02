@@ -78,8 +78,15 @@ const menuItems: MenuItem[] = [
     status: 'active'
   },
   {
-    name: 'AI 진료보조',
-    href: '/chatbot',
+    name: '눈주사케어 차트',
+    href: '/eyeshot/dashboard',
+    icon: HeartIcon,
+    description: '안주사 통합 관리 시스템',
+    status: 'beta'
+  },
+  {
+    name: '아이보틀 챗봇',
+    href: '/chatbotv2',
     icon: ChatBubbleLeftRightIcon,
     description: '수술기록·의료기준 자동 생성',
     status: 'beta'
@@ -118,7 +125,7 @@ const menuItems: MenuItem[] = [
 const adminMenuItems: MenuItem[] = [
   {
     name: '챗봇 관리',
-    href: '/chatbot/admin',
+    href: '/chatbotv2/admin',
     icon: ChatBubbleLeftRightIcon,
     description: '프롬프트 편집, API 설정',
     status: 'active'

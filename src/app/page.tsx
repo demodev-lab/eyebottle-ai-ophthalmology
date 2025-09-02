@@ -94,9 +94,9 @@ export default function Home() {
     },
     {
       id: "ai-chatbot",
-      title: "AI 챗봇 Eye Bottle (Beta)",
+      title: "아이보틀 챗봇 (Beta)",
       description: "수술확인서와 진단서를 AI로 자동 작성하는 혁신적인 기능입니다.",
-      url: "/chatbot",
+      url: "/chatbotv2",
       thumbnail: "https://picsum.photos/480/270?random=3",
       duration: "Beta",
       category: "AI 챗봇"
@@ -628,44 +628,6 @@ export default function Home() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-8 items-stretch">
-            {/* 안과 만화 */}
-            <Link href="/cartoons" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-violet-500 h-full">
-              <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
-                <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-violet-100 to-purple-200 rounded-2xl shadow-inner-sm">
-                  <FilmIcon className="h-8 w-8 text-violet-600" />
-                </div>
-                <div className="flex items-center gap-x-3 mb-3">
-                  <h3 className="text-xl font-bold text-slate-800">안과 만화</h3>
-                  <span className="text-xs font-bold text-white bg-gradient-to-r from-violet-500 to-purple-500 px-2.5 py-1 rounded-full">NEW!</span>
-                </div>
-                <p className="text-slate-500 leading-relaxed">눈 건강 정보를 재미있게!</p>
-                <div className="mt-4 text-sm font-medium text-purple-600">
-                  <p>• 4컷/8컷 만화 보기</p>
-                  <p>• PDF 다운로드 & 인쇄</p>
-                </div>
-              </div>
-            </Link>
-
-            {/* 챗봇 Eye Bottle */}
-            <ProtectedLink href="/chatbot" className="h-full">
-              <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer">
-                <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-rose-100 to-pink-200 rounded-2xl shadow-inner-sm">
-                  <ChatBubbleLeftRightIcon className="h-8 w-8 text-rose-600" />
-                </div>
-                <div className="flex items-center gap-x-3 mb-3">
-                  <h3 className="text-xl font-bold text-slate-800">챗봇 Eye Bottle</h3>
-                  <span className="text-xs font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-500 px-2.5 py-1 rounded-full">
-                    Beta
-                  </span>
-                </div>
-                <p className="text-slate-500 leading-relaxed">수술확인서·진단서 자동 작성</p>
-                <div className="mt-4 text-sm font-medium text-pink-600">
-                  <p>• AI 기반 서류 생성</p>
-                  <p>• 의료 기준 즉시 조회</p>
-                </div>
-              </div>
-            </ProtectedLink>
-
             {/* 근시케어 차트 */}
             <ProtectedLink href="/myocare/dashboard" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 h-full">
               <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
@@ -714,18 +676,69 @@ export default function Home() {
               </div>
             </ProtectedLink>
 
-            {/* 진료녹음 메모 */}
-            <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
-              <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-amber-100 to-orange-200 rounded-2xl shadow-inner-sm">
-                <MicrophoneIcon className="h-8 w-8 text-amber-600" />
+            {/* 아이보틀 챗봇 */}
+            <ProtectedLink href="/chatbotv2" className="h-full">
+              <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer">
+                <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-rose-100 to-pink-200 rounded-2xl shadow-inner-sm">
+                  <ChatBubbleLeftRightIcon className="h-8 w-8 text-rose-600" />
+                </div>
+                <div className="flex items-center gap-x-3 mb-3">
+                  <h3 className="text-xl font-bold text-slate-800">아이보틀 챗봇</h3>
+                  <span className="text-xs font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-500 px-2.5 py-1 rounded-full">
+                    Beta
+                  </span>
+                </div>
+                <p className="text-slate-500 leading-relaxed">수술확인서·진단서 자동 작성</p>
+                <div className="mt-4 text-sm font-medium text-pink-600">
+                  <p>• AI 기반 서류 생성</p>
+                  <p>• 의료 기준 즉시 조회</p>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">진료녹음 메모</h3>
-              <p className="text-slate-500 leading-relaxed">간편 사용 녹화 제공</p>
-              <div className="mt-4 text-sm font-medium text-orange-600">
-                <p>• 자동 녹음 & STT 전사</p>
-                <p>• 클라우드 저장&정리</p>
+            </ProtectedLink>
+
+            {/* 눈주사케어 차트 */}
+            <ProtectedLink href="/eyeshot/dashboard" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 h-full">
+              <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
+                <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-teal-100 to-cyan-200 rounded-2xl shadow-inner-sm">
+                  <svg className="h-8 w-8 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5" />
+                    <circle cx="12" cy="4" r="2" stroke="currentColor" fill="currentColor" />
+                    <rect x="11" y="6" width="2" height="12" fill="currentColor" rx="1" />
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 12h12m-6-6v12" />
+                    <circle cx="18" cy="6" r="2" fill="currentColor" />
+                  </svg>
+                </div>
+                <div className="flex items-center gap-x-3 mb-3">
+                  <h3 className="text-xl font-bold text-slate-800">눈주사케어 차트</h3>
+                  <span className="text-xs font-bold text-white bg-gradient-to-r from-blue-500 to-indigo-500 px-2.5 py-1 rounded-full">
+                    Beta
+                  </span>
+                </div>
+                <p className="text-slate-500 leading-relaxed">안주사 통합 관리 시스템</p>
+                <div className="mt-4 text-sm font-medium text-teal-600">
+                  <p>• 주사 경과 시각화</p>
+                  <p>• 보험기준 검증</p>
+                </div>
               </div>
-            </div>
+            </ProtectedLink>
+
+            {/* 안과 만화 */}
+            <Link href="/cartoons" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-violet-500 h-full">
+              <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
+                <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-violet-100 to-purple-200 rounded-2xl shadow-inner-sm">
+                  <FilmIcon className="h-8 w-8 text-violet-600" />
+                </div>
+                <div className="flex items-center gap-x-3 mb-3">
+                  <h3 className="text-xl font-bold text-slate-800">안과 만화</h3>
+                  <span className="text-xs font-bold text-white bg-gradient-to-r from-violet-500 to-purple-500 px-2.5 py-1 rounded-full">NEW!</span>
+                </div>
+                <p className="text-slate-500 leading-relaxed">눈 건강 정보를 재미있게!</p>
+                <div className="mt-4 text-sm font-medium text-purple-600">
+                  <p>• 4컷/8컷 만화 보기</p>
+                  <p>• PDF 다운로드 & 인쇄</p>
+                </div>
+              </div>
+            </Link>
 
             {/* 환자 안내자료 */}
             <Link href="/patient-guides" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-emerald-500 h-full">
@@ -745,6 +758,19 @@ export default function Home() {
               </div>
             </Link>
 
+            {/* 진료녹음 메모 */}
+            <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
+              <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-amber-100 to-orange-200 rounded-2xl shadow-inner-sm">
+                <MicrophoneIcon className="h-8 w-8 text-amber-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-3">진료녹음 메모</h3>
+              <p className="text-slate-500 leading-relaxed">간편 사용 녹화 제공</p>
+              <div className="mt-4 text-sm font-medium text-orange-600">
+                <p>• 자동 녹음 & STT 전사</p>
+                <p>• 클라우드 저장&정리</p>
+              </div>
+            </div>
+
             {/* 문진 도우미 */}
             <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
               <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-indigo-100 to-blue-200 rounded-2xl shadow-inner-sm">
@@ -757,20 +783,6 @@ export default function Home() {
                 <p>• 비용 & 특수 안내사항</p>
               </div>
             </div>
-
-            {/* 진료 도우미 */}
-            <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
-              <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-red-100 to-rose-200 rounded-2xl shadow-inner-sm">
-                <HeartIcon className="h-8 w-8 text-red-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">진료 도우미</h3>
-              <p className="text-slate-500 leading-relaxed">보험 절차 안내</p>
-              <div className="mt-4 text-sm font-medium text-rose-600">
-                <p>• 산정특례 & 보험코드</p>
-                <p>• 주사 트래커 & DB</p>
-              </div>
-            </div>
-
 
           </div>
         </section>

@@ -130,13 +130,13 @@ export default function EyeShotPatientsPage() {
         toast.error('환자 삭제에 실패했습니다.');
       }
       setDeletingPatient(null);
-    } catch (err) {
+    } catch (_err) {
       toast.error('삭제에 실패했습니다.');
     }
   };
 
   // 검색 및 필터
-  const handleSearch = (filters: any) => {
+  const handleSearch = (filters: unknown) => {
     let result = [...patientsRef.current];
 
     // 검색어 필터

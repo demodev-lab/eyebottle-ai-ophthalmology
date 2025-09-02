@@ -1578,6 +1578,245 @@ export function generateEMRText(
 - [ ] **C안**: 기본 검증만 제공 + 의사 최종 판단
 - **권장안**: B안 (개발 현실성 + 의료진 재량권 존중)
 
+---
+
+## 9. 모듈화 구현 계획 (2025-08-31 수립)
+
+### 9.1 모듈 구조 설계
+
+#### 📦 Module 1: Core Foundation (기초 모듈)
+```
+📁 /types/eyeshot-database.ts
+📁 /lib/eyeshot/
+   ├── storage.ts (LocalStorage 추상화)
+   ├── constants.ts (상수 정의)
+   └── utils.ts (공통 유틸리티)
+```
+
+#### 📦 Module 2: Data Layer (데이터 모듈)
+```
+📁 /lib/eyeshot/
+   ├── patient-storage.ts (환자 CRUD)
+   ├── injection-storage.ts (주사 CRUD)
+   └── dashboard-storage.ts (대시보드 설정)
+```
+
+#### 📦 Module 3: Business Logic (비즈니스 로직)
+```
+📁 /lib/eyeshot/
+   ├── calculations.ts (회차/간격 계산)
+   ├── insurance-rules.ts (보험 기준 데이터)
+   └── insurance-validator.ts (검증 엔진)
+```
+
+#### 📦 Module 4: UI Components (UI 컴포넌트)
+```
+📁 /components/eyeshot/
+   ├── common/ (공통 컴포넌트)
+   ├── dashboard/ (대시보드)
+   ├── patients/ (환자 관리)
+   └── timeline/ (타임라인)
+```
+
+### 9.2 단계별 구현 계획
+
+#### 🚀 Phase 1: Core Foundation (Day 1)
+
+##### ✅ Task 1.1: TypeScript 타입 정의
+**파일**: `/types/eyeshot-database.ts`
+- [x] EyeShotPatient 인터페이스
+- [x] EyeShotInjection 인터페이스  
+- [x] DrugType enum (AV, EY, E8, LT, BS, BO, VB, OZ, TA)
+- [x] DiseaseType enum (AMD, DME, BRVO, CRVO, mCNV, UVEITIS)
+- [x] InsuranceStatus type
+- [x] ValidationResult 인터페이스
+
+##### ✅ Task 1.2: 상수 및 유틸리티
+**파일**: `/lib/eyeshot/constants.ts`
+- [x] LocalStorage 키 정의
+- [x] 기본 비용 설정
+- [x] 색상 테마 (우안/좌안)
+
+**파일**: `/lib/eyeshot/utils.ts`
+- [x] formatDate()
+- [x] calculateAge()
+- [x] generateUUID()
+
+##### ✅ Task 1.3: 라우트 구조 생성
+- [x] /app/eyeshot/layout.tsx (MyoCare 레이아웃 복사/수정)
+- [x] /app/eyeshot/page.tsx
+- [x] /app/eyeshot/dashboard/page.tsx
+- [x] /app/eyeshot/patients/page.tsx
+- [x] /app/eyeshot/patients/[id]/page.tsx
+- [x] /app/eyeshot/settings/page.tsx
+
+#### 🚀 Phase 2: Data Layer (Day 2-3)
+
+##### ✅ Task 2.1: LocalStorage 기본 추상화
+**파일**: `/lib/eyeshot/storage.ts`
+- [x] getItem<T>(key: string): T | null
+- [x] setItem<T>(key: string, value: T): void
+- [x] removeItem(key: string): void
+- [x] getCurrentUser(): string
+
+##### ✅ Task 2.2: 환자 데이터 모듈
+**파일**: `/lib/eyeshot/patient-storage.ts`
+- [x] getAll(userId?: string): EyeShotPatient[]
+- [x] getById(id: string): EyeShotPatient | null
+- [x] create(data: Omit<EyeShotPatient, 'id'>): EyeShotPatient
+- [x] update(id: string, data: Partial<EyeShotPatient>): void
+- [x] delete(id: string): void
+- [x] search(query: string): EyeShotPatient[]
+
+##### ✅ Task 2.3: 주사 기록 데이터 모듈
+**파일**: `/lib/eyeshot/injection-storage.ts`
+- [x] getByPatient(patientId: string): EyeShotInjection[]
+- [x] getById(id: string): EyeShotInjection | null
+- [x] create(data: Omit<EyeShotInjection, 'id'>): EyeShotInjection
+- [x] update(id: string, data: Partial<EyeShotInjection>): void
+- [x] delete(id: string): void
+- [x] getRecentInjections(userId: string, days: number): EyeShotInjection[]
+
+#### 🚀 Phase 3: Business Logic (Day 4-5)
+
+##### ✅ Task 3.1: 계산 로직 모듈
+**파일**: `/lib/eyeshot/calculations.ts`
+- [x] calculateDoseNumber(patientId, eye, drug): number
+- [x] calculateInterval(lastDate, currentDate): number
+- [x] getBilateralCount(patientId, drug): number
+- [x] getNextScheduledDate(lastInjection): Date
+
+##### ✅ Task 3.2: 보험 기준 데이터
+**파일**: `/lib/eyeshot/insurance-rules.ts`
+- [x] AMD 급여 기준 정의
+- [x] DME 급여 기준 정의
+- [x] BRVO 급여 기준 정의
+- [x] 약물별 비용 데이터
+
+##### ✅ Task 3.3: 보험 검증 엔진
+**파일**: `/lib/eyeshot/insurance-validator.ts`
+- [ ] validate(injection, history, patient): ValidationResult
+- [ ] checkCMT(value, disease): boolean
+- [ ] checkVisualAcuity(value, disease): boolean
+- [ ] checkDoseLimit(history, disease, drug): boolean
+- [ ] calculateCost(drug, status, isProtected): number
+
+#### 🚀 Phase 4: Basic UI Components (Day 6-7)
+
+##### ✅ Task 4.1: 공통 컴포넌트
+**폴더**: `/components/eyeshot/common/`
+- [ ] LoadingSpinner.tsx
+- [ ] ErrorMessage.tsx
+- [ ] ConfirmDialog.tsx
+- [ ] StatCard.tsx
+
+##### ✅ Task 4.2: 환자 관리 컴포넌트
+**폴더**: `/components/eyeshot/patients/`
+- [ ] PatientForm.tsx (등록/수정 폼)
+- [ ] PatientList.tsx (목록 테이블)
+- [ ] PatientCard.tsx (상세 정보 카드)
+- [ ] PatientSearch.tsx (검색 바)
+
+##### ✅ Task 4.3: 대시보드 컴포넌트
+**폴더**: `/components/eyeshot/dashboard/`
+- [ ] StatisticsCards.tsx (통계 카드 그룹)
+- [ ] RecentInjectionsList.tsx (최근 주사 리스트)
+- [ ] PeriodSelector.tsx (기간 선택)
+- [ ] FilterButtons.tsx (필터 버튼 그룹)
+
+#### 🚀 Phase 5: Timeline Components (Day 8-9)
+
+##### ✅ Task 5.1: 타임라인 핵심 컴포넌트
+**폴더**: `/components/eyeshot/timeline/`
+- [ ] TimelineLayout.tsx (양안 분할 레이아웃)
+- [ ] InjectionCard.tsx (주사 카드)
+- [ ] TimelineAxis.tsx (시간축)
+- [ ] TimelineMarkers.tsx (년도/분기 마커)
+
+##### ✅ Task 5.2: 주사 추가 모달
+**폴더**: `/components/eyeshot/injection/`
+- [ ] AddInjectionModal.tsx (메인 모달)
+- [ ] Step1BasicInfo.tsx (기본 정보)
+- [ ] Step2ExamData.tsx (검사 데이터)
+- [ ] Step3Validation.tsx (검증 결과)
+
+#### 🚀 Phase 6: Document Generation (Day 10-11)
+
+##### ✅ Task 6.1: EMR 복사 시스템
+**폴더**: `/lib/eyeshot/emr/`
+- [ ] emr-templates.ts (템플릿 정의)
+- [ ] emr-generator.ts (텍스트 생성)
+- [ ] variable-mapper.ts (변수 치환)
+
+**컴포넌트**: `/components/eyeshot/emr/`
+- [ ] EMRCopyModal.tsx
+- [ ] TemplateEditor.tsx
+- [ ] VariableSelector.tsx
+
+##### ✅ Task 6.2: 타원의뢰서 시스템
+**폴더**: `/lib/eyeshot/referral/`
+- [ ] referral-templates.ts
+- [ ] referral-generator.ts
+- [ ] hospital-info-loader.ts
+
+#### 🚀 Phase 7: Integration & Testing (Day 12)
+
+##### ✅ Task 7.1: 페이지 통합
+- [ ] 대시보드 페이지 완성
+- [ ] 환자 목록 페이지 완성
+- [ ] 환자 상세 페이지 완성
+- [ ] 설정 페이지 기본 구조
+
+##### ✅ Task 7.2: 테스트 작성
+- [ ] 보험 검증 로직 단위 테스트
+- [ ] 계산 로직 단위 테스트
+- [ ] LocalStorage CRUD 테스트
+
+### 9.3 구현 우선순위
+
+#### 🔴 즉시 시작 (Day 1-3)
+1. TypeScript 타입 정의
+2. 라우트 구조 생성
+3. LocalStorage 유틸리티
+4. 환자 CRUD
+
+#### 🟡 핵심 MVP (Day 4-9)
+1. 주사 기록 CRUD
+2. 타임라인 시각화
+3. 주사 추가 플로우
+4. 기본 보험 검증
+
+#### 🟢 부가 기능 (Day 10-12)
+1. EMR 복사 기능
+2. 타원의뢰서 생성
+3. 대시보드 필터링
+4. 설정 관리
+
+### 9.4 모듈 간 의존성
+
+```mermaid
+graph TD
+    A[Core Foundation] --> B[Data Layer]
+    A --> C[Business Logic]
+    B --> D[UI Components]
+    C --> D
+    B --> E[Timeline]
+    C --> E
+    B --> F[Document Generation]
+    C --> F
+```
+
+### 9.5 완료 기준
+
+각 Phase별 완료 기준:
+- **Phase 1**: 타입 정의 완료, 라우트 접근 가능
+- **Phase 2**: 환자/주사 CRUD 테스트 통과
+- **Phase 3**: 보험 검증 로직 동작 확인
+- **Phase 4**: 기본 UI 렌더링 확인
+- **Phase 5**: 타임라인 시각화 동작
+- **Phase 6**: 문서 생성 및 복사 기능 동작
+- **Phase 7**: 전체 플로우 통합 테스트 통과
+
 #### 3. 타임라인 데이터 표시 범위
 **성능 최적화 전략**  
 - [ ] **A안**: 모든 주사 기록 표시 (무제한)
