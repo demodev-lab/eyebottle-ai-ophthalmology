@@ -1,7 +1,7 @@
-import { EyeShotInjection, EyeShotPatient, DrugType } from '@/types/eyeshot-database';
 import { getItem, setItem } from './storage';
 import { STORAGE_KEYS } from './constants';
 import { generateUUID, calculateWeeksBetween } from './utils';
+import type { EyeShotInjection, EyeShotPatient, DrugType } from '@/types/eyeshot-database';
 
 // ==================== 주사 기록 CRUD 함수 ====================
 
@@ -327,8 +327,16 @@ export function getInjectionStatistics(userId?: string) {
   };
 }
 
+/**
+ * 모든 주사 기록 조회
+ */
+export function getAllInjections(): EyeShotInjection[] {
+  return getItem<EyeShotInjection[]>(STORAGE_KEYS.INJECTIONS) || [];
+}
+
 // ==================== Export 모듈 ====================
 export const injectionStorage = {
+  getAll: getAllInjections,
   getByPatient: getInjectionsByPatient,
   getById: getInjectionById,
   create: createInjection,
