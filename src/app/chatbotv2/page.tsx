@@ -244,7 +244,7 @@ export default function ChatbotV2Page() {
   }
 
   return (
-    <div className="p-4 max-w-full mx-auto">
+    <div className="p-2 max-w-full mx-auto">
       {error && (
         <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
           <p className="text-sm text-red-700">⚠️ {error}</p>
@@ -258,7 +258,7 @@ export default function ChatbotV2Page() {
       )}
 
       {/* 메인 레이아웃: 왼쪽 사이드바 + 채팅 영역 */}
-      <div className="flex gap-4" style={{ height: '850px' }}>
+      <div className="flex gap-4" style={{ height: 'calc(100vh - 120px)' }}>
         {/* 왼쪽 사이드바 */}
         <LeftSidebar
           usage={dailyUsage ? {

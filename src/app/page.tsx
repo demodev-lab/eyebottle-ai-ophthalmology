@@ -18,7 +18,8 @@ import {
   ClipboardDocumentListIcon,
   XMarkIcon,
   BuildingOfficeIcon,
-  MegaphoneIcon
+  MegaphoneIcon,
+  BeakerIcon
 } from "@heroicons/react/24/outline";
 import { ArrowRightIcon } from "@heroicons/react/24/solid";
 import { PlayIcon } from "@heroicons/react/24/solid";
@@ -700,13 +701,7 @@ export default function Home() {
             <ProtectedLink href="/eyeshot/dashboard" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 h-full">
               <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
                 <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-teal-100 to-cyan-200 rounded-2xl shadow-inner-sm">
-                  <svg className="h-8 w-8 text-teal-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5" />
-                    <circle cx="12" cy="4" r="2" stroke="currentColor" fill="currentColor" />
-                    <rect x="11" y="6" width="2" height="12" fill="currentColor" rx="1" />
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 12h12m-6-6v12" />
-                    <circle cx="18" cy="6" r="2" fill="currentColor" />
-                  </svg>
+                  <BeakerIcon className="h-8 w-8 text-teal-600" />
                 </div>
                 <div className="flex items-center gap-x-3 mb-3">
                   <h3 className="text-xl font-bold text-slate-800">눈주사케어 차트</h3>
