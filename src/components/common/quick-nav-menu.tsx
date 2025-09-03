@@ -35,6 +35,7 @@ interface MenuItem {
 
 // 주요 기능 메뉴 리스트
 const menuItems: MenuItem[] = [
+  // Home
   {
     name: '홈',
     href: '/',
@@ -42,6 +43,8 @@ const menuItems: MenuItem[] = [
     description: '아이보틀 메인 페이지',
     status: 'active'
   },
+  
+  // Main features
   {
     name: '검진결과 작성',
     href: '/exam-results',
@@ -57,26 +60,21 @@ const menuItems: MenuItem[] = [
     status: 'active'
   },
   {
-    name: '병원 정보 설정',
-    href: '/settings/hospital',
-    icon: BuildingOfficeIcon,
-    description: '검진 결과서에 표시될 병원 정보',
-    status: 'active'
-  },
-  {
-    name: 'About Me',
-    href: '/about',
-    icon: UserCircleIcon,
-    description: '의사 경력·철학 소개',
-    status: 'active'
-  },
-  {
     name: '안과 만화',
     href: '/cartoons',
     icon: FilmIcon,
     description: '눈 건강 정보를 재미있게!',
     status: 'active'
   },
+  {
+    name: '환자 안내자료',
+    href: '/patient-guides',
+    icon: BookOpenIcon,
+    description: '수술 전후 안내자료',
+    status: 'active'
+  },
+  
+  // Beta features
   {
     name: '눈주사케어 차트',
     href: '/eyeshot/dashboard',
@@ -91,19 +89,14 @@ const menuItems: MenuItem[] = [
     description: '수술기록·의료기준 자동 생성',
     status: 'beta'
   },
+  
+  // Coming soon features
   {
     name: '진료녹음 메모',
     href: '#',
     icon: MicrophoneIcon,
     description: '간편 사용 녹화 제공',
     status: 'coming-soon'
-  },
-  {
-    name: '환자 안내자료',
-    href: '/patient-guides',
-    icon: BookOpenIcon,
-    description: '수술 전후 안내자료',
-    status: 'active'
   },
   {
     name: '문진 도우미',
@@ -118,6 +111,15 @@ const menuItems: MenuItem[] = [
     icon: HeartIcon,
     description: '보험 절차 안내',
     status: 'coming-soon'
+  },
+  
+  // Settings
+  {
+    name: '병원 정보 설정',
+    href: '/settings/hospital',
+    icon: BuildingOfficeIcon,
+    description: '검진 결과서에 표시될 병원 정보',
+    status: 'active'
   }
 ];
 
@@ -394,8 +396,57 @@ export function QuickNavMenu() {
               {/* 스크롤 가능한 컨텐츠 */}
               <div className="overflow-y-auto py-4 scrollbar-custom h-full">
                 <nav className="space-y-1 px-4" aria-label="주요 기능 메뉴">
-                  {/* 일반 메뉴 */}
-                  {menuItems.map((item) => {
+                  {/* 홈 */}
+                  {menuItems.slice(0, 1).map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname === item.href;
+                    
+                    return (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          closeMenu();
+                        }}
+                        className={cn(
+                          "flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group focus:outline-none focus:ring-2 focus:ring-blue-500/30",
+                          isActive
+                            ? "bg-blue-600 text-white shadow-md"
+                            : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-900"
+                        )}
+                        aria-current={isActive ? 'page' : undefined}
+                      >
+                        <Icon className={cn(
+                          "w-5 h-5 flex-shrink-0",
+                          isActive ? "text-white" : "text-slate-600 group-hover:text-slate-800"
+                        )} aria-hidden="true" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center space-x-2">
+                            <p className="text-sm font-medium truncate">{item.name}</p>
+                            {getStatusBadge(item.status, item.name)}
+                          </div>
+                          <p className={cn(
+                            "text-xs truncate",
+                            isActive ? "text-blue-100" : "text-slate-600"
+                          )}>
+                            {item.description}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+
+                  {/* 구분선 */}
+                  <div className="my-4 mx-4 border-t border-slate-200" role="separator" />
+
+                  {/* 주요 기능 섹션 헤더 */}
+                  <div className="px-4 mb-2">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">주요 기능</p>
+                  </div>
+
+                  {/* 주요 기능 메뉴 */}
+                  {menuItems.slice(1, -1).map((item) => {
                     const Icon = item.icon;
                     const isActive = pathname === item.href;
                     const isDisabled = item.status === 'coming-soon' || item.href === '#';
@@ -421,6 +472,55 @@ export function QuickNavMenu() {
                     }
 
                     // 활성 메뉴 아이템
+                    return (
+                      <Link
+                        key={item.name}
+                        href={item.href}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          closeMenu();
+                        }}
+                        className={cn(
+                          "flex items-center space-x-3 px-4 py-3 rounded-xl transition-all duration-200 group focus:outline-none focus:ring-2 focus:ring-blue-500/30",
+                          isActive
+                            ? "bg-blue-600 text-white shadow-md"
+                            : "text-slate-800 hover:bg-slate-200/80 hover:text-slate-900"
+                        )}
+                        aria-current={isActive ? 'page' : undefined}
+                      >
+                        <Icon className={cn(
+                          "w-5 h-5 flex-shrink-0",
+                          isActive ? "text-white" : "text-slate-600 group-hover:text-slate-800"
+                        )} aria-hidden="true" />
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center space-x-2">
+                            <p className="text-sm font-medium truncate">{item.name}</p>
+                            {getStatusBadge(item.status, item.name)}
+                          </div>
+                          <p className={cn(
+                            "text-xs truncate",
+                            isActive ? "text-blue-100" : "text-slate-600"
+                          )}>
+                            {item.description}
+                          </p>
+                        </div>
+                      </Link>
+                    );
+                  })}
+
+                  {/* 구분선 */}
+                  <div className="my-4 mx-4 border-t border-slate-200" role="separator" />
+
+                  {/* 설정 섹션 헤더 */}
+                  <div className="px-4 mb-2">
+                    <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">설정</p>
+                  </div>
+
+                  {/* 설정 메뉴 - 병원 정보 설정 */}
+                  {menuItems.slice(-1).map((item) => {
+                    const Icon = item.icon;
+                    const isActive = pathname === item.href;
+                    
                     return (
                       <Link
                         key={item.name}
