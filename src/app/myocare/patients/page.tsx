@@ -209,7 +209,6 @@ export default function PatientsPage() {
         gender: patientData.gender as 'M' | 'F',
         chart_number: patientData.chart_number || undefined,
         phone: patientData.phone || undefined,
-        // guardian_name은 patient-service.ts에서 자동으로 'MYOCARE_CTX'로 설정됨
         guardian_phone: patientData.guardian_phone || undefined,
         context: 'myopia',  // MyoCare 환자는 항상 'myopia' 컨텍스트
       }, supabaseUserId);

@@ -76,13 +76,10 @@ export async function createOrFindPatient(
 /**
  * 새 환자 등록 (컨텍스트 기반)
  * 
- * ⚠️ IMPORTANT: guardian_name 필드는 환자 컨텍스트 구분용으로 사용됨
- * DB에 context 컬럼을 추가할 수 없어 임시 해결책으로 사용
- * - 'MYOCARE_CTX' = MyoCare 환자
- * - 'EXAM_CTX' = exam-results 환자  
- * - 실제 보호자 정보는 guardian_phone 필드만 사용
- * 
- * TODO: 향후 DB 스키마 변경 가능 시 proper context 컬럼으로 마이그레이션 필요
+ * type 컬럼을 사용하여 환자 타입을 구분
+ * - 'MYOCARE' = MyoCare 환자
+ * - 'EXAM_RESULTS' = 검진결과 환자
+ * guardian_name은 실제 보호자 이름 저장용으로 사용
  */
 export async function createPatient(
   patientData: {
@@ -101,13 +98,6 @@ export async function createPatient(
     // context가 지정되지 않으면 기본값 'myopia' 사용
     const context = patientData.context || 'myopia';
     
-    // ⚠️ guardian_name을 컨텍스트 마커로 설정
-    // 실제 보호자 이름이 아닌 시스템 구분용 값
-    let contextMarker = patientData.guardian_name;
-    if (!contextMarker || contextMarker.trim() === '') {
-      contextMarker = context === 'myopia' ? 'MYOCARE_CTX' : 'EXAM_CTX';
-    }
-    
     // findOrCreatePatient를 사용하여 context 기반으로 환자 생성
     const patient = await findOrCreatePatient(
       patientData.patient_name,
@@ -117,7 +107,7 @@ export async function createPatient(
         gender: patientData.gender,
         chart_number: patientData.chart_number,
         phone: patientData.phone,
-        guardian_name: contextMarker,  // 컨텍스트 마커 설정
+        guardian_name: patientData.guardian_name,  // 실제 보호자 이름
         guardian_phone: patientData.guardian_phone,
       }
     );

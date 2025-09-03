@@ -39,10 +39,9 @@ function getLastExamDate(records: any[]): string | undefined {
 /**
  * 컨텍스트별 환자 목록 조회
  * 
- * ⚠️ IMPORTANT: guardian_name 필드를 컨텍스트 마커로 사용
- * - 'MYOCARE_CTX' = MyoCare 전용 환자
- * - 'EXAM_CTX' = exam-results 전용 환자
- * - 기존 데이터 호환성을 위해 검사 기록 기반 필터링도 유지
+ * type 컬럼을 사용하여 환자 타입별로 필터링
+ * - 'MYOCARE' = MyoCare 환자
+ * - 'EXAM_RESULTS' = 검진결과 환자
  * 
  * @param context - 'myopia': 근시케어 환자, 'exam': 검진결과 환자, 'all': 모든 환자
  */

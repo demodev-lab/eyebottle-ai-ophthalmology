@@ -63,7 +63,7 @@ export function dbPatientToPatient(dbPatient: DBPatient): Patient {
     patient_name: dbPatient.patient_name, // 호환성을 위해 두 필드 모두 제공
     birth_date: dbPatient.birth_date,
     chart_number: dbPatient.chart_number || undefined,
-    gender: dbPatient.gender,
+    gender: dbPatient.gender as 'M' | 'F',
     phone: dbPatient.phone,
     guardian_name: dbPatient.guardian_name,
     guardian_phone: dbPatient.guardian_phone, // 메모로 사용하는 필드
@@ -86,7 +86,7 @@ export function patientToDBInsert(patient: Omit<Patient, 'id' | 'created_at' | '
     chart_number: patient.chart_number || null,
     gender: patient.gender || 'M', // 전달된 gender 사용, 없으면 기본값 'M'
     phone: patient.phone || null,
-    guardian_name: patient.guardian_name || null, // 전달된 guardian_name 사용 (컨텍스트 마커)
+    guardian_name: patient.guardian_name || null, // 실제 보호자 이름
     guardian_phone: patient.guardian_phone || null,
     type: patient.type || 'MYOCARE', // 기본값은 MYOCARE
   };

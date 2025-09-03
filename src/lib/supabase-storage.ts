@@ -641,10 +641,9 @@ export async function deletePatient(patientId: string, _userId?: string) {
   
   try {
     // ===== STEP 1: 환자 정보 확인 =====
-    // guardian_name 필드로 환자 컨텍스트 확인 (MYOCARE_CTX or EXAM_CTX)
     const { data: patient, error: patientError } = await supabase
       .from('patients')
-      .select('guardian_name, patient_name')
+      .select('patient_name, type')
       .eq('id', patientId)
       .single();
     
@@ -653,7 +652,7 @@ export async function deletePatient(patientId: string, _userId?: string) {
       throw new Error('환자 정보를 찾을 수 없습니다.');
     }
     
-    console.log(`[deletePatient] Deleting patient: ${patient.patient_name} (Context: ${patient.guardian_name})`);
+    console.log(`[deletePatient] Deleting patient: ${patient.patient_name} (Type: ${patient.type})`);
     
     // ===== STEP 2: MyoCare 데이터 삭제 =====
     // MyoCare 환자이거나 myopia_records가 있는 경우
