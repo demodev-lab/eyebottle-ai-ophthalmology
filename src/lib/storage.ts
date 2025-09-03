@@ -59,7 +59,7 @@ export const createPatient = async (patientData: Omit<Patient, 'id' | 'user_id' 
   gender?: 'M' | 'F';
   phone?: string | null;
   guardian_name?: string | null;
-  guardian_phone?: string | null;
+  memo?: string | null;
 }): Promise<Patient> => {
   try {
     const patient = await patientsService.createPatient(patientData);

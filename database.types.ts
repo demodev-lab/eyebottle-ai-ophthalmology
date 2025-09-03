@@ -512,8 +512,8 @@ export type Database = {
           created_at: string
           gender: string
           guardian_name: string | null
-          guardian_phone: string | null
           id: string
+          memo: string | null
           patient_name: string
           phone: string | null
           type: Database["public"]["Enums"]["환자 타입"]
@@ -526,8 +526,8 @@ export type Database = {
           created_at?: string
           gender: string
           guardian_name?: string | null
-          guardian_phone?: string | null
           id?: string
+          memo?: string | null
           patient_name: string
           phone?: string | null
           type?: Database["public"]["Enums"]["환자 타입"]
@@ -540,8 +540,8 @@ export type Database = {
           created_at?: string
           gender?: string
           guardian_name?: string | null
-          guardian_phone?: string | null
           id?: string
+          memo?: string | null
           patient_name?: string
           phone?: string | null
           type?: Database["public"]["Enums"]["환자 타입"]

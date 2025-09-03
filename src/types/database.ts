@@ -24,7 +24,7 @@ export interface Patient {
   gender?: 'M' | 'F';
   phone?: string | null;
   guardian_name?: string | null;
-  guardian_phone?: string | null; // 메모 필드로 사용
+  memo?: string | null; // 메모 필드로 사용
   treatment_method?: TreatmentMethod;
   notes?: string;
   created_at: string;

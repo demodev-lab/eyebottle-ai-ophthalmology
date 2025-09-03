@@ -92,8 +92,8 @@ export default function PatientChartPage() {
   // 메모 초기화
   useEffect(() => {
     if (patient) {
-      // guardian_phone 필드를 메모로 사용, null/undefined/빈 문자열 모두 빈 문자열로 처리
-      const memoValue = patient.guardian_phone?.trim() || '';
+      // memo 필드를 메모로 사용, null/undefined/빈 문자열 모두 빈 문자열로 처리
+      const memoValue = patient.memo?.trim() || '';
       setMemoText(memoValue);
       console.log('[MyoCare Chart] 메모 초기화:', { patientId: patient.id, memoValue });
     }
@@ -130,10 +130,10 @@ export default function PatientChartPage() {
     setMemoLoading(true);
     try {
       const trimmedMemo = memoText.trim() || null;
-      await updatePatient(patient.id, { guardian_phone: trimmedMemo });
+      await updatePatient(patient.id, { memo: trimmedMemo });
       
       // 저장 후 patient 데이터를 직접 업데이트하여 즉시 반영
-      const _updatedPatient = { ...patient, guardian_phone: trimmedMemo };
+      const _updatedPatient = { ...patient, memo: trimmedMemo };
       // patient 상태를 직접 업데이트 (만약 patient 상태 setter가 있다면)
       
       console.log('[MyoCare Chart] 메모 저장 성공:', { patientId: patient.id, memo: trimmedMemo });
@@ -543,7 +543,7 @@ export default function PatientChartPage() {
                       className="h-8 px-3 text-sm"
                       onClick={() => {
                         setIsEditingMemo(false);
-                        setMemoText(patient.guardian_phone?.trim() || '');
+                        setMemoText(patient.memo?.trim() || '');
                       }}
                     >
                       취소

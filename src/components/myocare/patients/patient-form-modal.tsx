@@ -45,7 +45,7 @@ export function PatientFormModal({
     gender: 'M' as 'M' | 'F',
     phone: '',
     // ⚠️ guardian_name은 내부 컨텍스트 마커로 사용됨 - UI에서 제거
-    guardian_phone: '',
+    memo: '',
   };
 
   const [formData, setFormData] = useState(initialFormData);
@@ -62,7 +62,7 @@ export function PatientFormModal({
         gender: (patient.gender as 'M' | 'F') || 'M',
         phone: patient.phone || '',
         // guardian_name은 시스템 내부용이므로 UI에서 제외
-        guardian_phone: patient.guardian_phone || '',
+        memo: patient.memo || '',
       });
     } else {
       setFormData(initialFormData);
@@ -104,7 +104,7 @@ export function PatientFormModal({
           gender: formData.gender,
           phone: formData.phone.trim() || null,
           // guardian_name은 patient-service.ts에서 자동 설정됨
-          guardian_phone: formData.guardian_phone.trim() || null,
+          memo: formData.memo.trim() || null,
         });
       } else {
         // 환자 정보 수정 - 변경된 필드만 전송
@@ -126,9 +126,9 @@ export function PatientFormModal({
           updates.phone = formData.phone.trim() || null;
         }
         // guardian_name은 시스템 내부 컨텍스트 마커이므로 수정 불가
-        // guardian_phone만 수정 가능
-        if (formData.guardian_phone.trim() !== (patient?.guardian_phone || '')) {
-          updates.guardian_phone = formData.guardian_phone.trim() || null;
+        // memo만 수정 가능
+        if (formData.memo.trim() !== (patient?.memo || '')) {
+          updates.memo = formData.memo.trim() || null;
         }
 
         if (Object.keys(updates).length === 0) {
@@ -292,14 +292,14 @@ export function PatientFormModal({
               </h3>
               
               <div>
-                <Label htmlFor="guardian_phone" className="text-sm font-medium text-slate-700 mb-1.5 block">
+                <Label htmlFor="memo" className="text-sm font-medium text-slate-700 mb-1.5 block">
                   메모/특이사항
                 </Label>
                 <Input
-                  id="guardian_phone"
+                  id="memo"
                   type="text"
-                  value={formData.guardian_phone}
-                  onChange={(e) => setFormData({ ...formData, guardian_phone: e.target.value })}
+                  value={formData.memo}
+                  onChange={(e) => setFormData({ ...formData, memo: e.target.value })}
                   className="border-slate-200 focus:border-blue-500"
                   placeholder="환자 관련 메모나 특이사항을 입력하세요"
                 />

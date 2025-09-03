@@ -553,7 +553,7 @@ export async function savePatient(patient: {
   gender: 'M' | 'F';
   phone?: string;
   guardian_name?: string;
-  guardian_phone?: string;
+  memo?: string;
 }, userId: string) {
   console.log('[Supabase Storage] Saving patient with user ID:', userId);
   const supabase = createClient();

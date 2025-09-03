@@ -156,7 +156,7 @@ export async function findOrCreatePatient(
   additionalData?: {
     phone?: string;
     guardian_name?: string;
-    guardian_phone?: string;
+    memo?: string;
     chart_number?: string;
     gender?: 'M' | 'F';
   }

@@ -209,7 +209,7 @@ export default function PatientsPage() {
         gender: patientData.gender as 'M' | 'F',
         chart_number: patientData.chart_number || undefined,
         phone: patientData.phone || undefined,
-        guardian_phone: patientData.guardian_phone || undefined,
+        memo: patientData.memo || undefined,
         context: 'myopia',  // MyoCare 환자는 항상 'myopia' 컨텍스트
       }, supabaseUserId);
       console.log('Patient created successfully with myopia context');

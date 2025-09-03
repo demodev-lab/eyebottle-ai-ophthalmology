@@ -478,7 +478,7 @@ export type Database = {
           created_at: string
           gender: string
           guardian_name: string | null
-          guardian_phone: string | null
+          memo: string | null
           id: string
           patient_name: string
           phone: string | null
@@ -491,7 +491,7 @@ export type Database = {
           created_at?: string
           gender: string
           guardian_name?: string | null
-          guardian_phone?: string | null
+          memo?: string | null
           id?: string
           patient_name: string
           phone?: string | null
@@ -504,7 +504,7 @@ export type Database = {
           created_at?: string
           gender?: string
           guardian_name?: string | null
-          guardian_phone?: string | null
+          memo?: string | null
           id?: string
           patient_name?: string
           phone?: string | null

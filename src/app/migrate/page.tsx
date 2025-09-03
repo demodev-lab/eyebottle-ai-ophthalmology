@@ -80,7 +80,7 @@ export default function MigratePage() {
             gender?: string;
             phone?: string;
             guardian_name?: string;
-            guardian_phone?: string;
+            memo?: string;
           };
           
           const supabasePatient = await savePatient({
@@ -90,7 +90,7 @@ export default function MigratePage() {
             gender: (extendedPatient.gender || 'male') as 'M' | 'F',
             phone: extendedPatient.phone || '',
             guardian_name: extendedPatient.guardian_name || '',
-            guardian_phone: extendedPatient.guardian_phone || '',
+            memo: extendedPatient.memo || '',
           });
           
           // 환자별 검사 데이터도 마이그레이션

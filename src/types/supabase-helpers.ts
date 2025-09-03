@@ -66,7 +66,7 @@ export function dbPatientToPatient(dbPatient: DBPatient): Patient {
     gender: dbPatient.gender as 'M' | 'F',
     phone: dbPatient.phone,
     guardian_name: dbPatient.guardian_name,
-    guardian_phone: dbPatient.guardian_phone, // 메모로 사용하는 필드
+    memo: dbPatient.memo, // 메모로 사용하는 필드
     created_at: dbPatient.created_at,
     updated_at: dbPatient.updated_at,
   };
@@ -76,7 +76,7 @@ export function patientToDBInsert(patient: Omit<Patient, 'id' | 'created_at' | '
   gender?: 'M' | 'F';
   phone?: string | null;
   guardian_name?: string | null;
-  guardian_phone?: string | null;
+  memo?: string | null;
   type?: 'MYOCARE' | 'EXAM_RESULTS';
 }): DBPatientInsert {
   return {
@@ -87,7 +87,7 @@ export function patientToDBInsert(patient: Omit<Patient, 'id' | 'created_at' | '
     gender: patient.gender || 'M', // 전달된 gender 사용, 없으면 기본값 'M'
     phone: patient.phone || null,
     guardian_name: patient.guardian_name || null, // 실제 보호자 이름
-    guardian_phone: patient.guardian_phone || null,
+    memo: patient.memo || null,
     type: patient.type || 'MYOCARE', // 기본값은 MYOCARE
   };
 }

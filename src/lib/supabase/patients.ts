@@ -79,7 +79,7 @@ export async function createPatient(
     gender?: 'M' | 'F';
     phone?: string | null;
     guardian_name?: string | null;
-    guardian_phone?: string | null;
+    memo?: string | null;
   }
 ): Promise<Patient | null> {
   console.log('[Supabase Patients] Creating patient');

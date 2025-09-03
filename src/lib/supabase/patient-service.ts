@@ -57,7 +57,7 @@ export async function createOrFindPatient(
   additionalData?: {
     phone?: string;
     guardian_name?: string;
-    guardian_phone?: string;
+    memo?: string;
     chart_number?: string;
     gender?: 'M' | 'F';
   }
@@ -89,7 +89,7 @@ export async function createPatient(
     chart_number?: string;
     phone?: string;
     guardian_name?: string;
-    guardian_phone?: string;
+    memo?: string;
     context?: 'myopia' | 'exam';  // 컨텍스트 추가
   },
   _userId: string
@@ -108,7 +108,7 @@ export async function createPatient(
         chart_number: patientData.chart_number,
         phone: patientData.phone,
         guardian_name: patientData.guardian_name,  // 실제 보호자 이름
-        guardian_phone: patientData.guardian_phone,
+        memo: patientData.memo,
       }
     );
     
