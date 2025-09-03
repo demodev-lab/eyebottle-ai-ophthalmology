@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      chatbot_config: {
+        Row: {
+          created_at: string
+          id: string
+          medical_standards: Json
+          name: string
+          primary_provider: string
+          provider_order: string[]
+          system_prompt: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          medical_standards?: Json
+          name?: string
+          primary_provider: string
+          provider_order?: string[]
+          system_prompt: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          medical_standards?: Json
+          name?: string
+          primary_provider?: string
+          provider_order?: string[]
+          system_prompt?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       comments: {
         Row: {
           cartoon_id: string | null
@@ -558,6 +591,47 @@ export type Database = {
           },
         ]
       }
+      user_chatbot_config: {
+        Row: {
+          created_at: string
+          daily_limit: number
+          daily_usage_count: number
+          few_shots: Json
+          id: string
+          last_reset_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_limit?: number
+          daily_usage_count?: number
+          few_shots?: Json
+          id?: string
+          last_reset_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          daily_limit?: number
+          daily_usage_count?: number
+          few_shots?: Json
+          id?: string
+          last_reset_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_chatbot_config_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_profiles: {
         Row: {
           created_at: string
@@ -640,7 +714,18 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      increment_user_chatbot_usage: {
+        Args: { p_user_id: string }
+        Returns: {
+          allowed: boolean
+          daily_limit: number
+          usage_count: number
+        }[]
+      }
+      reset_user_chatbot_usage: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
     }
     Enums: {
       "환자 타입": "MYOCARE" | "EXAM_RESULTS"
