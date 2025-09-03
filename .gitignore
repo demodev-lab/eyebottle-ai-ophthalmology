@@ -57,3 +57,4 @@ vscode.tar.gz
 # YoYo AI version control directory
 .yoyo/
 .mcp.json
+.cursor/mcp.json

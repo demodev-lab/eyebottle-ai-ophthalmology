@@ -7,7 +7,7 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.12 (cd3cf9e)"
@@ -554,60 +554,6 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      treatment_records: {
-        Row: {
-          created_at: string
-          created_by: string
-          id: string
-          insurance_code: string | null
-          notes: string | null
-          patient_id: string
-          treatment_date: string
-          treatment_details: Json | null
-          treatment_type: string
-          updated_at: string
-        }
-        Insert: {
-          created_at?: string
-          created_by: string
-          id?: string
-          insurance_code?: string | null
-          notes?: string | null
-          patient_id: string
-          treatment_date: string
-          treatment_details?: Json | null
-          treatment_type: string
-          updated_at?: string
-        }
-        Update: {
-          created_at?: string
-          created_by?: string
-          id?: string
-          insurance_code?: string | null
-          notes?: string | null
-          patient_id?: string
-          treatment_date?: string
-          treatment_details?: Json | null
-          treatment_type?: string
-          updated_at?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "treatment_records_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
-            referencedRelation: "users"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "treatment_records_patient_id_fkey"
-            columns: ["patient_id"]
-            isOneToOne: false
-            referencedRelation: "patients"
             referencedColumns: ["id"]
           },
         ]
