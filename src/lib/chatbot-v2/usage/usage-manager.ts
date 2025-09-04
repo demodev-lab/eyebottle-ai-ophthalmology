@@ -361,3 +361,10 @@ export class UsageManager {
  * 사용량 매니저 싱글톤 인스턴스
  */
 export const usageManager = new UsageManager();
+
+/**
+ * 사용량 매니저 인스턴스 반환 (API route에서 사용)
+ */
+export function getUsageManager(): UsageManager {
+  return usageManager;
+}
