@@ -1249,6 +1249,111 @@ export async function getExamResults(patientId?: string) {
   return data || [];
 }
 
+// ============= Print Options (User Profiles Flags) =============
+
+export type DBPrintOptions = {
+  showHospitalName: boolean;
+  showHospitalLogo: boolean;
+  showHospitalAddress: boolean;
+  showHospitalPhone: boolean;
+  showDoctorName: boolean;
+  showLicenseNumber: boolean;
+  showPrintDate: boolean;
+  showCopyright: boolean;
+};
+
+export const DEFAULT_DB_PRINT_OPTIONS: DBPrintOptions = {
+  showHospitalName: true,
+  showHospitalLogo: true,
+  showHospitalAddress: true,
+  showHospitalPhone: true,
+  showDoctorName: true,
+  showLicenseNumber: true,
+  showPrintDate: true,
+  showCopyright: true,
+};
+
+export async function getUserPrintFlags(): Promise<DBPrintOptions> {
+  const supabase = createClient();
+  const userId = await getCurrentUserIdFromBrowser();
+
+  if (!userId) {
+    console.error('[getUserPrintFlags] No user ID');
+    return DEFAULT_DB_PRINT_OPTIONS;
+  }
+
+  const { data, error } = await supabase
+    .from('user_profiles')
+    .select(
+      'show_hospital_name, show_hospital_logo, show_hospital_address, show_hospital_phone, show_doctor_name, show_license_number, show_print_date, show_copyright'
+    )
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[getUserPrintFlags] error:', error);
+    return DEFAULT_DB_PRINT_OPTIONS;
+  }
+
+  if (!data) return DEFAULT_DB_PRINT_OPTIONS;
+
+  return {
+    showHospitalName: data.show_hospital_name ?? true,
+    showHospitalLogo: data.show_hospital_logo ?? true,
+    showHospitalAddress: data.show_hospital_address ?? true,
+    showHospitalPhone: data.show_hospital_phone ?? true,
+    showDoctorName: data.show_doctor_name ?? true,
+    showLicenseNumber: data.show_license_number ?? true,
+    showPrintDate: data.show_print_date ?? true,
+    showCopyright: data.show_copyright ?? true,
+  };
+}
+
+export async function updateUserPrintFlags(flags: DBPrintOptions) {
+  const supabase = createClient();
+  const userId = await getCurrentUserIdFromBrowser();
+
+  if (!userId) throw new Error('User not authenticated');
+
+  // 존재하는 경우에만 업데이트 (Insert는 프로필 저장 흐름에서 수행)
+  const { data: existing, error: selErr } = await supabase
+    .from('user_profiles')
+    .select('id')
+    .eq('user_id', userId)
+    .maybeSingle();
+
+  if (selErr) {
+    console.error('[updateUserPrintFlags] select error:', selErr);
+    throw selErr;
+  }
+
+  if (!existing) {
+    // 프로필이 아직 없으면 업데이트를 건너뜀
+    console.warn('[updateUserPrintFlags] profile not found for user, skip update');
+    return;
+  }
+
+  const { error } = await supabase
+    .from('user_profiles')
+    .update({
+      show_hospital_name: flags.showHospitalName,
+      show_hospital_logo: flags.showHospitalLogo,
+      show_hospital_address: flags.showHospitalAddress,
+      show_hospital_phone: flags.showHospitalPhone,
+      show_doctor_name: flags.showDoctorName,
+      show_license_number: flags.showLicenseNumber,
+      show_print_date: flags.showPrintDate,
+      show_copyright: flags.showCopyright,
+      updated_at: new Date().toISOString(),
+    })
+    .eq('user_id', userId);
+
+  if (error) {
+    console.error('[updateUserPrintFlags] error:', error);
+    throw error;
+  }
+}
+
 type DiabetesExamData = {
   od_grade?: string;
   os_grade?: string;

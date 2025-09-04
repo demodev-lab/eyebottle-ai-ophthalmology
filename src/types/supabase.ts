@@ -579,6 +579,14 @@ export type Database = {
         Row: {
           created_at: string
           doctor_name: string
+          show_hospital_name: boolean
+          show_hospital_logo: boolean
+          show_hospital_address: boolean
+          show_hospital_phone: boolean
+          show_doctor_name: boolean
+          show_license_number: boolean
+          show_print_date: boolean
+          show_copyright: boolean
           hospital_address: string
           hospital_name: string
           hospital_phone: string
@@ -591,6 +599,14 @@ export type Database = {
         Insert: {
           created_at?: string
           doctor_name: string
+          show_hospital_name?: boolean
+          show_hospital_logo?: boolean
+          show_hospital_address?: boolean
+          show_hospital_phone?: boolean
+          show_doctor_name?: boolean
+          show_license_number?: boolean
+          show_print_date?: boolean
+          show_copyright?: boolean
           hospital_address: string
           hospital_name: string
           hospital_phone: string
@@ -603,6 +619,14 @@ export type Database = {
         Update: {
           created_at?: string
           doctor_name?: string
+          show_hospital_name?: boolean
+          show_hospital_logo?: boolean
+          show_hospital_address?: boolean
+          show_hospital_phone?: boolean
+          show_doctor_name?: boolean
+          show_license_number?: boolean
+          show_print_date?: boolean
+          show_copyright?: boolean
           hospital_address?: string
           hospital_name?: string
           hospital_phone?: string

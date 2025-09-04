@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import { getUserProfile } from '@/lib/supabase-storage';
 import type { Tables } from '@/types/supabase';
-import { getPrintOptions, type PrintOptions } from '@/app/settings/hospital/components/print-options';
+import type { PrintOptions } from '@/app/settings/hospital/components/print-options';
+import { getUserPrintFlags } from '@/lib/supabase-storage';
 import { DefaultEyeIcon } from '@/components/icons/default-eye-icon';
 
 type UserProfile = Tables<'user_profiles'>;
@@ -26,7 +27,16 @@ export function PrintFooter({
   className = ''
 }: PrintFooterProps) {
   const [hospitalInfo, setHospitalInfo] = useState<Partial<UserProfile> | null>(null);
-  const [printOptions, setPrintOptions] = useState<PrintOptions>(getPrintOptions());
+  const [printOptions, setPrintOptions] = useState<PrintOptions>({
+    showHospitalName: true,
+    showHospitalLogo: true,
+    showHospitalAddress: true,
+    showHospitalPhone: true,
+    showDoctorName: true,
+    showLicenseNumber: true,
+    showPrintDate: true,
+    showCopyright: true,
+  });
 
   useEffect(() => {
     const loadHospitalInfo = async () => {
@@ -41,8 +51,15 @@ export function PrintFooter({
     };
     loadHospitalInfo();
     
-    // 인쇄 옵션 불러오기
-    setPrintOptions(getPrintOptions());
+    // 인쇄 옵션 불러오기 - Supabase
+    (async () => {
+      try {
+        const flags = await getUserPrintFlags();
+        setPrintOptions(flags);
+      } catch (e) {
+        console.error('Failed to load print flags:', e);
+      }
+    })();
   }, []);
 
   return (

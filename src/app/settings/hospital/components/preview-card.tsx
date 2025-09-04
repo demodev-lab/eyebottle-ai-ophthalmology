@@ -3,7 +3,8 @@
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EyeIcon } from '@heroicons/react/24/outline';
-import { getPrintOptions, type PrintOptions } from './print-options';
+import type { PrintOptions } from './print-options';
+import { getUserPrintFlags } from '@/lib/supabase-storage';
 import { DefaultEyeIcon } from '@/components/icons/default-eye-icon';
 
 interface PreviewCardProps {
@@ -18,26 +19,45 @@ interface PreviewCardProps {
 }
 
 export function PreviewCard({ profile }: PreviewCardProps) {
-  const [printOptions, setPrintOptions] = useState<PrintOptions>(getPrintOptions());
+  const [printOptions, setPrintOptions] = useState<PrintOptions>({
+    showHospitalName: true,
+    showHospitalLogo: true,
+    showHospitalAddress: true,
+    showHospitalPhone: true,
+    showDoctorName: true,
+    showLicenseNumber: true,
+    showPrintDate: true,
+    showCopyright: true,
+  });
 
   // localStorage 변경 감지
   useEffect(() => {
-    const handleStorageChange = () => {
-      setPrintOptions(getPrintOptions());
-    };
+    const handleStorageChange = () => {};
 
     // storage 이벤트는 다른 탭에서의 변경만 감지하므로
     // 같은 탭에서의 변경을 위해 커스텀 이벤트 사용
     window.addEventListener('storage', handleStorageChange);
     
     // 커스텀 이벤트 리스너 추가
-    const handlePrintOptionsChange = () => {
-      setPrintOptions(getPrintOptions());
+    const handlePrintOptionsChange = async () => {
+      try {
+        const flags = await getUserPrintFlags();
+        setPrintOptions(flags);
+      } catch (e) {
+        console.error('Failed to load print flags:', e);
+      }
     };
     window.addEventListener('printOptionsChanged', handlePrintOptionsChange);
 
     // 초기 로드
-    setPrintOptions(getPrintOptions());
+    (async () => {
+      try {
+        const flags = await getUserPrintFlags();
+        setPrintOptions(flags);
+      } catch (e) {
+        console.error('Failed to load print flags:', e);
+      }
+    })();
 
     return () => {
       window.removeEventListener('storage', handleStorageChange);

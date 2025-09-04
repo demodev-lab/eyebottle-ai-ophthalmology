@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { getUserPrintFlags, updateUserPrintFlags } from '@/lib/supabase-storage';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { InformationCircleIcon } from '@heroicons/react/24/outline';
@@ -30,26 +31,31 @@ const DEFAULT_OPTIONS: PrintOptions = {
 export function PrintOptionsSection() {
   const [options, setOptions] = useState<PrintOptions>(DEFAULT_OPTIONS);
 
-  // localStorage에서 설정 불러오기
+  // Supabase에서 설정 불러오기
   useEffect(() => {
-    const savedOptions = localStorage.getItem('printOptions');
-    if (savedOptions) {
+    let mounted = true;
+    (async () => {
       try {
-        setOptions(JSON.parse(savedOptions));
+        const flags = await getUserPrintFlags();
+        if (!mounted) return;
+        setOptions(flags);
       } catch (error) {
-        console.error('Failed to load print options:', error);
+        console.error('Failed to load print flags:', error);
       }
-    }
+    })();
+    return () => { mounted = false; };
   }, []);
 
-  // 옵션 변경 시 자동 저장
-  const handleOptionChange = (key: keyof PrintOptions, checked: boolean) => {
+  // 옵션 변경 시 Supabase 저장
+  const handleOptionChange = async (key: keyof PrintOptions, checked: boolean) => {
     const newOptions = { ...options, [key]: checked };
     setOptions(newOptions);
-    localStorage.setItem('printOptions', JSON.stringify(newOptions));
-    
-    // 커스텀 이벤트 발생 (같은 탭에서의 변경 감지용)
-    window.dispatchEvent(new Event('printOptionsChanged'));
+    try {
+      await updateUserPrintFlags(newOptions);
+      window.dispatchEvent(new Event('printOptionsChanged'));
+    } catch (e) {
+      console.error('Failed to save print flags:', e);
+    }
   };
 
   return (
