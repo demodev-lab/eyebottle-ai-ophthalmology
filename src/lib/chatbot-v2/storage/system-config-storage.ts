@@ -1,9 +1,13 @@
 /**
  * 챗봇 V2 시스템 설정 스토리지 매니저
- * 시스템 프롬프트, 의료 기준 정보, 제공자 설정 관리
+ * Supabase 기반으로 시스템 프롬프트, 의료 기준 정보, 제공자 설정 관리
  */
 
-import { createStorageManager, LocalStorageManager } from './local-storage-manager';
+import { 
+  getChatbotConfig, 
+  upsertChatbotConfig, 
+  type ChatbotConfig 
+} from '../../database/chatbot-supabase';
 
 export interface ChatbotV2SystemConfig {
   id: string;
@@ -42,12 +46,74 @@ export interface ChatbotV2ProviderConfig {
 }
 
 export class SystemConfigStorage {
-  private configManager: LocalStorageManager<ChatbotV2SystemConfig>;
-  private providerManager: LocalStorageManager<ChatbotV2ProviderConfig>;
+  /**
+   * medical_criteria 객체를 medical_standards JSONB 배열로 변환
+   */
+  private convertMedicalCriteriaToStandards(criteria: ChatbotV2SystemConfig['medical_criteria']) {
+    return [
+      {
+        title: '시각장애 등급 기준',
+        description: criteria.disability,
+        reference_url: ''
+      },
+      {
+        title: '병역판정 시력 기준',
+        description: criteria.military,
+        reference_url: ''
+      },
+      {
+        title: '운전면허 시력 기준',
+        description: criteria.driving,
+        reference_url: ''
+      },
+      {
+        title: '외상 관련 진단 기준',
+        description: criteria.injury,
+        reference_url: ''
+      }
+    ];
+  }
 
-  constructor() {
-    this.configManager = createStorageManager<ChatbotV2SystemConfig>('chatbotv2_config');
-    this.providerManager = createStorageManager<ChatbotV2ProviderConfig>('chatbotv2_provider');
+  /**
+   * medical_standards JSONB 배열을 medical_criteria 객체로 변환
+   */
+  private convertStandardsToCriteria(standards: Array<{ title: string; description: string; reference_url?: string }>) {
+    const criteria = {
+      disability: '',
+      military: '',
+      driving: '',
+      injury: ''
+    };
+
+    standards.forEach(standard => {
+      if (standard.title.includes('시각장애') || standard.title.includes('장애')) {
+        criteria.disability = standard.description;
+      } else if (standard.title.includes('병역') || standard.title.includes('군대')) {
+        criteria.military = standard.description;
+      } else if (standard.title.includes('운전') || standard.title.includes('면허')) {
+        criteria.driving = standard.description;
+      } else if (standard.title.includes('외상') || standard.title.includes('진단')) {
+        criteria.injury = standard.description;
+      }
+    });
+
+    return criteria;
+  }
+
+  /**
+   * Supabase ChatbotConfig를 ChatbotV2SystemConfig로 변환
+   */
+  private convertSupabaseToSystemConfig(supabaseConfig: ChatbotConfig): ChatbotV2SystemConfig {
+    return {
+      id: supabaseConfig.name, // Supabase의 name을 id로 사용
+      name: supabaseConfig.name,
+      description: '챗봇 V2 시스템 설정',
+      system_prompt: supabaseConfig.system_prompt,
+      medical_criteria: this.convertStandardsToCriteria(supabaseConfig.medical_standards || []),
+      is_active: true,
+      created_at: supabaseConfig.created_at,
+      updated_at: supabaseConfig.updated_at
+    };
   }
 
   /**
@@ -56,7 +122,7 @@ export class SystemConfigStorage {
   private createDefaultConfig(): ChatbotV2SystemConfig {
     return {
       id: 'default',
-      name: '기본 시스템 설정',
+      name: 'default',
       description: '챗봇 V2 기본 시스템 프롬프트 및 의료 기준',
       system_prompt: `당신은 안과 전문의의 진료보조 AI입니다.
 
@@ -164,7 +230,7 @@ export class SystemConfigStorage {
   }
 
   /**
-   * 기본 제공자 설정 생성
+   * 기본 제공자 설정 생성 (메모리에서만 관리, Supabase는 primary_provider와 provider_order만 저장)
    */
   private createDefaultProviderConfig(): ChatbotV2ProviderConfig {
     return {
@@ -189,52 +255,119 @@ export class SystemConfigStorage {
   }
 
   /**
-   * 시스템 설정 조회
+   * 시스템 설정 조회 (동기/비동기 겸용)
    */
-  getSystemConfig(): ChatbotV2SystemConfig {
-    let config = this.configManager.get('default');
-    
-    if (!config) {
-      console.log('📋 기본 시스템 설정 생성');
-      config = this.createDefaultConfig();
-      this.configManager.set('default', config);
+  getSystemConfig(): ChatbotV2SystemConfig | Promise<ChatbotV2SystemConfig> {
+    // 클라이언트에서는 비동기로 처리
+    if (typeof window !== 'undefined') {
+      return this.getSystemConfigAsync();
     }
     
-    return config;
+    // 서버에서는 동기 기본값 반환
+    return this.createDefaultConfig();
   }
 
   /**
-   * 시스템 설정 업데이트
+   * 시스템 설정 조회 (비동기 버전)
    */
-  updateSystemConfig(updates: Partial<ChatbotV2SystemConfig>): ChatbotV2SystemConfig {
-    const current = this.getSystemConfig();
+  async getSystemConfigAsync(): Promise<ChatbotV2SystemConfig> {
+    try {
+      const supabaseConfig = await getChatbotConfig('default');
+      
+      if (!supabaseConfig) {
+        // 기본 설정이 없으면 생성
+        console.log('📋 기본 시스템 설정 생성 중...');
+        const defaultConfig = this.createDefaultConfig();
+        await this.updateSystemConfigAsync(defaultConfig);
+        return defaultConfig;
+      }
+      
+      return this.convertSupabaseToSystemConfig(supabaseConfig);
+    } catch (error) {
+      console.error('❌ 시스템 설정 조회 실패:', error);
+      // 오류 시 기본값 반환
+      return this.createDefaultConfig();
+    }
+  }
+
+  /**
+   * 시스템 설정 업데이트 (동기/비동기 겸용)
+   */
+  updateSystemConfig(updates: Partial<ChatbotV2SystemConfig>): ChatbotV2SystemConfig | Promise<ChatbotV2SystemConfig> {
+    // 클라이언트에서는 비동기로 처리
+    if (typeof window !== 'undefined') {
+      return this.updateSystemConfigAsync(updates);
+    }
     
-    const updated: ChatbotV2SystemConfig = {
-      ...current,
-      ...updates,
-      updated_at: new Date().toISOString()
-    };
+    // 서버에서는 동기로 기본값 반환하고 백그라운드에서 업데이트
+    const current = this.createDefaultConfig();
+    const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
     
-    this.configManager.set('default', updated);
+    // 백그라운드에서 비동기 업데이트
+    this.updateSystemConfigAsync(updates).catch(console.error);
     
-    console.log('✅ 시스템 설정 업데이트 완료');
     return updated;
+  }
+
+  /**
+   * 시스템 설정 업데이트 (비동기 버전)
+   */
+  async updateSystemConfigAsync(updates: Partial<ChatbotV2SystemConfig>): Promise<ChatbotV2SystemConfig> {
+    try {
+      // 현재 설정을 가져와서 병합
+      const current = await this.getSystemConfigAsync();
+      const merged = { ...current, ...updates };
+      
+      // Supabase 형식으로 변환
+      const supabaseUpdate = {
+        name: 'default',
+        system_prompt: merged.system_prompt,
+        medical_standards: this.convertMedicalCriteriaToStandards(merged.medical_criteria),
+        primary_provider: 'gemini' as const, // 기본값
+        provider_order: ['gemini', 'openai']
+      };
+      
+      await upsertChatbotConfig(supabaseUpdate);
+      
+      console.log('✅ 시스템 설정 업데이트 완료');
+      return merged;
+    } catch (error) {
+      console.error('❌ 시스템 설정 업데이트 실패:', error);
+      throw error;
+    }
   }
 
   /**
    * 시스템 프롬프트만 업데이트
    */
-  updateSystemPrompt(prompt: string): ChatbotV2SystemConfig {
+  updateSystemPrompt(prompt: string): ChatbotV2SystemConfig | Promise<ChatbotV2SystemConfig> {
     return this.updateSystemConfig({ system_prompt: prompt });
   }
 
   /**
    * 의료 기준 정보 업데이트
    */
-  updateMedicalCriteria(criteria: Partial<ChatbotV2SystemConfig['medical_criteria']>): ChatbotV2SystemConfig {
-    const current = this.getSystemConfig();
+  updateMedicalCriteria(criteria: Partial<ChatbotV2SystemConfig['medical_criteria']>): ChatbotV2SystemConfig | Promise<ChatbotV2SystemConfig> {
+    if (typeof window !== 'undefined') {
+      return this.updateMedicalCriteriaAsync(criteria);
+    }
     
-    return this.updateSystemConfig({
+    // 서버에서는 동기 기본값 반환
+    const current = this.createDefaultConfig();
+    return {
+      ...current,
+      medical_criteria: { ...current.medical_criteria, ...criteria },
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  /**
+   * 의료 기준 정보 업데이트 (비동기 버전)
+   */
+  async updateMedicalCriteriaAsync(criteria: Partial<ChatbotV2SystemConfig['medical_criteria']>): Promise<ChatbotV2SystemConfig> {
+    const current = await this.getSystemConfigAsync();
+    
+    return this.updateSystemConfigAsync({
       medical_criteria: {
         ...current.medical_criteria,
         ...criteria
@@ -245,79 +378,169 @@ export class SystemConfigStorage {
   /**
    * 제공자 설정 조회
    */
-  getProviderConfig(): ChatbotV2ProviderConfig {
-    let config = this.providerManager.get('default');
-    
-    if (!config) {
-      console.log('🔧 기본 제공자 설정 생성');
-      config = this.createDefaultProviderConfig();
-      this.providerManager.set('default', config);
+  getProviderConfig(): ChatbotV2ProviderConfig | Promise<ChatbotV2ProviderConfig> {
+    if (typeof window !== 'undefined') {
+      return this.getProviderConfigAsync();
     }
     
-    return config;
+    return this.createDefaultProviderConfig();
+  }
+
+  /**
+   * 제공자 설정 조회 (비동기 버전)
+   */
+  async getProviderConfigAsync(): Promise<ChatbotV2ProviderConfig> {
+    try {
+      const supabaseConfig = await getChatbotConfig('default');
+      const defaultConfig = this.createDefaultProviderConfig();
+      
+      if (!supabaseConfig) {
+        return defaultConfig;
+      }
+      
+      // Supabase에서 primary_provider와 provider_order 가져와서 기본 설정과 병합
+      return {
+        ...defaultConfig,
+        primary_provider: supabaseConfig.primary_provider,
+        updated_at: supabaseConfig.updated_at
+      };
+    } catch (error) {
+      console.error('❌ 제공자 설정 조회 실패:', error);
+      return this.createDefaultProviderConfig();
+    }
   }
 
   /**
    * 제공자 설정 업데이트
    */
-  updateProviderConfig(updates: Partial<ChatbotV2ProviderConfig>): ChatbotV2ProviderConfig {
-    const current = this.getProviderConfig();
+  updateProviderConfig(updates: Partial<ChatbotV2ProviderConfig>): ChatbotV2ProviderConfig | Promise<ChatbotV2ProviderConfig> {
+    if (typeof window !== 'undefined') {
+      return this.updateProviderConfigAsync(updates);
+    }
     
-    const updated: ChatbotV2ProviderConfig = {
-      ...current,
-      ...updates,
-      updated_at: new Date().toISOString()
-    };
+    const current = this.createDefaultProviderConfig();
+    const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
     
-    this.providerManager.set('default', updated);
+    // 백그라운드에서 비동기 업데이트
+    this.updateProviderConfigAsync(updates).catch(console.error);
     
-    console.log('⚙️ 제공자 설정 업데이트 완료');
     return updated;
+  }
+
+  /**
+   * 제공자 설정 업데이트 (비동기 버전)
+   */
+  async updateProviderConfigAsync(updates: Partial<ChatbotV2ProviderConfig>): Promise<ChatbotV2ProviderConfig> {
+    try {
+      const current = await this.getProviderConfigAsync();
+      const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
+      
+      // primary_provider만 Supabase에 저장 (나머지는 메모리에서 관리)
+      if (updates.primary_provider) {
+        const currentSupabaseConfig = await getChatbotConfig('default');
+        if (currentSupabaseConfig) {
+          await upsertChatbotConfig({
+            ...currentSupabaseConfig,
+            primary_provider: updates.primary_provider
+          });
+        }
+      }
+      
+      console.log('⚙️ 제공자 설정 업데이트 완료');
+      return updated;
+    } catch (error) {
+      console.error('❌ 제공자 설정 업데이트 실패:', error);
+      throw error;
+    }
   }
 
   /**
    * 주 제공자 변경
    */
-  setPrimaryProvider(provider: 'gemini' | 'openai'): ChatbotV2ProviderConfig {
+  setPrimaryProvider(provider: 'gemini' | 'openai'): ChatbotV2ProviderConfig | Promise<ChatbotV2ProviderConfig> {
     return this.updateProviderConfig({ primary_provider: provider });
   }
 
   /**
-   * 제공자 상태 업데이트
+   * 제공자 상태 업데이트 (메모리에서만 관리)
    */
-  updateProviderStatus(provider: 'gemini' | 'openai', isAvailable: boolean): ChatbotV2ProviderConfig {
-    const current = this.getProviderConfig();
+  updateProviderStatus(provider: 'gemini' | 'openai', isAvailable: boolean): ChatbotV2ProviderConfig | Promise<ChatbotV2ProviderConfig> {
+    if (typeof window !== 'undefined') {
+      return this.updateProviderStatusAsync(provider, isAvailable);
+    }
     
-    return this.updateProviderConfig({
+    const current = this.createDefaultProviderConfig();
+    return {
+      ...current,
       providers: {
         ...current.providers,
         [provider]: {
           ...current.providers[provider],
           is_available: isAvailable
         }
-      }
-    });
+      },
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  /**
+   * 제공자 상태 업데이트 (비동기 버전)
+   */
+  async updateProviderStatusAsync(provider: 'gemini' | 'openai', isAvailable: boolean): Promise<ChatbotV2ProviderConfig> {
+    const current = await this.getProviderConfigAsync();
+    
+    return {
+      ...current,
+      providers: {
+        ...current.providers,
+        [provider]: {
+          ...current.providers[provider],
+          is_available: isAvailable
+        }
+      },
+      updated_at: new Date().toISOString()
+    };
   }
 
   /**
    * 설정 초기화
    */
-  resetToDefaults(): void {
-    const defaultConfig = this.createDefaultConfig();
-    const defaultProviderConfig = this.createDefaultProviderConfig();
+  resetToDefaults(): void | Promise<void> {
+    if (typeof window !== 'undefined') {
+      return this.resetToDefaultsAsync();
+    }
     
-    this.configManager.set('default', defaultConfig);
-    this.providerManager.set('default', defaultProviderConfig);
-    
-    console.log('🔄 설정이 기본값으로 초기화되었습니다');
+    // 백그라운드에서 비동기 초기화
+    this.resetToDefaultsAsync().catch(console.error);
+    console.log('🔄 설정 초기화 요청됨 (백그라운드 처리)');
+  }
+
+  /**
+   * 설정 초기화 (비동기 버전)
+   */
+  async resetToDefaultsAsync(): Promise<void> {
+    try {
+      const defaultConfig = this.createDefaultConfig();
+      await this.updateSystemConfigAsync(defaultConfig);
+      await this.updateProviderConfigAsync({ primary_provider: 'gemini' });
+      
+      console.log('🔄 설정이 기본값으로 초기화되었습니다');
+    } catch (error) {
+      console.error('❌ 설정 초기화 실패:', error);
+      throw error;
+    }
   }
 
   /**
    * 설정 백업 생성
    */
-  createBackup(): string {
-    const systemConfig = this.getSystemConfig();
-    const providerConfig = this.getProviderConfig();
+  createBackup(): string | Promise<string> {
+    if (typeof window !== 'undefined') {
+      return this.createBackupAsync();
+    }
+    
+    const systemConfig = this.createDefaultConfig();
+    const providerConfig = this.createDefaultProviderConfig();
     
     const backup = {
       version: '2.0',
@@ -330,9 +553,44 @@ export class SystemConfigStorage {
   }
 
   /**
+   * 설정 백업 생성 (비동기 버전)
+   */
+  async createBackupAsync(): Promise<string> {
+    try {
+      const systemConfig = await this.getSystemConfigAsync();
+      const providerConfig = await this.getProviderConfigAsync();
+      
+      const backup = {
+        version: '2.0',
+        timestamp: new Date().toISOString(),
+        system_config: systemConfig,
+        provider_config: providerConfig
+      };
+      
+      return JSON.stringify(backup, null, 2);
+    } catch (error) {
+      console.error('❌ 백업 생성 실패:', error);
+      throw error;
+    }
+  }
+
+  /**
    * 설정 복원
    */
-  restoreFromBackup(backupData: string): void {
+  restoreFromBackup(backupData: string): void | Promise<void> {
+    if (typeof window !== 'undefined') {
+      return this.restoreFromBackupAsync(backupData);
+    }
+    
+    // 백그라운드에서 비동기 복원
+    this.restoreFromBackupAsync(backupData).catch(console.error);
+    console.log('✅ 설정 복원 요청됨 (백그라운드 처리)');
+  }
+
+  /**
+   * 설정 복원 (비동기 버전)
+   */
+  async restoreFromBackupAsync(backupData: string): Promise<void> {
     try {
       const backup = JSON.parse(backupData);
       
@@ -340,8 +598,8 @@ export class SystemConfigStorage {
         throw new Error('잘못된 백업 형식입니다');
       }
       
-      this.configManager.set('default', backup.system_config);
-      this.providerManager.set('default', backup.provider_config);
+      await this.updateSystemConfigAsync(backup.system_config);
+      await this.updateProviderConfigAsync(backup.provider_config);
       
       console.log('✅ 설정 복원 완료');
     } catch (error) {
@@ -355,7 +613,6 @@ export class SystemConfigStorage {
    */
   async importMedicalCriteriaFromFiles(): Promise<void> {
     try {
-      // 실제 파일에서 읽어오는 로직은 나중에 구현
       // 현재는 기본값 사용
       console.log('📁 의료 기준 파일 임포트 기능은 추후 구현 예정');
     } catch (error) {

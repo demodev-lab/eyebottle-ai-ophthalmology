@@ -200,6 +200,34 @@ export class LocalStorageManager<T> implements StorageInterface<T> {
   }
 
   /**
+   * 모든 키 목록 반환 (마이그레이션용)
+   */
+  getAllKeys(): string[] {
+    try {
+      const keys: string[] = [];
+      
+      // 서버 사이드에서는 localStorage 사용 불가
+      if (typeof window === 'undefined') {
+        return keys;
+      }
+      
+      for (let i = 0; i < localStorage.length; i++) {
+        const fullKey = localStorage.key(i);
+        
+        if (fullKey && fullKey.startsWith(`${this.prefix}_`)) {
+          const key = fullKey.replace(`${this.prefix}_`, '');
+          keys.push(key);
+        }
+      }
+      
+      return keys;
+    } catch (error) {
+      console.error(`❌ localStorage getAllKeys 오류:`, error);
+      return [];
+    }
+  }
+
+  /**
    * 백업 데이터 생성 (Supabase 마이그레이션용)
    */
   createBackup(): string {

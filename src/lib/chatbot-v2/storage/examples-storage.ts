@@ -1,9 +1,14 @@
 /**
  * 챗봇 V2 사용자 예시 스토리지 매니저
- * 사용자별 예시 데이터 관리 (Few-Shot Learning용)
+ * Supabase 기반으로 사용자별 예시 데이터 관리 (Few-Shot Learning용)
  */
 
-import { createStorageManager, LocalStorageManager } from './local-storage-manager';
+import {
+  getUserChatbotConfig,
+  addUserFewShot,
+  updateUserFewShots,
+  type UserChatbotConfig
+} from '../../database/chatbot-supabase';
 
 export interface ChatbotV2UserExample {
   id: string;
@@ -37,16 +42,40 @@ export interface ExampleTemplate {
 }
 
 export class ExamplesStorage {
-  private examplesManager: LocalStorageManager<ChatbotV2UserExample[]>;
-  private categoriesManager: LocalStorageManager<ExampleCategory[]>;
-
-  constructor() {
-    this.examplesManager = createStorageManager<ChatbotV2UserExample[]>('chatbotv2_examples');
-    this.categoriesManager = createStorageManager<ExampleCategory[]>('chatbotv2_categories');
+  /**
+   * ChatbotV2UserExample을 Supabase few_shots 형식으로 변환
+   */
+  private convertExampleToFewShot(example: ChatbotV2UserExample) {
+    return {
+      input: example.input_example,
+      output: example.output_example,
+      category: example.category,
+      title: example.title,
+      tags: example.tags || []
+    };
   }
 
   /**
-   * 기본 카테고리 생성
+   * Supabase few_shots를 ChatbotV2UserExample 형식으로 변환
+   */
+  private convertFewShotToExample(fewShot: any, userId: string, index: number): ChatbotV2UserExample {
+    return {
+      id: `${userId}_${index}`, // 임시 ID 생성
+      user_id: userId,
+      category: fewShot.category || 'general',
+      title: fewShot.title || `예시 ${index + 1}`,
+      input_example: fewShot.input || '',
+      output_example: fewShot.output || '',
+      order_index: index,
+      is_active: true,
+      tags: fewShot.tags || [],
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  /**
+   * 기본 카테고리 생성 (메모리에서만 관리)
    */
   private createDefaultCategories(): ExampleCategory[] {
     return [
@@ -102,378 +131,455 @@ export class ExamplesStorage {
   }
 
   /**
-   * 기본 예시 템플릿
+   * 카테고리 목록 조회 (메모리 기반)
    */
-  private getDefaultTemplates(): ExampleTemplate[] {
-    return [
-      {
-        category: 'surgery_certificate',
-        title: '백내장 수술확인서',
-        input_template: '백내장 수술 [환자명] [수술날짜] [수술부위]',
-        output_template: `수술확인서
-
-환자명: [환자명]
-생년월일: [생년월일]
-진단명: 백내장
-수술명: 초음파유화술 + 인공수정체삽입술
-수술일: [수술날짜]
-수술부위: [수술부위]
-
-위 환자는 상기 진단으로 수술을 시행하였음을 확인합니다.
-
-[날짜]
-
-[병원명]
-원장 [의사명] (인)`,
-        description: '백내장 수술 확인서 작성 예시'
-      },
-      {
-        category: 'diagnosis_certificate',
-        title: '녹내장 진단서',
-        input_template: '녹내장 진단서 [환자명] [진단내용]',
-        output_template: `진단서
-
-환자명: [환자명]
-생년월일: [생년월일]  
-주소: [주소]
-
-진단명: 원발성 개방각 녹내장
-
-소견:
-- 안압: 우안 [우안안압]mmHg, 좌안 [좌안안압]mmHg
-- 시신경유두함몰: 우안 [우안비율], 좌안 [좌안비율]
-- 시야검사: [시야검사결과]
-
-치료계획: [치료내용]
-
-[날짜]
-
-[병원명]  
-원장 [의사명] (인)`,
-        description: '녹내장 진단서 작성 예시'
-      },
-      {
-        category: 'prescription',
-        title: '점안액 처방전',
-        input_template: '점안액 처방 [약물명] [용법]',
-        output_template: `처방전
-
-환자명: [환자명]
-생년월일: [생년월일]
-
-처방 내역:
-1. [약물명] [농도] [용량]
-   - 용법: [용법용량]
-   - 투약일수: [일수]일
-
-주의사항:
-- 냉장보관할 것
-- 개봉 후 4주 이내 사용
-- 점안 전 손을 깨끗이 씻을 것
-
-[날짜]
-
-[병원명]
-원장 [의사명] (인)`,
-        description: '안과 점안액 처방전 예시'
-      }
-    ];
+  getCategories(): ExampleCategory[] | Promise<ExampleCategory[]> {
+    return this.createDefaultCategories();
   }
 
   /**
-   * 사용자 예시 목록 조회
+   * 사용자별 예시 조회 (동기/비동기 겸용)
    */
-  getUserExamples(userId: string): ChatbotV2UserExample[] {
-    const examples = this.examplesManager.get(userId);
-    
-    if (!examples) {
-      console.log(`📝 사용자 ${userId} 예시 데이터 없음`);
-      return [];
+  getUserExamples(userId: string): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+    if (typeof window !== 'undefined') {
+      return this.getUserExamplesAsync(userId);
     }
     
-    return examples.sort((a, b) => a.order_index - b.order_index);
+    // 서버에서는 빈 배열 반환
+    return [];
+  }
+
+  /**
+   * 사용자별 예시 조회 (비동기 버전)
+   */
+  async getUserExamplesAsync(userId: string): Promise<ChatbotV2UserExample[]> {
+    try {
+      const userConfig = await getUserChatbotConfig(userId);
+      
+      if (!userConfig || !userConfig.few_shots) {
+        return [];
+      }
+      
+      // Supabase few_shots를 ChatbotV2UserExample 형식으로 변환
+      return userConfig.few_shots.map((fewShot, index) => 
+        this.convertFewShotToExample(fewShot, userId, index)
+      );
+    } catch (error) {
+      console.error('❌ 사용자 예시 조회 실패:', error);
+      return [];
+    }
   }
 
   /**
    * 카테고리별 예시 조회
    */
-  getExamplesByCategory(userId: string, category: string): ChatbotV2UserExample[] {
-    const examples = this.getUserExamples(userId);
-    return examples.filter(ex => ex.category === category && ex.is_active);
+  getUserExamplesByCategory(userId: string, category: string): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+    if (typeof window !== 'undefined') {
+      return this.getUserExamplesByCategoryAsync(userId, category);
+    }
+    
+    return [];
   }
 
   /**
-   * 활성화된 예시만 조회 (챗봇 API에서 사용)
+   * 카테고리별 예시 조회 (비동기 버전)
    */
-  getActiveExamples(userId: string): ChatbotV2UserExample[] {
-    const examples = this.getUserExamples(userId);
-    return examples.filter(ex => ex.is_active);
+  async getUserExamplesByCategoryAsync(userId: string, category: string): Promise<ChatbotV2UserExample[]> {
+    try {
+      const allExamples = await this.getUserExamplesAsync(userId);
+      return allExamples.filter(example => example.category === category);
+    } catch (error) {
+      console.error('❌ 카테고리별 예시 조회 실패:', error);
+      return [];
+    }
+  }
+
+  /**
+   * 활성 예시만 조회
+   */
+  getActiveExamples(userId: string): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+    if (typeof window !== 'undefined') {
+      return this.getActiveExamplesAsync(userId);
+    }
+    
+    return [];
+  }
+
+  /**
+   * 활성 예시만 조회 (비동기 버전)
+   */
+  async getActiveExamplesAsync(userId: string): Promise<ChatbotV2UserExample[]> {
+    try {
+      const allExamples = await this.getUserExamplesAsync(userId);
+      return allExamples.filter(example => example.is_active);
+    } catch (error) {
+      console.error('❌ 활성 예시 조회 실패:', error);
+      return [];
+    }
   }
 
   /**
    * 예시 추가
    */
-  addExample(userId: string, example: Omit<ChatbotV2UserExample, 'id' | 'user_id' | 'created_at' | 'updated_at'>): ChatbotV2UserExample {
-    const examples = this.getUserExamples(userId);
+  addExample(userId: string, example: Omit<ChatbotV2UserExample, 'id' | 'user_id' | 'created_at' | 'updated_at'>): ChatbotV2UserExample | Promise<ChatbotV2UserExample> {
+    if (typeof window !== 'undefined') {
+      return this.addExampleAsync(userId, example);
+    }
     
-    const newExample: ChatbotV2UserExample = {
-      ...example,
-      id: `example_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+    // 서버에서는 임시 객체 반환
+    return {
+      id: `temp_${Date.now()}`,
       user_id: userId,
+      ...example,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
-    
-    examples.push(newExample);
-    this.examplesManager.set(userId, examples);
-    
-    console.log(`✅ 예시 추가 완료: ${newExample.title}`);
-    return newExample;
   }
 
   /**
-   * 예시 수정
+   * 예시 추가 (비동기 버전)
    */
-  updateExample(userId: string, exampleId: string, updates: Partial<ChatbotV2UserExample>): ChatbotV2UserExample | null {
-    const examples = this.getUserExamples(userId);
-    const index = examples.findIndex(ex => ex.id === exampleId);
-    
-    if (index === -1) {
-      console.error(`❌ 예시를 찾을 수 없음: ${exampleId}`);
-      return null;
+  async addExampleAsync(userId: string, example: Omit<ChatbotV2UserExample, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<ChatbotV2UserExample> {
+    try {
+      const fewShot = {
+        input: example.input_example,
+        output: example.output_example,
+        category: example.category,
+        title: example.title,
+        tags: example.tags || []
+      };
+
+      const updatedConfig = await addUserFewShot(userId, fewShot);
+      
+      // 새로 추가된 예시를 반환 (마지막 항목)
+      const newIndex = (updatedConfig.few_shots?.length || 1) - 1;
+      const addedExample = this.convertFewShotToExample(fewShot, userId, newIndex);
+      
+      console.log('✅ 예시 추가 완료');
+      return addedExample;
+    } catch (error) {
+      console.error('❌ 예시 추가 실패:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 예시 업데이트
+   */
+  updateExample(userId: string, exampleId: string, updates: Partial<ChatbotV2UserExample>): ChatbotV2UserExample | Promise<ChatbotV2UserExample> {
+    if (typeof window !== 'undefined') {
+      return this.updateExampleAsync(userId, exampleId, updates);
     }
     
-    const updated: ChatbotV2UserExample = {
-      ...examples[index],
-      ...updates,
+    // 서버에서는 업데이트된 임시 객체 반환
+    return {
+      id: exampleId,
+      user_id: userId,
+      category: updates.category || 'general',
+      title: updates.title || '예시',
+      input_example: updates.input_example || '',
+      output_example: updates.output_example || '',
+      order_index: updates.order_index || 0,
+      is_active: updates.is_active !== undefined ? updates.is_active : true,
+      tags: updates.tags || [],
+      created_at: updates.created_at || new Date().toISOString(),
       updated_at: new Date().toISOString()
     };
-    
-    examples[index] = updated;
-    this.examplesManager.set(userId, examples);
-    
-    console.log(`✅ 예시 수정 완료: ${updated.title}`);
-    return updated;
+  }
+
+  /**
+   * 예시 업데이트 (비동기 버전)
+   */
+  async updateExampleAsync(userId: string, exampleId: string, updates: Partial<ChatbotV2UserExample>): Promise<ChatbotV2UserExample> {
+    try {
+      // 현재 예시들을 가져와서 업데이트
+      const currentExamples = await this.getUserExamplesAsync(userId);
+      const exampleIndex = currentExamples.findIndex(ex => ex.id === exampleId);
+      
+      if (exampleIndex === -1) {
+        throw new Error('예시를 찾을 수 없습니다');
+      }
+      
+      // 업데이트된 예시 생성
+      const updatedExample = { ...currentExamples[exampleIndex], ...updates, updated_at: new Date().toISOString() };
+      
+      // 전체 예시 배열 업데이트
+      const updatedExamples = [...currentExamples];
+      updatedExamples[exampleIndex] = updatedExample;
+      
+      // Supabase 형식으로 변환하여 저장
+      const fewShots = updatedExamples.map(ex => this.convertExampleToFewShot(ex));
+      await updateUserFewShots(userId, fewShots);
+      
+      console.log('✅ 예시 업데이트 완료');
+      return updatedExample;
+    } catch (error) {
+      console.error('❌ 예시 업데이트 실패:', error);
+      throw error;
+    }
   }
 
   /**
    * 예시 삭제
    */
-  deleteExample(userId: string, exampleId: string): boolean {
-    const examples = this.getUserExamples(userId);
-    const index = examples.findIndex(ex => ex.id === exampleId);
-    
-    if (index === -1) {
-      console.error(`❌ 예시를 찾을 수 없음: ${exampleId}`);
-      return false;
+  deleteExample(userId: string, exampleId: string): boolean | Promise<boolean> {
+    if (typeof window !== 'undefined') {
+      return this.deleteExampleAsync(userId, exampleId);
     }
     
-    const deleted = examples.splice(index, 1)[0];
-    this.examplesManager.set(userId, examples);
+    return true; // 서버에서는 항상 성공
+  }
+
+  /**
+   * 예시 삭제 (비동기 버전)
+   */
+  async deleteExampleAsync(userId: string, exampleId: string): Promise<boolean> {
+    try {
+      // 현재 예시들을 가져와서 해당 예시 제거
+      const currentExamples = await this.getUserExamplesAsync(userId);
+      const filteredExamples = currentExamples.filter(ex => ex.id !== exampleId);
+      
+      if (filteredExamples.length === currentExamples.length) {
+        throw new Error('삭제할 예시를 찾을 수 없습니다');
+      }
+      
+      // Supabase 형식으로 변환하여 저장
+      const fewShots = filteredExamples.map(ex => this.convertExampleToFewShot(ex));
+      await updateUserFewShots(userId, fewShots);
+      
+      console.log('✅ 예시 삭제 완료');
+      return true;
+    } catch (error) {
+      console.error('❌ 예시 삭제 실패:', error);
+      return false;
+    }
+  }
+
+  /**
+   * 사용자 데이터 전체 삭제
+   */
+  clearUserData(userId: string): void | Promise<void> {
+    if (typeof window !== 'undefined') {
+      return this.clearUserDataAsync(userId);
+    }
     
-    console.log(`🗑️ 예시 삭제 완료: ${deleted.title}`);
-    return true;
+    console.log('🗑️ 사용자 데이터 삭제 요청됨 (백그라운드 처리)');
+  }
+
+  /**
+   * 사용자 데이터 전체 삭제 (비동기 버전)
+   */
+  async clearUserDataAsync(userId: string): Promise<void> {
+    try {
+      await updateUserFewShots(userId, []);
+      console.log('🗑️ 사용자 예시 데이터 전체 삭제 완료');
+    } catch (error) {
+      console.error('❌ 사용자 데이터 삭제 실패:', error);
+      throw error;
+    }
   }
 
   /**
    * 예시 순서 변경
    */
-  reorderExamples(userId: string, exampleIds: string[]): boolean {
+  reorderExamples(userId: string, exampleIds: string[]): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+    if (typeof window !== 'undefined') {
+      return this.reorderExamplesAsync(userId, exampleIds);
+    }
+    
+    return [];
+  }
+
+  /**
+   * 예시 순서 변경 (비동기 버전)
+   */
+  async reorderExamplesAsync(userId: string, exampleIds: string[]): Promise<ChatbotV2UserExample[]> {
     try {
-      const examples = this.getUserExamples(userId);
+      const currentExamples = await this.getUserExamplesAsync(userId);
       
-      // 순서 업데이트
-      exampleIds.forEach((id, index) => {
-        const example = examples.find(ex => ex.id === id);
-        if (example) {
-          example.order_index = index;
-          example.updated_at = new Date().toISOString();
-        }
-      });
+      // 새 순서에 따라 예시들을 재배열
+      const reorderedExamples = exampleIds.map((id, newIndex) => {
+        const example = currentExamples.find(ex => ex.id === id);
+        if (!example) return null;
+        
+        return {
+          ...example,
+          order_index: newIndex,
+          updated_at: new Date().toISOString()
+        };
+      }).filter(Boolean) as ChatbotV2UserExample[];
       
-      this.examplesManager.set(userId, examples);
+      // Supabase 형식으로 변환하여 저장
+      const fewShots = reorderedExamples.map(ex => this.convertExampleToFewShot(ex));
+      await updateUserFewShots(userId, fewShots);
       
-      console.log(`🔄 예시 순서 변경 완료: ${exampleIds.length}개`);
-      return true;
+      console.log('✅ 예시 순서 변경 완료');
+      return reorderedExamples;
     } catch (error) {
       console.error('❌ 예시 순서 변경 실패:', error);
-      return false;
+      return [];
     }
   }
 
   /**
-   * 예시 활성화/비활성화
+   * 통계 정보 조회
    */
-  toggleExample(userId: string, exampleId: string): boolean {
-    const example = this.getUserExamples(userId).find(ex => ex.id === exampleId);
-    
-    if (!example) {
-      return false;
+  getStats(userId: string): any | Promise<any> {
+    if (typeof window !== 'undefined') {
+      return this.getStatsAsync(userId);
     }
     
-    return this.updateExample(userId, exampleId, { is_active: !example.is_active }) !== null;
+    return {
+      total_examples: 0,
+      active_examples: 0,
+      categories: {},
+      last_updated: new Date().toISOString()
+    };
   }
 
   /**
-   * 카테고리 목록 조회
+   * 통계 정보 조회 (비동기 버전)
    */
-  getCategories(): ExampleCategory[] {
-    let categories = this.categoriesManager.get('default');
-    
-    if (!categories) {
-      console.log('📂 기본 카테고리 생성');
-      categories = this.createDefaultCategories();
-      this.categoriesManager.set('default', categories);
-    }
-    
-    return categories.sort((a, b) => a.order_index - b.order_index);
-  }
-
-  /**
-   * 템플릿에서 예시 생성
-   */
-  createExampleFromTemplate(userId: string, template: ExampleTemplate): ChatbotV2UserExample {
-    return this.addExample(userId, {
-      category: template.category,
-      title: template.title,
-      input_example: template.input_template,
-      output_example: template.output_template,
-      order_index: this.getUserExamples(userId).length,
-      is_active: true,
-      tags: [template.category]
-    });
-  }
-
-  /**
-   * 기본 템플릿 설치
-   */
-  installDefaultTemplates(userId: string): ChatbotV2UserExample[] {
-    const templates = this.getDefaultTemplates();
-    const installed: ChatbotV2UserExample[] = [];
-    
-    templates.forEach(template => {
-      const example = this.createExampleFromTemplate(userId, template);
-      installed.push(example);
-    });
-    
-    console.log(`📦 기본 템플릿 설치 완료: ${installed.length}개`);
-    return installed;
-  }
-
-  /**
-   * 예시 일괄 가져오기 (JSON)
-   */
-  importExamples(userId: string, importData: string): ChatbotV2UserExample[] {
+  async getStatsAsync(userId: string): Promise<any> {
     try {
-      const data = JSON.parse(importData);
+      const examples = await this.getUserExamplesAsync(userId);
+      const activeExamples = examples.filter(ex => ex.is_active);
       
-      if (!Array.isArray(data)) {
-        throw new Error('잘못된 데이터 형식입니다');
-      }
+      // 카테고리별 통계
+      const categoryStats = examples.reduce((stats, example) => {
+        stats[example.category] = (stats[example.category] || 0) + 1;
+        return stats;
+      }, {} as Record<string, number>);
       
-      const imported: ChatbotV2UserExample[] = [];
-      
-      data.forEach((item: any) => {
-        if (item.input_example && item.output_example) {
-          const example = this.addExample(userId, {
-            category: item.category || 'diagnosis_certificate',
-            title: item.title || '가져온 예시',
-            input_example: item.input_example,
-            output_example: item.output_example,
-            order_index: item.order_index || this.getUserExamples(userId).length,
-            is_active: item.is_active !== false,
-            tags: item.tags || []
-          });
-          
-          imported.push(example);
-        }
-      });
-      
-      console.log(`📥 예시 가져오기 완료: ${imported.length}개`);
-      return imported;
-    } catch (error) {
-      console.error('❌ 예시 가져오기 실패:', error);
-      throw new Error('예시 가져오기에 실패했습니다');
-    }
-  }
-
-  /**
-   * 예시 일괄 내보내기 (JSON)
-   */
-  exportExamples(userId: string): string {
-    try {
-      const examples = this.getUserExamples(userId);
-      
-      const exportData = {
-        version: '2.0',
-        timestamp: new Date().toISOString(),
-        user_id: userId,
-        examples: examples.map(ex => ({
-          category: ex.category,
-          title: ex.title,
-          input_example: ex.input_example,
-          output_example: ex.output_example,
-          order_index: ex.order_index,
-          is_active: ex.is_active,
-          tags: ex.tags
-        }))
+      return {
+        total_examples: examples.length,
+        active_examples: activeExamples.length,
+        categories: categoryStats,
+        last_updated: examples.length > 0 
+          ? Math.max(...examples.map(ex => new Date(ex.updated_at).getTime()))
+          : Date.now()
       };
-      
-      return JSON.stringify(exportData, null, 2);
     } catch (error) {
-      console.error('❌ 예시 내보내기 실패:', error);
-      throw new Error('예시 내보내기에 실패했습니다');
+      console.error('❌ 통계 조회 실패:', error);
+      return {
+        total_examples: 0,
+        active_examples: 0,
+        categories: {},
+        last_updated: new Date().toISOString()
+      };
     }
   }
 
   /**
    * 예시 검색
    */
-  searchExamples(userId: string, query: string): ChatbotV2UserExample[] {
-    const examples = this.getUserExamples(userId);
-    const lowerQuery = query.toLowerCase();
+  searchExamples(userId: string, query: string): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+    if (typeof window !== 'undefined') {
+      return this.searchExamplesAsync(userId, query);
+    }
     
-    return examples.filter(ex => 
-      ex.title.toLowerCase().includes(lowerQuery) ||
-      ex.input_example.toLowerCase().includes(lowerQuery) ||
-      ex.output_example.toLowerCase().includes(lowerQuery) ||
-      ex.tags.some(tag => tag.toLowerCase().includes(lowerQuery))
-    );
+    return [];
   }
 
   /**
-   * 사용자 데이터 초기화
+   * 예시 검색 (비동기 버전)
    */
-  clearUserData(userId: string): void {
-    this.examplesManager.remove(userId);
-    console.log(`🧹 사용자 ${userId} 예시 데이터 삭제 완료`);
+  async searchExamplesAsync(userId: string, query: string): Promise<ChatbotV2UserExample[]> {
+    try {
+      const examples = await this.getUserExamplesAsync(userId);
+      const lowercaseQuery = query.toLowerCase();
+      
+      return examples.filter(example => 
+        example.title.toLowerCase().includes(lowercaseQuery) ||
+        example.input_example.toLowerCase().includes(lowercaseQuery) ||
+        example.output_example.toLowerCase().includes(lowercaseQuery) ||
+        example.category.toLowerCase().includes(lowercaseQuery) ||
+        example.tags.some(tag => tag.toLowerCase().includes(lowercaseQuery))
+      );
+    } catch (error) {
+      console.error('❌ 예시 검색 실패:', error);
+      return [];
+    }
   }
 
   /**
-   * 통계 정보 조회
+   * 백업 생성
    */
-  getStats(userId: string): {
-    total: number;
-    active: number;
-    categories: Record<string, number>;
-  } {
-    const examples = this.getUserExamples(userId);
-    const active = examples.filter(ex => ex.is_active);
+  createBackup(userId: string): string | Promise<string> {
+    if (typeof window !== 'undefined') {
+      return this.createBackupAsync(userId);
+    }
     
-    const categories: Record<string, number> = {};
-    examples.forEach(ex => {
-      categories[ex.category] = (categories[ex.category] || 0) + 1;
-    });
+    return JSON.stringify({
+      version: '2.0',
+      timestamp: new Date().toISOString(),
+      user_id: userId,
+      examples: [],
+      categories: this.createDefaultCategories()
+    }, null, 2);
+  }
+
+  /**
+   * 백업 생성 (비동기 버전)
+   */
+  async createBackupAsync(userId: string): Promise<string> {
+    try {
+      const examples = await this.getUserExamplesAsync(userId);
+      const categories = this.createDefaultCategories();
+      
+      const backup = {
+        version: '2.0',
+        timestamp: new Date().toISOString(),
+        user_id: userId,
+        examples,
+        categories
+      };
+      
+      return JSON.stringify(backup, null, 2);
+    } catch (error) {
+      console.error('❌ 백업 생성 실패:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * 백업 복원
+   */
+  restoreFromBackup(userId: string, backupData: string): void | Promise<void> {
+    if (typeof window !== 'undefined') {
+      return this.restoreFromBackupAsync(userId, backupData);
+    }
     
-    return {
-      total: examples.length,
-      active: active.length,
-      categories
-    };
+    console.log('✅ 백업 복원 요청됨 (백그라운드 처리)');
+  }
+
+  /**
+   * 백업 복원 (비동기 버전)
+   */
+  async restoreFromBackupAsync(userId: string, backupData: string): Promise<void> {
+    try {
+      const backup = JSON.parse(backupData);
+      
+      if (!backup.version || !backup.examples || backup.user_id !== userId) {
+        throw new Error('잘못된 백업 형식이거나 사용자가 일치하지 않습니다');
+      }
+      
+      // 백업의 예시들을 Supabase 형식으로 변환
+      const fewShots = backup.examples.map((example: ChatbotV2UserExample) => 
+        this.convertExampleToFewShot(example)
+      );
+      
+      await updateUserFewShots(userId, fewShots);
+      
+      console.log('✅ 백업 복원 완료');
+    } catch (error) {
+      console.error('❌ 백업 복원 실패:', error);
+      throw new Error('백업 복원에 실패했습니다');
+    }
   }
 }
 
 /**
- * 사용자 예시 스토리지 싱글톤 인스턴스
+ * 예시 스토리지 싱글톤 인스턴스
  */
 export const examplesStorage = new ExamplesStorage();

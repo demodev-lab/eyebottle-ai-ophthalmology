@@ -3,11 +3,7 @@
  * 파일 기반 시스템 프롬프트 + DB 사용자 예시 = Few-shot Learning 프롬프트
  */
 
-import { 
-  getUserExamples, 
-  getUserExamplesByCategory,
-  ensureSystemConfig
-} from './localstorage-example-loader';
+import { systemConfigStorage, examplesStorage } from '../storage';
 import { getDefaultSystemPrompt, getDefaultMedicalCriteria } from '../config/server-config';
 import type { PromptComponents, ChatbotUserExample, ChatbotRequest, HospitalProfile } from '../types';
 
@@ -80,7 +76,7 @@ export async function assembleFullPrompt(
     // 4. Few-shot 예시 (전달 예시 우선, 최대 3개) - 병원 정보로 플레이스홀더 치환
     const userExamples = (passedExamples && passedExamples.length > 0) 
       ? passedExamples 
-      : await getUserExamples(userId);
+      : await examplesStorage.getActiveExamples(userId);
     
     if (passedExamples?.length) {
       console.log(`📱 클라이언트 전달 예시 사용: ${passedExamples.length}개`);
@@ -122,14 +118,14 @@ export async function assemblePromptByCategory(userId: string, category: string)
   try {
     console.log(`🔧 카테고리별 프롬프트 조합: ${userId}, ${category}`);
     
-    // 1. 시스템 설정 확인
-    await ensureSystemConfig();
-    
-    // 2. 기본 시스템 프롬프트
+    // 1. 기본 시스템 프롬프트
     const basePrompt = getDefaultSystemPrompt() + '\n\n' + getDefaultMedicalCriteria();
     
-    // 3. 특정 카테고리 예시만 가져오기 (localStorage 기반)
-    const categoryExamples = await getUserExamplesByCategory(userId, category);
+    // 2. 특정 카테고리 예시만 가져오기 (Supabase 기반)
+    const allExamples = await examplesStorage.getActiveExamples(userId);
+    const categoryExamples = allExamples.filter(example => 
+      example.category === category || (category === 'general' && !example.category)
+    );
     
     // 4. Few-shot 섹션 구성
     let fewShotSection = '';
@@ -208,21 +204,18 @@ function buildFewShotSection(examples: ChatbotUserExample[], category?: string):
  */
 export async function getPromptComponents(userId: string): Promise<PromptComponents> {
   try {
-    // 1. 시스템 설정 확인
-    const _systemConfig = await ensureSystemConfig();
-    
-    // 2. 기본 시스템 프롬프트
+    // 1. 기본 시스템 프롬프트
     const systemPrompt = getBaseSystemPrompt();
     
-    // 3. 의료 기준 (문자열 배열)
+    // 2. 의료 기준 (문자열 배열)
     const medicalCriteria = [
       '의료 정보의 정확성을 최우선으로 합니다',
       '환자 개인정보를 보호합니다',
       '불확실한 경우 명확히 표시합니다'
     ];
     
-    // 4. 사용자 예시 (localStorage 기반)
-    const userExamples = await getUserExamples(userId);
+    // 3. 사용자 예시 (Supabase 기반)
+    const userExamples = await examplesStorage.getActiveExamples(userId);
     
     return {
       system_prompt: systemPrompt,
