@@ -18,9 +18,9 @@ import {
   ClipboardDocumentListIcon,
   XMarkIcon,
   BuildingOfficeIcon,
-  MegaphoneIcon,
-  BeakerIcon
+  MegaphoneIcon
 } from "@heroicons/react/24/outline";
+import { Syringe, Glasses } from 'lucide-react';
 import { ArrowRightIcon } from "@heroicons/react/24/solid";
 import { PlayIcon } from "@heroicons/react/24/solid";
 // 스크롤바 스타일을 동적으로 로드하여 성능 최적화
@@ -633,7 +633,7 @@ export default function Home() {
             <ProtectedLink href="/myocare/dashboard" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-blue-500 h-full">
               <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
                 <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-blue-100 to-sky-200 rounded-2xl shadow-inner-sm">
-                  <ChartBarIcon className="h-8 w-8 text-blue-600" />
+                  <Glasses className="h-8 w-8 text-blue-600" />
                 </div>
                 <div className="flex items-center gap-x-3 mb-3">
                   <h3 className="text-xl font-bold text-slate-800">근시케어 차트</h3>
@@ -701,7 +701,7 @@ export default function Home() {
             <ProtectedLink href="/eyeshot/dashboard" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-teal-500 h-full">
               <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
                 <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-teal-100 to-cyan-200 rounded-2xl shadow-inner-sm">
-                  <BeakerIcon className="h-8 w-8 text-teal-600" />
+                  <Syringe className="h-8 w-8 text-teal-600" />
                 </div>
                 <div className="flex items-center gap-x-3 mb-3">
                   <h3 className="text-xl font-bold text-slate-800">눈주사케어 차트</h3>

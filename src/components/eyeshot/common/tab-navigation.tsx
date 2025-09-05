@@ -24,7 +24,7 @@ export function EyeShotTabNavigation() {
             className={cn(
               'px-5 py-2.5 rounded-lg text-base font-medium transition-all duration-200',
               isActive
-                ? 'bg-emerald-600 text-white shadow-md'
+                ? 'bg-blue-600 text-white shadow-md'
                 : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
             )}
           >

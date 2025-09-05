@@ -4,12 +4,8 @@ import { useState, useEffect } from 'react';
 import { 
   Users, 
   Syringe, 
-  TrendingUp, 
   Shield,
-  Calendar,
-  Activity,
-  Target,
-  AlertCircle
+  Activity
 } from 'lucide-react';
 import { StatCard } from '@/components/eyeshot/common/stat-card';
 import { patientStorage } from '@/lib/eyeshot/patient-storage';
@@ -240,40 +236,6 @@ export function StatisticsCards({ period = 'month', userId }: StatisticsCardsPro
         />
       </div>
 
-      {/* Secondary stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <StatCard
-          title="평균 주사 횟수"
-          value={stats.averageInjections.toString()}
-          description="환자당 평균"
-          icon={Target}
-          color="default"
-        />
-        
-        <StatCard
-          title="예정된 주사"
-          value={stats.upcomingInjections.toString()}
-          description="향후 30일 이내"
-          icon={Calendar}
-          color="blue"
-        />
-        
-        <StatCard
-          title="치료 진행률"
-          value={`${Math.min(100, Math.round((stats.totalInjections / (stats.totalPatients * 3)) * 100))}%`}
-          description="평균 치료 완료도"
-          icon={TrendingUp}
-          color="blue"
-        />
-        
-        <StatCard
-          title="주의 필요"
-          value={stats.totalPatients > 0 ? Math.floor(stats.totalPatients * 0.15).toString() : '0'}
-          description="추적 관찰 필요"
-          icon={AlertCircle}
-          color="red"
-        />
-      </div>
     </div>
   );
 }

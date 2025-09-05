@@ -13,6 +13,7 @@ export const STORAGE_KEYS = {
   COST_SETTINGS: 'eyeshot_cost_settings_',          // 사용자별 비용 설정
   DASHBOARD_SETTINGS: 'eyeshot_dashboard_settings_', // 사용자별 대시보드 설정
   EMR_TEMPLATES: 'eyeshot_emr_templates_',          // 사용자별 EMR 템플릿
+  EMR_SETTINGS: 'eyeshot_emr_settings_',            // 사용자별 EMR 설정
   REFERRAL_TEMPLATES: 'eyeshot_referral_templates_', // 사용자별 의뢰서 템플릿
   RECENT_FILTER: 'eyeshot_recent_filter_',          // 사용자별 최근 필터 설정
   CLAIM_HISTORY: 'eyeshot_claim_history_',          // 사용자별 청구 내역

@@ -15,6 +15,12 @@ export interface EMRTemplate {
   updated_at: string;
 }
 
+export interface EMRSettings {
+  selectedVariables: string[];
+  customComment: string;
+  template: string;
+}
+
 export interface InsuranceRuleSettings {
   lastUpdated: string;
   autoUpdate: boolean;
@@ -127,10 +133,53 @@ export function saveInsuranceRuleSettings(userId: string, settings: InsuranceRul
   setItem(key, settings);
 }
 
+/**
+ * EMR 템플릿 업데이트
+ */
+export function updateEMRTemplate(userId: string, templateId: string, updates: Partial<EMRTemplate>): void {
+  const templates = getEMRTemplates(userId);
+  const templateIndex = templates.findIndex(t => t.id === templateId);
+  
+  if (templateIndex === -1) return;
+  
+  if (updates.isDefault) {
+    templates.forEach(t => t.isDefault = false);
+  }
+  
+  templates[templateIndex] = {
+    ...templates[templateIndex],
+    ...updates,
+    updated_at: new Date().toISOString()
+  };
+  
+  const key = `${STORAGE_KEYS.EMR_TEMPLATES}${userId}`;
+  setItem(key, templates);
+}
+
+/**
+ * EMR 설정 저장
+ */
+export function saveEMRSettings(userId: string, settings: EMRSettings): void {
+  const key = `${STORAGE_KEYS.EMR_SETTINGS}${userId}`;
+  setItem(key, settings);
+}
+
+/**
+ * EMR 설정 조회
+ */
+export function getEMRSettings(userId: string): EMRSettings | null {
+  const key = `${STORAGE_KEYS.EMR_SETTINGS}${userId}`;
+  return getItem<EMRSettings>(key);
+}
+
 export const settingsStorage = {
   getDrugCosts,
   saveDrugCosts,
   getEMRTemplates,
   saveEMRTemplate,
-  getInsuranceRuleSettings
+  updateEMRTemplate,
+  getInsuranceRuleSettings,
+  saveInsuranceRuleSettings,
+  saveEMRSettings,
+  getEMRSettings
 };

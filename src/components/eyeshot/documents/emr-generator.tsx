@@ -3,10 +3,12 @@
 import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Copy, FileText, Download } from "lucide-react";
-import { generateEMRText, DEFAULT_EMR_TEMPLATE } from "@/lib/eyeshot/emr-template";
+import { Copy, FileText, Download, Settings } from "lucide-react";
+import { generateEMRFromTemplate } from "@/lib/eyeshot/emr-template";
+import { useUser } from '@clerk/nextjs';
+import { useRouter } from 'next/navigation';
 import { EyeShotPatient, EyeShotInjection } from "@/types/eyeshot-database";
+import { toast } from 'sonner';
 
 interface EMRGeneratorProps {
   patient: EyeShotPatient;
@@ -14,18 +16,19 @@ interface EMRGeneratorProps {
 }
 
 export function EMRGenerator({ patient, injections }: EMRGeneratorProps) {
+  const { user } = useUser();
+  const router = useRouter();
   const [selectedInjection, setSelectedInjection] = useState<EyeShotInjection | null>(null);
-  const [customTemplate, setCustomTemplate] = useState("");
   const [generatedEMR, setGeneratedEMR] = useState("");
-  const [showTemplate, setShowTemplate] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const handleGenerateEMR = () => {
-    if (!selectedInjection) return;
+    if (!selectedInjection || !user?.id) return;
     
-    const emrText = generateEMRText(
+    const emrText = generateEMRFromTemplate(
       patient, 
       selectedInjection, 
-      customTemplate || undefined
+      user.id
     );
     setGeneratedEMR(emrText);
   };
@@ -33,7 +36,9 @@ export function EMRGenerator({ patient, injections }: EMRGeneratorProps) {
   const handleCopyToClipboard = async () => {
     if (generatedEMR) {
       await navigator.clipboard.writeText(generatedEMR);
-      // TODO: 토스트 알림 추가
+      setCopied(true);
+      toast.success('EMR 텍스트가 클립보드에 복사되었습니다.');
+      setTimeout(() => setCopied(false), 2000);
     }
   };
 
@@ -48,13 +53,18 @@ export function EMRGenerator({ patient, injections }: EMRGeneratorProps) {
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
+      toast.success('EMR 파일이 다운로드되었습니다.');
     }
+  };
+
+  const handleOpenSettings = () => {
+    router.push('/eyeshot/settings?tab=templates');
   };
 
   if (injections.length === 0) {
     return (
       <div className="space-y-6">
-        <Card>
+        <Card className="border-0 shadow-lg">
           <CardContent className="p-6">
             <div className="text-center space-y-4">
               <FileText className="h-12 w-12 mx-auto text-gray-400" />
@@ -64,9 +74,6 @@ export function EMRGenerator({ patient, injections }: EMRGeneratorProps) {
                   EMR을 생성하려면 먼저 주사 기록을 등록해주세요.
                 </p>
               </div>
-              <Button variant="outline" size="sm">
-                주사 기록 추가
-              </Button>
             </div>
           </CardContent>
         </Card>
@@ -77,18 +84,29 @@ export function EMRGenerator({ patient, injections }: EMRGeneratorProps) {
   return (
     <div className="space-y-6">
       {/* 주사 기록 선택 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileText className="h-5 w-5" />
-            EMR 생성
-          </CardTitle>
+      <Card className="border-0 shadow-lg bg-gradient-to-br from-white to-slate-50">
+        <CardHeader className="pb-4 border-b border-slate-100">
+          <div className="flex items-center justify-between">
+            <CardTitle className="flex items-center gap-2 text-xl font-bold text-slate-900">
+              <FileText className="h-5 w-5 text-blue-600" />
+              EMR 생성
+            </CardTitle>
+            <Button 
+              variant="outline"
+              size="sm"
+              onClick={handleOpenSettings}
+              className="border-blue-200 hover:bg-blue-50"
+            >
+              <Settings className="h-4 w-4 mr-2" />
+              템플릿 설정
+            </Button>
+          </div>
         </CardHeader>
-        <CardContent className="space-y-4">
+        <CardContent className="space-y-4 pt-6">
           <div>
-            <label className="block text-sm font-medium mb-2">주사 기록 선택</label>
+            <label className="block text-sm font-semibold mb-2 text-slate-700">주사 기록 선택</label>
             <select 
-              className="w-full p-2 border border-gray-300 rounded-md"
+              className="w-full p-3 border border-slate-300 rounded-lg font-medium focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20"
               value={selectedInjection?.id || ""}
               onChange={(e) => {
                 const injection = injections.find(i => i.id === e.target.value);
@@ -99,7 +117,7 @@ export function EMRGenerator({ patient, injections }: EMRGeneratorProps) {
               <option value="">주사 기록을 선택하세요</option>
               {injections.map((injection) => (
                 <option key={injection.id} value={injection.id}>
-                  {injection.injection_date} - {injection.eye} ({injection.drug})
+                  {injection.injection_date} - {injection.injection_eye} ({injection.drug_type})
                 </option>
               ))}
             </select>
@@ -108,66 +126,57 @@ export function EMRGenerator({ patient, injections }: EMRGeneratorProps) {
           <div className="flex gap-2">
             <Button 
               onClick={handleGenerateEMR}
-              disabled={!selectedInjection}
-              className="flex-1"
+              disabled={!selectedInjection || !user?.id}
+              className="flex-1 bg-blue-600 hover:bg-blue-700"
             >
               <FileText className="h-4 w-4 mr-2" />
               EMR 생성
             </Button>
-            <Button 
-              variant="outline"
-              onClick={() => setShowTemplate(!showTemplate)}
-            >
-              템플릿 편집
-            </Button>
           </div>
+
+          {!user?.id && (
+            <div className="p-3 bg-amber-50 rounded-lg border border-amber-200">
+              <p className="text-sm text-amber-800">
+                로그인이 필요합니다. EMR 템플릿 설정을 사용하려면 먼저 로그인해주세요.
+              </p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      {/* 템플릿 편집 */}
-      {showTemplate && (
-        <Card>
-          <CardHeader>
-            <CardTitle>EMR 템플릿 편집</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Textarea
-              placeholder={DEFAULT_EMR_TEMPLATE}
-              value={customTemplate}
-              onChange={(e) => setCustomTemplate(e.target.value)}
-              rows={10}
-              className="font-mono text-sm"
-            />
-            <p className="text-xs text-gray-500 mt-2">
-              {`{patientName}, {patientAge}, {drugKorean}, {diseaseKorean} 등의 변수를 사용할 수 있습니다.`}
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
       {/* 생성된 EMR */}
       {generatedEMR && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between">
-              <span>생성된 EMR</span>
+        <Card className="border-0 shadow-lg">
+          <CardHeader className="pb-4 border-b border-slate-100">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-xl font-bold text-slate-900">생성된 EMR</CardTitle>
               <div className="flex gap-2">
-                <Button variant="outline" size="sm" onClick={handleCopyToClipboard}>
+                <Button 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={handleCopyToClipboard}
+                  className={copied ? "border-green-500 text-green-700" : ""}
+                >
                   <Copy className="h-4 w-4 mr-1" />
-                  복사
+                  {copied ? '복사됨' : '복사'}
                 </Button>
                 <Button variant="outline" size="sm" onClick={handleDownload}>
                   <Download className="h-4 w-4 mr-1" />
                   다운로드
                 </Button>
               </div>
-            </CardTitle>
+            </div>
           </CardHeader>
-          <CardContent>
-            <div className="bg-gray-50 p-4 rounded-lg">
-              <pre className="whitespace-pre-wrap text-sm font-mono">
+          <CardContent className="pt-6">
+            <div className="bg-gradient-to-br from-slate-50 to-slate-100 p-4 rounded-lg border border-slate-200">
+              <pre className="whitespace-pre-wrap text-sm font-mono text-slate-800">
                 {generatedEMR}
               </pre>
+            </div>
+            <div className="mt-3 p-2 bg-blue-50 rounded-lg border border-blue-200">
+              <p className="text-xs text-blue-700">
+                💡 설정 페이지에서 EMR 템플릿 항목을 수정할 수 있습니다.
+              </p>
             </div>
           </CardContent>
         </Card>

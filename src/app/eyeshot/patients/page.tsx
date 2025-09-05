@@ -15,6 +15,8 @@ import { EyeShotPatient } from '@/types/eyeshot-database';
 import { patientStorage } from '@/lib/eyeshot/patient-storage';
 import { useUser } from '@clerk/nextjs';
 import { toast } from 'sonner';
+import { Users, UserPlus, Calendar } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default function EyeShotPatientsPage() {
   const { user } = useUser();
@@ -212,15 +214,52 @@ export default function EyeShotPatientsPage() {
 
   return (
     <div className="space-y-6">
-      {/* 검색 바 */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-lg shadow-lg hover:shadow-xl transition-all duration-300 p-4">
-        <PatientSearch
-          onSearch={handleSearch}
-          totalCount={patients.length}
-          filteredCount={filteredPatients.length}
-          showAdvancedFilters={true}
-        />
+      {/* 페이지 헤더 정보 - MyoCare 스타일 */}
+      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+        <div className="space-y-2">
+          <div className="flex items-center space-x-3">
+            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+              <Users className="h-6 w-6 text-white" />
+            </div>
+            <div>
+              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
+              <p className="text-slate-600 font-medium">환자 등록 및 주사 기록 관리</p>
+            </div>
+          </div>
+        </div>
+        <div className="flex items-center space-x-6">
+          <div className="text-right">
+            <div className="flex items-center space-x-2 text-slate-700">
+              <Calendar className="h-4 w-4" />
+              <span className="text-sm font-semibold">{new Date().toLocaleDateString('ko-KR')}</span>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">총 {patients.length}명 등록</p>
+          </div>
+        </div>
       </div>
+
+      {/* 검색 영역 - 카드 스타일로 변경 */}
+      <Card className="bg-white border-0 shadow-lg hover:shadow-xl transition-shadow duration-300">
+        <CardHeader className="pb-4 border-b border-slate-100">
+          <div className="flex items-center justify-between">
+            <div className="space-y-1">
+              <CardTitle className="text-xl font-bold text-slate-900">환자 검색</CardTitle>
+              <p className="text-sm text-slate-600">환자를 검색하고 필터링합니다</p>
+            </div>
+            <div className="p-2 bg-blue-50 rounded-lg">
+              <UserPlus className="h-5 w-5 text-blue-600" />
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="pt-6">
+          <PatientSearch
+            onSearch={handleSearch}
+            totalCount={patients.length}
+            filteredCount={filteredPatients.length}
+            showAdvancedFilters={true}
+          />
+        </CardContent>
+      </Card>
 
       {/* 에러 메시지 */}
       {error && !user && (
