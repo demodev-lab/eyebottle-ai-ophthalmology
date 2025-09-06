@@ -39,8 +39,8 @@ export interface EyeShotInjection {
   id: string;
   patient_id: string;            // EyeShotPatient.id 참조
   injection_date: string;        // YYYY-MM-DD
-  eye: 'OD' | 'OS';             // 우안/좌안
-  drug: DrugType;               // 약물 종류
+  injection_eye: 'OD' | 'OS' | 'BOTH';  // 우안/좌안/양안
+  drug_type: DrugType;          // 약물 종류
   disease: DiseaseType;         // 질환
   dose_number: number;          // 회차 (자동계산)
   interval_weeks?: number;      // 이전 주사와의 간격 (자동계산)
@@ -130,10 +130,10 @@ export interface RecentInjectionsResponse {
 
 // ==================== 사용자 설정 타입 ====================
 export interface DrugCost {
-  covered: number;          // 급여 환자 부담금
-  special: number;          // 특례 환자 부담금  
-  uncovered: number;        // 비급여 총 비용
-  protected: number;        // 보호환자 부담금
+  covered: number | null;    // 급여 환자 부담금 (null = 불가)
+  special: number | null;    // 특례 환자 부담금 (null = 불가)
+  uncovered: number | null;  // 비급여 총 비용 (null = 불가)
+  protected: number | null;  // 보호환자 부담금 (null = 불가)
 }
 
 export interface EyeShotUserSettings {

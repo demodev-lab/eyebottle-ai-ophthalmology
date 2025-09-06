@@ -267,191 +267,201 @@ export default function PatientsPage() {
 
 
   return (
-    <div className="space-y-4">
-      {/* 헤더 섹션 */}
-      <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-        <div className="space-y-2">
-          <div className="flex items-center space-x-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-              <Users className="h-6 w-6 text-white" />
+    <div className="h-screen flex flex-col">
+      {/* 고정된 헤더 영역 */}
+      <div className="bg-white border-b border-slate-200">
+        {/* 헤더 섹션 */}
+        <div className="container mx-auto px-4 py-4">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0 mb-4">
+            <div className="space-y-2">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                  <Users className="h-6 w-6 text-white" />
+                </div>
+                <div>
+                  <h1 className="text-3xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
+                  <p className="text-slate-600 font-medium">MyoCare 환자 데이터베이스</p>
+                </div>
+              </div>
             </div>
-            <div>
-              <h1 className="text-3xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
-              <p className="text-slate-600 font-medium">MyoCare 환자 데이터베이스</p>
+            <Button 
+              onClick={() => setShowNewPatientModal(true)}
+              className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all"
+            >
+              <UserPlus className="h-4 w-4 mr-2" />
+              새 환자 등록
+            </Button>
+          </div>
+
+          {/* 검색 섹션 */}
+          <div className="bg-white rounded-lg shadow-md p-3">
+            <div className="relative">
+              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 h-5 w-5" />
+              <Input
+                type="text"
+                placeholder="환자 이름 또는 차트 번호로 검색..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-12 h-10 text-base bg-gray-50 border-slate-200 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
+              />
             </div>
           </div>
         </div>
-        <Button 
-          onClick={() => setShowNewPatientModal(true)}
-          className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all"
-        >
-          <UserPlus className="h-4 w-4 mr-2" />
-          새 환자 등록
-        </Button>
       </div>
 
-      {/* 검색 섹션 */}
-      <Card className="bg-white border border-slate-200 shadow-md">
-        <CardContent className="p-5">
-          <div className="relative">
-            <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 h-5 w-5" />
-            <Input
-              type="text"
-              placeholder="환자 이름 또는 차트 번호로 검색..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-12 h-12 text-base bg-gray-50 border-slate-200 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
-            />
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 환자 목록 테이블 */}
-      <Card className="bg-white border border-slate-200 shadow-md">
-        <CardContent className="p-0">
-          {loading ? (
-            <div className="p-8 text-center text-slate-500">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
-              환자 목록을 불러오는 중...
-            </div>
-          ) : filteredPatients.length === 0 ? (
-            <div className="p-8 text-center text-slate-500">
-              {searchTerm ? '검색 결과가 없습니다.' : '등록된 환자가 없습니다.'}
-            </div>
-          ) : (
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-slate-100 hover:bg-slate-100">
-                  <TableHead className="font-bold text-sm p-4">이름</TableHead>
-                  <TableHead className="font-bold text-sm p-4">생년월일</TableHead>
-                  <TableHead className="font-bold text-sm p-4">차트번호</TableHead>
-                  <TableHead className="font-bold text-sm p-4">최근 방문</TableHead>
-                  <TableHead className="font-bold text-sm p-4">위험도</TableHead>
-                  <TableHead className="text-center font-bold text-sm p-4">검사 입력</TableHead>
-                  <TableHead className="text-center font-bold text-sm p-4">차트 보기</TableHead>
-                  <TableHead className="text-center font-bold text-sm p-4">관리</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredPatients.map((patient) => (
-                  <TableRow key={patient.id} className="hover:bg-blue-50 transition-colors">
-                    <TableCell className="font-medium p-4">
-                      <div className="flex items-center gap-2">
-                        <span className="text-lg font-bold text-slate-900">{patient.name || patient.patient_name}</span>
-                        <div className="flex gap-1">
-                          {patient.myopia_exam_count > 0 && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
-                              🔬 {patient.myopia_exam_count}
-                            </span>
-                          )}
-                          {patient.general_exam_count > 0 && (
-                            <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
-                              📋 {patient.general_exam_count}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="p-4">
-                      <div className="space-y-1">
-                        <div className="text-sm font-medium">{new Date(patient.birth_date).toLocaleDateString('ko-KR')}</div>
-                        <div className="text-xs text-slate-500">
-                          {calculateAge(patient.birth_date)}세
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="p-4">
-                      <span className="text-sm font-medium text-slate-700">
-                        {patient.chart_number || '#' + patient.id.slice(0, 6)}
-                      </span>
-                    </TableCell>
-                    <TableCell className="p-4">
-                      {patient.lastVisitDate ? (
-                        <div className="space-y-1">
-                          <div className="text-sm font-medium">
-                            {new Date(patient.lastVisitDate).toLocaleDateString('ko-KR')}
+      {/* 스크롤 가능한 컨텐츠 영역 */}
+      <div className="flex-1 overflow-y-auto bg-slate-50">
+        <div className="container mx-auto px-4 py-6">
+          {/* 환자 목록 테이블 */}
+          <Card className="bg-white border border-slate-200 shadow-md">
+            <CardContent className="p-0">
+              {loading ? (
+                <div className="p-8 text-center text-slate-500">
+                  <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
+                  환자 목록을 불러오는 중...
+                </div>
+              ) : filteredPatients.length === 0 ? (
+                <div className="p-8 text-center text-slate-500">
+                  {searchTerm ? '검색 결과가 없습니다.' : '등록된 환자가 없습니다.'}
+                </div>
+              ) : (
+                <div className="overflow-auto max-h-[calc(100vh-300px)]">
+                  <Table className="relative">
+                    <TableHeader>
+                      <TableRow className="bg-slate-100 hover:bg-slate-100">
+                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">이름</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">생년월일</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">차트번호</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">최근 방문</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">위험도</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-slate-100 text-center font-bold text-sm p-4">검사 입력</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-slate-100 text-center font-bold text-sm p-4">차트 보기</TableHead>
+                      <TableHead className="sticky top-0 z-10 bg-slate-100 text-center font-bold text-sm p-4">관리</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {filteredPatients.map((patient) => (
+                      <TableRow key={patient.id} className="hover:bg-blue-50 transition-colors">
+                        <TableCell className="font-medium p-4">
+                          <div className="flex items-center gap-2">
+                            <span className="text-lg font-bold text-slate-900">{patient.name || patient.patient_name}</span>
+                            <div className="flex gap-1">
+                              {patient.myopia_exam_count > 0 && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
+                                  🔬 {patient.myopia_exam_count}
+                                </span>
+                              )}
+                              {patient.general_exam_count > 0 && (
+                                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
+                                  📋 {patient.general_exam_count}
+                                </span>
+                              )}
+                            </div>
                           </div>
-                          {patient.daysSinceVisit && patient.daysSinceVisit <= 7 ? (
-                            <div className="text-xs text-emerald-600 font-medium">
-                              {patient.daysSinceVisit}일 전
-                            </div>
-                          ) : patient.daysSinceVisit && patient.daysSinceVisit <= 30 ? (
-                            <div className="text-xs text-blue-600">
-                              {patient.daysSinceVisit}일 전
-                            </div>
-                          ) : patient.daysSinceVisit ? (
+                        </TableCell>
+                        <TableCell className="p-4">
+                          <div className="space-y-1">
+                            <div className="text-sm font-medium">{new Date(patient.birth_date).toLocaleDateString('ko-KR')}</div>
                             <div className="text-xs text-slate-500">
-                              {patient.daysSinceVisit}일 전
+                              {calculateAge(patient.birth_date)}세
                             </div>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <span className="text-sm text-slate-400">-</span>
-                      )}
-                    </TableCell>
-                    <TableCell className="p-4">
-                      <div className="flex items-center gap-2">
-                        {patient.riskLevel ? (
-                          <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${
-                            patient.riskLevel === RiskLevel.RED 
-                              ? 'bg-red-50 text-red-900 border-red-200' 
-                              : patient.riskLevel === RiskLevel.YELLOW 
-                              ? 'bg-amber-50 text-amber-900 border-amber-200'
-                              : 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                          }`}>
-                            {getRiskText(patient.riskLevel)}
+                          </div>
+                        </TableCell>
+                        <TableCell className="p-4">
+                          <span className="text-sm font-medium text-slate-700">
+                            {patient.chart_number || '#' + patient.id.slice(0, 6)}
                           </span>
-                        ) : (
-                          <span className="text-slate-400 text-sm">기록 없음</span>
-                        )}
-                      </div>
-                    </TableCell>
-                    <TableCell className="text-center p-4">
-                      <Button
-                        size="sm"
-                        className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all px-4 py-2 font-medium"
-                        onClick={() => router.push(`/myocare/patients/${patient.id}/visits/new`)}
-                      >
-                        검사 입력
-                      </Button>
-                    </TableCell>
-                    <TableCell className="text-center p-4">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="border-slate-300 hover:bg-blue-50 hover:border-blue-400 transition-all px-4 py-2 font-medium"
-                        onClick={() => router.push(`/myocare/patients/${patient.id}/chart`)}
-                      >
-                        차트 보기
-                      </Button>
-                    </TableCell>
-                    <TableCell className="text-center p-4">
-                      <div className="flex justify-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="p-2 h-8 w-8 hover:bg-blue-50"
-                          onClick={() => setEditingPatient(patient)}
-                        >
-                          <Edit2 className="h-4 w-4 text-blue-600" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="p-2 h-8 w-8 hover:bg-red-50"
-                          onClick={() => handleDeletePatient(patient.id)}
-                        >
-                          <Trash2 className="h-4 w-4 text-red-600" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
+                        </TableCell>
+                        <TableCell className="p-4">
+                          {patient.lastVisitDate ? (
+                            <div className="space-y-1">
+                              <div className="text-sm font-medium">
+                                {new Date(patient.lastVisitDate).toLocaleDateString('ko-KR')}
+                              </div>
+                              {patient.daysSinceVisit && patient.daysSinceVisit <= 7 ? (
+                                <div className="text-xs text-emerald-600 font-medium">
+                                  {patient.daysSinceVisit}일 전
+                                </div>
+                              ) : patient.daysSinceVisit && patient.daysSinceVisit <= 30 ? (
+                                <div className="text-xs text-blue-600">
+                                  {patient.daysSinceVisit}일 전
+                                </div>
+                              ) : patient.daysSinceVisit ? (
+                                <div className="text-xs text-slate-500">
+                                  {patient.daysSinceVisit}일 전
+                                </div>
+                              ) : null}
+                            </div>
+                          ) : (
+                            <span className="text-sm text-slate-400">-</span>
+                          )}
+                        </TableCell>
+                        <TableCell className="p-4">
+                          <div className="flex items-center gap-2">
+                            {patient.riskLevel ? (
+                              <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${
+                                patient.riskLevel === RiskLevel.RED 
+                                  ? 'bg-red-50 text-red-900 border-red-200' 
+                                  : patient.riskLevel === RiskLevel.YELLOW 
+                                  ? 'bg-amber-50 text-amber-900 border-amber-200'
+                                  : 'bg-emerald-50 text-emerald-900 border-emerald-200'
+                              }`}>
+                                {getRiskText(patient.riskLevel)}
+                              </span>
+                            ) : (
+                              <span className="text-slate-400 text-sm">기록 없음</span>
+                            )}
+                          </div>
+                        </TableCell>
+                        <TableCell className="text-center p-4">
+                          <Button
+                            size="sm"
+                            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all px-4 py-2 font-medium"
+                            onClick={() => router.push(`/myocare/patients/${patient.id}/visits/new`)}
+                          >
+                            검사 입력
+                          </Button>
+                        </TableCell>
+                        <TableCell className="text-center p-4">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="border-slate-300 hover:bg-blue-50 hover:border-blue-400 transition-all px-4 py-2 font-medium"
+                            onClick={() => router.push(`/myocare/patients/${patient.id}/chart`)}
+                          >
+                            차트 보기
+                          </Button>
+                        </TableCell>
+                        <TableCell className="text-center p-4">
+                          <div className="flex justify-center gap-1">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="p-2 h-8 w-8 hover:bg-blue-50"
+                              onClick={() => setEditingPatient(patient)}
+                            >
+                              <Edit2 className="h-4 w-4 text-blue-600" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="p-2 h-8 w-8 hover:bg-red-50"
+                              onClick={() => handleDeletePatient(patient.id)}
+                            >
+                              <Trash2 className="h-4 w-4 text-red-600" />
+                            </Button>
+                          </div>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      </div>
 
       {/* Modals */}
       <PatientFormModal

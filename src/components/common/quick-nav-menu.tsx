@@ -22,6 +22,7 @@ import {
   FolderIcon,
   BuildingOfficeIcon
 } from '@heroicons/react/24/outline';
+import { Syringe, Glasses } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 // 메뉴 아이템 타입 정의
@@ -33,7 +34,7 @@ interface MenuItem {
   status?: 'active' | 'beta' | 'coming-soon';
 }
 
-// 주요 기능 메뉴 리스트
+// 주요 기능 메뉴 리스트 (랜딩 페이지 순서와 일치)
 const menuItems: MenuItem[] = [
   // Home
   {
@@ -44,7 +45,14 @@ const menuItems: MenuItem[] = [
     status: 'active'
   },
   
-  // Main features
+  // Main features - 랜딩 페이지 순서대로
+  {
+    name: '근시케어 차트',
+    href: '/myocare/dashboard',
+    icon: Glasses as any,  // 안경 아이콘
+    description: '환자별 진행도 시각화',
+    status: 'active'
+  },
   {
     name: '검진결과 작성',
     href: '/exam-results',
@@ -52,13 +60,24 @@ const menuItems: MenuItem[] = [
     description: '당뇨·고혈압망막병증, 종합검진',
     status: 'active'
   },
+  
+  // Beta features
   {
-    name: '근시케어 차트',
-    href: '/myocare/dashboard',
-    icon: ChartBarIcon,
-    description: '환자별 진행도 시각화',
-    status: 'active'
+    name: '아이보틀 챗봇',
+    href: '/chatbotv2',
+    icon: ChatBubbleLeftRightIcon,
+    description: '수술확인서·진단서 자동 생성',
+    status: 'beta'
   },
+  {
+    name: '눈주사케어 차트',
+    href: '/eyeshot/dashboard',
+    icon: Syringe as any,  // 주사기 아이콘
+    description: '안주사 통합 관리 시스템',
+    status: 'beta'
+  },
+  
+  // Additional features
   {
     name: '안과 만화',
     href: '/cartoons',
@@ -72,22 +91,6 @@ const menuItems: MenuItem[] = [
     icon: BookOpenIcon,
     description: '수술 전후 안내자료',
     status: 'active'
-  },
-  
-  // Beta features
-  {
-    name: '눈주사케어 차트',
-    href: '/eyeshot/dashboard',
-    icon: HeartIcon,
-    description: '안주사 통합 관리 시스템',
-    status: 'beta'
-  },
-  {
-    name: '아이보틀 챗봇',
-    href: '/chatbotv2',
-    icon: ChatBubbleLeftRightIcon,
-    description: '수술기록·의료기준 자동 생성',
-    status: 'beta'
   },
   
   // Coming soon features
@@ -105,13 +108,7 @@ const menuItems: MenuItem[] = [
     description: '증상별 검사 안내',
     status: 'coming-soon'
   },
-  {
-    name: '진료 도우미',
-    href: '#',
-    icon: HeartIcon,
-    description: '보험 절차 안내',
-    status: 'coming-soon'
-  },
+
   
   // Settings
   {

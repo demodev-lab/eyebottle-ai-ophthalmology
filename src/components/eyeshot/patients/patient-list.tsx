@@ -21,11 +21,10 @@ import {
   Edit2,
   Trash2,
   Eye,
-  Phone,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { injectionStorage } from '@/lib/eyeshot/injection-storage';
-import { DRUG_NAMES, DISEASE_NAMES } from '@/lib/eyeshot/constants';
+import { getDrugName, getDiseaseName, getDrugColorClass } from '@/lib/eyeshot/constants';
 
 interface PatientListProps {
   patients: EyeShotPatient[];
@@ -47,23 +46,12 @@ export function PatientList({
   onDeleteClick,
   onAddClick,
 }: PatientListProps) {
-  const [searchQuery, setSearchQuery] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
   
   const itemsPerPage = 15;
 
-  // 필터링 및 검색
-  const filteredPatients = patients.filter(patient => {
-    const matchesSearch = searchQuery === '' || 
-      patient.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      patient.chart_number?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      patient.phone?.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    return matchesSearch;
-  });
-
   // 정렬 (최근 등록순)
-  const sortedPatients = [...filteredPatients].sort((a, b) => {
+  const sortedPatients = [...patients].sort((a, b) => {
     return new Date(b.created_at).getTime() - new Date(a.created_at).getTime();
   });
 
@@ -87,6 +75,15 @@ export function PatientList({
     return age;
   };
 
+  // 생년월일 포맷 (YYYY.MM.DD)
+  const formatBirthDate = (birthDate: string) => {
+    const date = new Date(birthDate);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}.${month}.${day}`;
+  };
+
   // 환자별 주사 정보 가져오기
   const getPatientInjectionInfo = (patientId: string) => {
     const injections = injectionStorage.getByPatient(patientId);
@@ -99,9 +96,15 @@ export function PatientList({
     // 최근 주사 정보
     const lastInjection = sortedInjections[0];
     
-    // 양안 주사 횟수 계산
-    const odCount = injections.filter(inj => inj.injection_eye === 'OD' || inj.injection_eye === 'BOTH').length;
-    const osCount = injections.filter(inj => inj.injection_eye === 'OS' || inj.injection_eye === 'BOTH').length;
+    // 양안 주사 횟수 계산 (레거시 필드명도 지원)
+    const odCount = injections.filter(inj => {
+      const eye = inj.injection_eye || inj.eye;
+      return eye === 'OD' || eye === 'BOTH';
+    }).length;
+    const osCount = injections.filter(inj => {
+      const eye = inj.injection_eye || inj.eye;
+      return eye === 'OS' || eye === 'BOTH';
+    }).length;
     
     // 경과일 계산 (주+일 단위)
     let daysSinceLastVisit = '-';
@@ -128,12 +131,27 @@ export function PatientList({
       }
     }
     
+    // drug_type과 disease 필드 처리 (레거시 데이터 호환)
+    let drugName = '-';
+    let diseaseName = '-';
+    let drugValue = null;
+    
+    if (lastInjection) {
+      // drug_type 처리: 레거시 필드(drug)와 신규 필드(drug_type) 모두 지원
+      drugValue = lastInjection.drug_type || lastInjection.drug;
+      drugName = getDrugName(drugValue);
+      
+      // disease 처리: 함수 사용
+      diseaseName = getDiseaseName(lastInjection.disease);
+    }
+    
     return {
       totalCount: injections.length,
       odCount,
       osCount,
-      lastDrug: lastInjection ? DRUG_NAMES[lastInjection.drug_type] : '-',
-      lastDisease: lastInjection ? DISEASE_NAMES[lastInjection.disease] : '-',
+      lastDrug: drugName,
+      lastDrugValue: drugValue, // 색상 적용을 위해 원본 값도 반환
+      lastDisease: diseaseName,
       lastVisitDate: lastInjection ? new Date(lastInjection.injection_date).toLocaleDateString('ko-KR') : '-',
       daysSinceLastVisit
     };
@@ -163,55 +181,20 @@ export function PatientList({
 
   return (
     <div className="space-y-6">
-      {/* 검색 및 추가 버튼 */}
-      <div className="bg-white rounded-lg border border-slate-200 p-4">
-        <div className="flex flex-col md:flex-row gap-4">
-          <div className="flex-1">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-              <Input
-                type="text"
-                placeholder="환자명, 차트번호 또는 연락처로 검색..."
-                value={searchQuery}
-                onChange={(e) => {
-                  setSearchQuery(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="pl-10"
-              />
-            </div>
-          </div>
-          
-          {onAddClick && (
-            <Button 
-              onClick={onAddClick}
-              className="bg-blue-600 hover:bg-blue-700"
-            >
-              <UserPlus className="h-4 w-4 mr-2" />
-              새 환자 등록
-            </Button>
-          )}
-        </div>
-        
-        <div className="mt-2 text-sm text-slate-600">
-          총 {patients.length}명의 환자 중 {filteredPatients.length}명 검색됨
-        </div>
-      </div>
-
       {/* 환자 목록 테이블 */}
       {paginatedPatients.length === 0 ? (
         <div className="bg-white rounded-lg border border-slate-200 p-12">
           <div className="text-center">
             <UserPlus className="h-12 w-12 text-slate-300 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-slate-900 mb-2">
-              {searchQuery ? '검색 결과가 없습니다' : '등록된 환자가 없습니다'}
+              {patients.length === 0 ? '등록된 환자가 없습니다' : '표시할 환자가 없습니다'}
             </h3>
             <p className="text-sm text-slate-600 mb-4">
-              {searchQuery 
-                ? '다른 검색어를 시도해보세요.'
-                : '새 환자를 등록하여 주사 기록 관리를 시작하세요.'}
+              {patients.length === 0 
+                ? '새 환자를 등록하여 주사 기록 관리를 시작하세요.'
+                : '다른 검색 조건을 시도해보세요.'}
             </p>
-            {!searchQuery && onAddClick && (
+            {patients.length === 0 && onAddClick && (
               <Button 
                 onClick={onAddClick}
                 className="bg-blue-600 hover:bg-blue-700"
@@ -224,24 +207,24 @@ export function PatientList({
         </div>
       ) : (
         <>
-          <div className="bg-white rounded-lg border border-slate-200 overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow className="bg-slate-50">
-                  <TableHead className="w-[80px]">차트번호</TableHead>
-                  <TableHead>환자명</TableHead>
-                  <TableHead className="w-[60px] text-center">성별</TableHead>
-                  <TableHead className="w-[60px] text-center">나이</TableHead>
-                  <TableHead className="w-[120px]">연락처</TableHead>
-                  <TableHead className="w-[90px] text-center">최근 약물</TableHead>
-                  <TableHead className="w-[90px] text-center">최근 질환</TableHead>
-                  <TableHead className="w-[80px] text-center">우안(OD)</TableHead>
-                  <TableHead className="w-[80px] text-center">좌안(OS)</TableHead>
-                  <TableHead className="w-[80px] text-center">총 주사</TableHead>
-                  <TableHead className="w-[100px] text-center">마지막 방문</TableHead>
-                  <TableHead className="w-[100px] text-center">경과일</TableHead>
-                  <TableHead className="w-[60px] text-center">보호</TableHead>
-                  <TableHead className="w-[100px] text-center">작업</TableHead>
+          <div className="bg-white rounded-lg border-0 shadow-lg">
+            <div className="overflow-auto max-h-[calc(100vh-300px)]">
+              <Table className="relative">
+                <TableHeader>
+                  <TableRow className="border-b-2 border-slate-200 bg-slate-50">
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[100px] py-4 pl-6 text-sm font-semibold">이름</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[100px] py-4 text-sm font-semibold">나이</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[40px] text-center py-4 text-sm font-semibold">성별</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[90px] py-4 text-sm font-semibold">차트번호</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[120px] text-center py-4 text-sm font-semibold">최근 질환</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[120px] text-center py-4 text-sm font-semibold">최근 약물</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">우안(OD)</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">좌안(OS)</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">총 주사</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[100px] text-center py-4 text-sm font-semibold">마지막 방문</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[80px] text-center py-4 text-sm font-semibold">경과일</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[50px] text-center py-4 text-sm font-semibold">보호</TableHead>
+                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[100px] text-center py-4 text-sm font-semibold">작업</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -251,47 +234,45 @@ export function PatientList({
                   return (
                     <TableRow 
                       key={patient.id}
-                      className="hover:bg-slate-50 cursor-pointer"
+                      className="hover:bg-blue-50 cursor-pointer border-b transition-colors"
                       onClick={() => onPatientClick?.(patient)}
                     >
-                      <TableCell className="font-medium text-sm">
-                        {patient.chart_number || '-'}
-                      </TableCell>
-                      <TableCell className="font-medium">
+                      <TableCell className="py-4 pl-6 font-semibold text-base">
                         {patient.name}
                       </TableCell>
-                      <TableCell className="text-center">
-                        <span className={cn(
-                          "inline-flex items-center justify-center w-7 h-7 rounded-full text-xs font-medium",
-                          patient.gender === 'M' 
-                            ? "bg-blue-100 text-blue-700" 
-                            : "bg-pink-100 text-pink-700"
-                        )}>
-                          {patient.gender}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-center text-sm">
-                        {calculateAge(patient.birth_date)}세
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-1 text-sm">
-                          <Phone className="h-3 w-3 text-slate-400" />
-                          {patient.phone || '-'}
+                      <TableCell className="py-4 text-sm text-gray-600">
+                        <div className="flex flex-col">
+                          <span>{formatBirthDate(patient.birth_date)}</span>
+                          <span className="text-xs">{calculateAge(patient.birth_date)}세</span>
                         </div>
                       </TableCell>
-                      <TableCell className="text-center">
-                        <span className="text-xs font-medium text-slate-700">
-                          {injectionInfo.lastDrug}
-                        </span>
+                      <TableCell className="py-4 text-center text-sm text-gray-600">
+                        {patient.gender}
                       </TableCell>
-                      <TableCell className="text-center">
-                        <span className="text-xs font-medium text-slate-700">
+                      <TableCell className="py-4 font-medium text-base">
+                        {patient.chart_number || '-'}
+                      </TableCell>
+                      <TableCell className="py-4 text-center">
+                        <span className="text-sm font-semibold text-slate-700">
                           {injectionInfo.lastDisease}
                         </span>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="py-4 text-center">
+                        {injectionInfo.lastDrug !== '-' ? (
+                          <span className={cn(
+                            "inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold",
+                            getDrugColorClass(injectionInfo.lastDrugValue).bg,
+                            getDrugColorClass(injectionInfo.lastDrugValue).text
+                          )}>
+                            {injectionInfo.lastDrug}
+                          </span>
+                        ) : (
+                          <span className="text-sm text-slate-400">-</span>
+                        )}
+                      </TableCell>
+                      <TableCell className="py-4 text-center">
                         <span className={cn(
-                          "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium",
+                          "inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold",
                           injectionInfo.odCount > 0 
                             ? "bg-blue-100 text-blue-700"
                             : "bg-slate-100 text-slate-500"
@@ -299,9 +280,9 @@ export function PatientList({
                           {injectionInfo.odCount}회
                         </span>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="py-4 text-center">
                         <span className={cn(
-                          "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium",
+                          "inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold",
                           injectionInfo.osCount > 0 
                             ? "bg-blue-100 text-blue-700"
                             : "bg-slate-100 text-slate-500"
@@ -309,22 +290,22 @@ export function PatientList({
                           {injectionInfo.osCount}회
                         </span>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="py-4 text-center">
                         <span className={cn(
-                          "inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium",
+                          "inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold",
                           injectionInfo.totalCount > 0 
-                            ? "bg-blue-100 text-blue-700"
+                            ? "bg-green-100 text-green-700"
                             : "bg-slate-100 text-slate-600"
                         )}>
                           {injectionInfo.totalCount}회
                         </span>
                       </TableCell>
-                      <TableCell className="text-center text-xs">
+                      <TableCell className="py-4 text-center text-sm font-medium">
                         {injectionInfo.lastVisitDate}
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="py-4 text-center">
                         <span className={cn(
-                          "text-xs font-medium",
+                          "text-sm font-semibold",
                           injectionInfo.daysSinceLastVisit === '오늘' && "text-green-600",
                           injectionInfo.daysSinceLastVisit === '어제' && "text-blue-600",
                           injectionInfo.daysSinceLastVisit.match(/^\d+일$/) && "text-slate-600",
@@ -340,31 +321,31 @@ export function PatientList({
                           {injectionInfo.daysSinceLastVisit}
                         </span>
                       </TableCell>
-                      <TableCell className="text-center">
+                      <TableCell className="py-4 text-center">
                         {patient.is_protected && (
-                          <span className="inline-flex items-center px-1.5 py-0.5 rounded-full text-xs font-medium bg-amber-100 text-amber-700">
+                          <span className="inline-flex items-center px-2 py-1 rounded-full text-sm font-semibold bg-amber-100 text-amber-700">
                             보호
                           </span>
                         )}
                       </TableCell>
-                      <TableCell>
-                        <div className="flex items-center justify-center gap-1" onClick={(e) => e.stopPropagation()}>
+                      <TableCell className="py-4">
+                        <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => onPatientClick?.(patient)}
-                            className="h-7 w-7 p-0"
+                            className="h-9 w-9 p-0 hover:bg-blue-100"
                           >
-                            <Eye className="h-3.5 w-3.5" />
+                            <Eye className="h-4 w-4" />
                           </Button>
                           {onEditClick && (
                             <Button
                               variant="ghost"
                               size="sm"
                               onClick={() => onEditClick(patient)}
-                              className="h-7 w-7 p-0"
+                              className="h-9 w-9 p-0 hover:bg-yellow-100"
                             >
-                              <Edit2 className="h-3.5 w-3.5" />
+                              <Edit2 className="h-4 w-4" />
                             </Button>
                           )}
                           {onDeleteClick && (
@@ -372,9 +353,9 @@ export function PatientList({
                               variant="ghost"
                               size="sm"
                               onClick={() => onDeleteClick(patient)}
-                              className="h-7 w-7 p-0 text-red-600 hover:text-red-700"
+                              className="h-9 w-9 p-0 text-red-600 hover:text-red-700 hover:bg-red-100"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="h-4 w-4" />
                             </Button>
                           )}
                         </div>
@@ -384,13 +365,14 @@ export function PatientList({
                 })}
               </TableBody>
             </Table>
+            </div>
           </div>
 
           {/* 페이지네이션 */}
           {totalPages > 1 && (
             <div className="flex items-center justify-between">
               <p className="text-sm text-slate-600">
-                총 {filteredPatients.length}명 중 {startIndex + 1}-{Math.min(endIndex, filteredPatients.length)}명 표시
+                총 {patients.length}명 중 {startIndex + 1}-{Math.min(endIndex, patients.length)}명 표시
               </p>
               
               <div className="flex items-center gap-2">

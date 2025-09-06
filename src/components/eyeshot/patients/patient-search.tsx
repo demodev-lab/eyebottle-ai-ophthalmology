@@ -91,45 +91,44 @@ export function PatientSearch({
   ].filter(Boolean).length;
 
   return (
-    <div className={cn("space-y-3", className)}>
+    <div className={cn("flex items-center gap-2", className)}>
       {/* 메인 검색 바 */}
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
-          <Input
-            type="text"
-            placeholder={placeholder}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            className="pl-10 pr-10"
-          />
-          {query && (
-            <button
-              onClick={clearSearch}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </div>
+      <div className="relative flex-1">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
+        <Input
+          type="text"
+          placeholder={placeholder}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          className="pl-10 pr-10 h-10 bg-slate-50 border-slate-200 focus:bg-white focus:border-blue-500"
+        />
+        {query && (
+          <button
+            onClick={clearSearch}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        )}
+      </div>
 
-        {showAdvancedFilters && (
-          <DropdownMenu open={showFilters} onOpenChange={setShowFilters}>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" className="relative">
-                <Filter className="h-4 w-4 mr-2" />
-                필터
-                {activeFilterCount > 0 && (
-                  <Badge 
-                    variant="default" 
-                    className="ml-2 h-5 w-5 p-0 flex items-center justify-center bg-emerald-600"
-                  >
-                    {activeFilterCount}
-                  </Badge>
-                )}
-                <ChevronDown className="h-4 w-4 ml-2" />
-              </Button>
-            </DropdownMenuTrigger>
+      {showAdvancedFilters && (
+        <DropdownMenu open={showFilters} onOpenChange={setShowFilters}>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="relative h-10 bg-slate-50 border-slate-200 hover:bg-white hover:border-blue-400">
+              <Filter className="h-4 w-4 mr-2" />
+              필터
+              {activeFilterCount > 0 && (
+                <Badge 
+                  variant="default" 
+                  className="ml-2 h-5 w-5 p-0 flex items-center justify-center bg-blue-600"
+                >
+                  {activeFilterCount}
+                </Badge>
+              )}
+              <ChevronDown className="h-4 w-4 ml-2" />
+            </Button>
+          </DropdownMenuTrigger>
             
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>필터 옵션</DropdownMenuLabel>
@@ -250,57 +249,8 @@ export function PatientSearch({
                 <X className="h-4 w-4 mr-2" />
                 필터 초기화
               </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
-
-      {/* 검색 결과 정보 */}
-      {(query || activeFilterCount > 0) && (
-        <div className="flex items-center justify-between text-sm">
-          <div className="flex items-center gap-2">
-            {query && (
-              <Badge variant="secondary" className="gap-1">
-                <Search className="h-3 w-3" />
-                &ldquo;{query}&rdquo;
-              </Badge>
-            )}
-            
-            {filters.gender !== 'all' && (
-              <Badge variant="outline" className="gap-1">
-                <User className="h-3 w-3" />
-                {filters.gender === 'M' ? '남성' : '여성'}
-              </Badge>
-            )}
-            
-            {filters.ageRange !== 'all' && (
-              <Badge variant="outline" className="gap-1">
-                <Calendar className="h-3 w-3" />
-                {filters.ageRange === 'child' && '소아'}
-                {filters.ageRange === 'adult' && '성인'}
-                {filters.ageRange === 'senior' && '노인'}
-              </Badge>
-            )}
-            
-            {filters.isProtected !== null && (
-              <Badge variant="outline" className="gap-1">
-                <Shield className="h-3 w-3" />
-                {filters.isProtected ? '보호환자' : '일반환자'}
-              </Badge>
-            )}
-          </div>
-
-          <p className="text-slate-600">
-            {filteredCount === totalCount ? (
-              <span>전체 {totalCount}명</span>
-            ) : (
-              <span>
-                {filteredCount}명 찾음
-                <span className="text-slate-400"> / 전체 {totalCount}명</span>
-              </span>
-            )}
-          </p>
-        </div>
+          </DropdownMenuContent>
+        </DropdownMenu>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ import { DEFAULT_DRUG_COSTS } from '@/lib/eyeshot/constants';
 import { DrugType } from '@/types/eyeshot-database';
 import { toast } from 'sonner';
 import { Save, RotateCcw, Syringe, DollarSign, ChevronDown } from 'lucide-react';
+import { Checkbox } from '@/components/ui/checkbox';
 
 interface DrugCostSettingsProps {
   userId: string;
@@ -53,6 +54,20 @@ export function DrugCostSettings({ userId }: DrugCostSettingsProps) {
       [drug]: {
         ...prev[drug],
         [costType]: numValue
+      }
+    }));
+    setHasChanges(true);
+  };
+
+  const handleToggleAvailability = (
+    drug: DrugType,
+    costType: keyof DrugCostSettings[DrugType]
+  ) => {
+    setCosts(prev => ({
+      ...prev,
+      [drug]: {
+        ...prev[drug],
+        [costType]: prev[drug][costType] === null ? 0 : null
       }
     }));
     setHasChanges(true);
@@ -244,97 +259,161 @@ export function DrugCostSettings({ userId }: DrugCostSettingsProps) {
                 {/* 급여 섹션 */}
                 <div className="bg-green-50/60 p-3 rounded-lg border border-green-200">
                   <div className="flex items-center justify-between mb-2">
-                    <Label htmlFor={`${selectedDrug}-covered`} className="text-base font-semibold text-slate-700 flex items-center">
-                      <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
-                      급여
-                    </Label>
-                    <span className="text-sm text-slate-500">환자 부담금</span>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id={`${selectedDrug}-covered-check`}
+                        checked={costs[selectedDrug].covered !== null}
+                        onCheckedChange={() => handleToggleAvailability(selectedDrug, 'covered')}
+                        className="border-green-600 data-[state=checked]:bg-green-600"
+                      />
+                      <Label htmlFor={`${selectedDrug}-covered-check`} className="text-base font-semibold text-slate-700 flex items-center cursor-pointer">
+                        <div className="w-3 h-3 bg-green-500 rounded-full mr-2"></div>
+                        급여
+                      </Label>
+                    </div>
+                    <span className="text-sm text-slate-500">
+                      {costs[selectedDrug].covered === null ? '불가' : '환자 부담금'}
+                    </span>
                   </div>
-                  <div className="relative">
-                    <Input
-                      id={`${selectedDrug}-covered`}
-                      type="number"
-                      value={costs[selectedDrug].covered}
-                      onChange={(e) => handleCostChange(selectedDrug, 'covered', e.target.value)}
-                      className="w-full h-20 text-3xl font-bold text-center border-2 border-green-300 focus:border-green-500 focus:ring-green-500 bg-white pr-12"
-                      style={{ fontSize: '2rem' }}
-                      min="0"
-                      step="1000"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-500">원</span>
-                  </div>
+                  {costs[selectedDrug].covered !== null ? (
+                    <div className="relative">
+                      <Input
+                        id={`${selectedDrug}-covered`}
+                        type="number"
+                        value={costs[selectedDrug].covered || 0}
+                        onChange={(e) => handleCostChange(selectedDrug, 'covered', e.target.value)}
+                        className="w-full h-20 text-3xl font-bold text-center border-2 border-green-300 focus:border-green-500 focus:ring-green-500 bg-white pr-12"
+                        style={{ fontSize: '2rem' }}
+                        min="0"
+                        step="1000"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-500">원</span>
+                    </div>
+                  ) : (
+                    <div className="h-20 flex items-center justify-center bg-gray-100 rounded-lg border-2 border-gray-200">
+                      <span className="text-2xl font-bold text-gray-400">적용 불가</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* 특례 섹션 */}
                 <div className="bg-blue-50/60 p-3 rounded-lg border border-blue-200">
                   <div className="flex items-center justify-between mb-2">
-                    <Label htmlFor={`${selectedDrug}-special`} className="text-base font-semibold text-slate-700 flex items-center">
-                      <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
-                      특례
-                    </Label>
-                    <span className="text-sm text-slate-500">환자 부담금</span>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id={`${selectedDrug}-special-check`}
+                        checked={costs[selectedDrug].special !== null}
+                        onCheckedChange={() => handleToggleAvailability(selectedDrug, 'special')}
+                        className="border-blue-600 data-[state=checked]:bg-blue-600"
+                      />
+                      <Label htmlFor={`${selectedDrug}-special-check`} className="text-base font-semibold text-slate-700 flex items-center cursor-pointer">
+                        <div className="w-3 h-3 bg-blue-500 rounded-full mr-2"></div>
+                        특례
+                      </Label>
+                    </div>
+                    <span className="text-sm text-slate-500">
+                      {costs[selectedDrug].special === null ? '불가' : '환자 부담금'}
+                    </span>
                   </div>
-                  <div className="relative">
-                    <Input
-                      id={`${selectedDrug}-special`}
-                      type="number"
-                      value={costs[selectedDrug].special}
-                      onChange={(e) => handleCostChange(selectedDrug, 'special', e.target.value)}
-                      className="w-full h-20 text-3xl font-bold text-center border-2 border-blue-300 focus:border-blue-500 focus:ring-blue-500 bg-white pr-12"
-                      style={{ fontSize: '2rem' }}
-                      min="0"
-                      step="1000"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-500">원</span>
-                  </div>
+                  {costs[selectedDrug].special !== null ? (
+                    <div className="relative">
+                      <Input
+                        id={`${selectedDrug}-special`}
+                        type="number"
+                        value={costs[selectedDrug].special || 0}
+                        onChange={(e) => handleCostChange(selectedDrug, 'special', e.target.value)}
+                        className="w-full h-20 text-3xl font-bold text-center border-2 border-blue-300 focus:border-blue-500 focus:ring-blue-500 bg-white pr-12"
+                        style={{ fontSize: '2rem' }}
+                        min="0"
+                        step="1000"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-500">원</span>
+                    </div>
+                  ) : (
+                    <div className="h-20 flex items-center justify-center bg-gray-100 rounded-lg border-2 border-gray-200">
+                      <span className="text-2xl font-bold text-gray-400">적용 불가</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* 비급여 섹션 */}
                 <div className="bg-red-50/60 p-3 rounded-lg border border-red-200">
                   <div className="flex items-center justify-between mb-2">
-                    <Label htmlFor={`${selectedDrug}-uncovered`} className="text-base font-semibold text-slate-700 flex items-center">
-                      <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
-                      비급여
-                    </Label>
-                    <span className="text-sm text-slate-500">전액 본인 부담</span>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id={`${selectedDrug}-uncovered-check`}
+                        checked={costs[selectedDrug].uncovered !== null}
+                        onCheckedChange={() => handleToggleAvailability(selectedDrug, 'uncovered')}
+                        className="border-red-600 data-[state=checked]:bg-red-600"
+                      />
+                      <Label htmlFor={`${selectedDrug}-uncovered-check`} className="text-base font-semibold text-slate-700 flex items-center cursor-pointer">
+                        <div className="w-3 h-3 bg-red-500 rounded-full mr-2"></div>
+                        비급여
+                      </Label>
+                    </div>
+                    <span className="text-sm text-slate-500">
+                      {costs[selectedDrug].uncovered === null ? '불가' : '전액 본인 부담'}
+                    </span>
                   </div>
-                  <div className="relative">
-                    <Input
-                      id={`${selectedDrug}-uncovered`}
-                      type="number"
-                      value={costs[selectedDrug].uncovered}
-                      onChange={(e) => handleCostChange(selectedDrug, 'uncovered', e.target.value)}
-                      className="w-full h-20 text-3xl font-bold text-center border-2 border-red-300 focus:border-red-500 focus:ring-red-500 bg-white pr-12"
-                      style={{ fontSize: '2rem' }}
-                      min="0"
-                      step="10000"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-500">원</span>
-                  </div>
+                  {costs[selectedDrug].uncovered !== null ? (
+                    <div className="relative">
+                      <Input
+                        id={`${selectedDrug}-uncovered`}
+                        type="number"
+                        value={costs[selectedDrug].uncovered || 0}
+                        onChange={(e) => handleCostChange(selectedDrug, 'uncovered', e.target.value)}
+                        className="w-full h-20 text-3xl font-bold text-center border-2 border-red-300 focus:border-red-500 focus:ring-red-500 bg-white pr-12"
+                        style={{ fontSize: '2rem' }}
+                        min="0"
+                        step="10000"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-500">원</span>
+                    </div>
+                  ) : (
+                    <div className="h-20 flex items-center justify-center bg-gray-100 rounded-lg border-2 border-gray-200">
+                      <span className="text-2xl font-bold text-gray-400">적용 불가</span>
+                    </div>
+                  )}
                 </div>
 
                 {/* 보호환자 섹션 */}
                 <div className="bg-purple-50/60 p-3 rounded-lg border border-purple-200">
                   <div className="flex items-center justify-between mb-2">
-                    <Label htmlFor={`${selectedDrug}-protected`} className="text-base font-semibold text-slate-700 flex items-center">
-                      <div className="w-3 h-3 bg-purple-500 rounded-full mr-2"></div>
-                      보호환자
-                    </Label>
-                    <span className="text-sm text-slate-500">환자 부담금</span>
+                    <div className="flex items-center gap-2">
+                      <Checkbox
+                        id={`${selectedDrug}-protected-check`}
+                        checked={costs[selectedDrug].protected !== null}
+                        onCheckedChange={() => handleToggleAvailability(selectedDrug, 'protected')}
+                        className="border-purple-600 data-[state=checked]:bg-purple-600"
+                      />
+                      <Label htmlFor={`${selectedDrug}-protected-check`} className="text-base font-semibold text-slate-700 flex items-center cursor-pointer">
+                        <div className="w-3 h-3 bg-purple-500 rounded-full mr-2"></div>
+                        보호환자
+                      </Label>
+                    </div>
+                    <span className="text-sm text-slate-500">
+                      {costs[selectedDrug].protected === null ? '불가' : '환자 부담금'}
+                    </span>
                   </div>
-                  <div className="relative">
-                    <Input
-                      id={`${selectedDrug}-protected`}
-                      type="number"
-                      value={costs[selectedDrug].protected}
-                      onChange={(e) => handleCostChange(selectedDrug, 'protected', e.target.value)}
-                      className="w-full h-20 text-3xl font-bold text-center border-2 border-purple-300 focus:border-purple-500 focus:ring-purple-500 bg-white pr-12"
-                      style={{ fontSize: '2rem' }}
-                      min="0"
-                      step="100"
-                    />
-                    <span className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-500">원</span>
-                  </div>
+                  {costs[selectedDrug].protected !== null ? (
+                    <div className="relative">
+                      <Input
+                        id={`${selectedDrug}-protected`}
+                        type="number"
+                        value={costs[selectedDrug].protected || 0}
+                        onChange={(e) => handleCostChange(selectedDrug, 'protected', e.target.value)}
+                        className="w-full h-20 text-3xl font-bold text-center border-2 border-purple-300 focus:border-purple-500 focus:ring-purple-500 bg-white pr-12"
+                        style={{ fontSize: '2rem' }}
+                        min="0"
+                        step="100"
+                      />
+                      <span className="absolute right-3 top-1/2 -translate-y-1/2 text-lg text-slate-500">원</span>
+                    </div>
+                  ) : (
+                    <div className="h-20 flex items-center justify-center bg-gray-100 rounded-lg border-2 border-gray-200">
+                      <span className="text-2xl font-bold text-gray-400">적용 불가</span>
+                    </div>
+                  )}
                 </div>
               </div>
             </CardContent>

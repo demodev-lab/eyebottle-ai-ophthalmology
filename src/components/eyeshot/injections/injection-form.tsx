@@ -120,8 +120,8 @@ export function InjectionForm({ patient, open, onOpenChange, onSubmit }: Injecti
         patient_id: patient.id,
         user_id: currentUser,
         injection_date: data.injection_date,
-        eye: data.eye,
-        drug: data.drug,
+        injection_eye: data.eye,  // 필드명을 타입 정의와 일치시킴
+        drug_type: data.drug,      // 필드명을 타입 정의와 일치시킴
         disease: data.disease,
         visual_acuity: data.visual_acuity,
         cmt: data.cmt,

@@ -19,7 +19,7 @@ function recomputePatientSeries(patientId: string): void {
   // eye + drug별로 그룹핑
   const groups = new Map<string, EyeShotInjection[]>();
   patientInjections.forEach(injection => {
-    const key = `${injection.eye}_${injection.drug}`;
+    const key = `${injection.injection_eye}_${injection.drug_type}`;
     if (!groups.has(key)) {
       groups.set(key, []);
     }
@@ -83,11 +83,13 @@ export function createInjection(
 ): EyeShotInjection {
   const injections = getItem<EyeShotInjection[]>(STORAGE_KEYS.INJECTIONS) || [];
   
-  // 회차 계산
-  const doseNumber = calculateDoseNumber(data.patient_id, data.eye, data.drug);
+  // 회차 계산 (레거시 필드와 신규 필드 모두 지원)
+  const eye = data.injection_eye || data.eye;
+  const drug = data.drug_type || data.drug;
+  const doseNumber = calculateDoseNumber(data.patient_id, eye, drug);
   
   // 간격 계산
-  const intervalWeeks = calculateIntervalWeeks(data.patient_id, data.eye, data.injection_date);
+  const intervalWeeks = calculateIntervalWeeks(data.patient_id, eye, data.injection_date);
   
   const newInjection: EyeShotInjection = {
     ...data,
@@ -128,10 +130,10 @@ export function updateInjection(
   injections[index] = updatedInjection;
   setItem(STORAGE_KEYS.INJECTIONS, injections);
   
-  // eye, drug, injection_date가 변경된 경우 재계산 필요
+  // injection_eye, drug_type, injection_date가 변경된 경우 재계산 필요
   const needsRecompute = 
-    updates.eye !== undefined && updates.eye !== original.eye ||
-    updates.drug !== undefined && updates.drug !== original.drug ||
+    updates.injection_eye !== undefined && updates.injection_eye !== original.injection_eye ||
+    updates.drug_type !== undefined && updates.drug_type !== original.drug_type ||
     updates.injection_date !== undefined && updates.injection_date !== original.injection_date;
   
   if (needsRecompute) {
@@ -238,7 +240,7 @@ export function getBilateralInjectionCount(patientId: string, drug?: DrugType): 
   
   return injections.filter(i => {
     const matchPatient = i.patient_id === patientId;
-    const matchDrug = drug ? i.drug === drug : true;
+    const matchDrug = drug ? i.drug_type === drug : true;
     return matchPatient && matchDrug;
   }).length;
 }
@@ -256,7 +258,7 @@ export function getUnilateralInjectionCount(
   return injections.filter(i => {
     const matchPatient = i.patient_id === patientId;
     const matchEye = i.eye === eye;
-    const matchDrug = drug ? i.drug === drug : true;
+    const matchDrug = drug ? i.drug_type === drug : true;
     return matchPatient && matchEye && matchDrug;
   }).length;
 }
@@ -274,8 +276,8 @@ export function getLastInjection(
   const filtered = injections
     .filter(i => {
       const matchPatient = i.patient_id === patientId;
-      const matchEye = eye ? i.eye === eye : true;
-      const matchDrug = drug ? i.drug === drug : true;
+      const matchEye = eye ? i.injection_eye === eye : true;
+      const matchDrug = drug ? i.drug_type === drug : true;
       return matchPatient && matchEye && matchDrug;
     })
     .sort((a, b) => new Date(b.injection_date).getTime() - new Date(a.injection_date).getTime());
