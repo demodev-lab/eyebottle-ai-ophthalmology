@@ -328,15 +328,15 @@ export default function PatientsPage() {
                 <div className="overflow-auto max-h-[calc(100vh-300px)]">
                   <Table className="relative">
                     <TableHeader>
-                      <TableRow className="bg-slate-100 hover:bg-slate-100">
-                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">이름</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">생년월일</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">차트번호</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">최근 방문</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-slate-100 font-bold text-sm p-4">위험도</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-slate-100 text-center font-bold text-sm p-4">검사 입력</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-slate-100 text-center font-bold text-sm p-4">차트 보기</TableHead>
-                      <TableHead className="sticky top-0 z-10 bg-slate-100 text-center font-bold text-sm p-4">관리</TableHead>
+                      <TableRow className="sticky top-0 z-50 bg-slate-100 hover:bg-slate-100 backdrop-blur-sm shadow-sm">
+                      <TableHead className="bg-slate-100 font-bold text-sm p-4">이름</TableHead>
+                      <TableHead className="bg-slate-100 font-bold text-sm p-4">생년월일</TableHead>
+                      <TableHead className="bg-slate-100 font-bold text-sm p-4">차트번호</TableHead>
+                      <TableHead className="bg-slate-100 font-bold text-sm p-4">최근 방문</TableHead>
+                      <TableHead className="bg-slate-100 font-bold text-sm p-4">위험도</TableHead>
+                      <TableHead className="bg-slate-100 text-center font-bold text-sm p-4">검사 입력</TableHead>
+                      <TableHead className="bg-slate-100 text-center font-bold text-sm p-4">차트 보기</TableHead>
+                      <TableHead className="bg-slate-100 text-center font-bold text-sm p-4">관리</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>

@@ -211,20 +211,20 @@ export function PatientList({
             <div className="overflow-auto max-h-[calc(100vh-300px)]">
               <Table className="relative">
                 <TableHeader>
-                  <TableRow className="border-b-2 border-slate-200 bg-slate-50">
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[100px] py-4 pl-6 text-sm font-semibold">이름</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[100px] py-4 text-sm font-semibold">나이</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[40px] text-center py-4 text-sm font-semibold">성별</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[90px] py-4 text-sm font-semibold">차트번호</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[120px] text-center py-4 text-sm font-semibold">최근 질환</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[120px] text-center py-4 text-sm font-semibold">최근 약물</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">우안(OD)</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">좌안(OS)</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">총 주사</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[100px] text-center py-4 text-sm font-semibold">마지막 방문</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[80px] text-center py-4 text-sm font-semibold">경과일</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[50px] text-center py-4 text-sm font-semibold">보호</TableHead>
-                  <TableHead className="sticky top-0 z-10 bg-slate-50 w-[100px] text-center py-4 text-sm font-semibold">작업</TableHead>
+                  <TableRow className="sticky top-0 z-50 border-b-2 border-slate-200 bg-slate-50 backdrop-blur-sm shadow-sm">
+                  <TableHead className="bg-slate-50 w-[100px] py-4 pl-6 text-sm font-semibold">이름</TableHead>
+                  <TableHead className="bg-slate-50 w-[100px] py-4 text-sm font-semibold">나이</TableHead>
+                  <TableHead className="bg-slate-50 w-[40px] text-center py-4 text-sm font-semibold">성별</TableHead>
+                  <TableHead className="bg-slate-50 w-[90px] py-4 text-sm font-semibold">차트번호</TableHead>
+                  <TableHead className="bg-slate-50 w-[120px] text-center py-4 text-sm font-semibold">최근 질환</TableHead>
+                  <TableHead className="bg-slate-50 w-[120px] text-center py-4 text-sm font-semibold">최근 약물</TableHead>
+                  <TableHead className="bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">우안(OD)</TableHead>
+                  <TableHead className="bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">좌안(OS)</TableHead>
+                  <TableHead className="bg-slate-50 w-[70px] text-center py-4 text-sm font-semibold">총 주사</TableHead>
+                  <TableHead className="bg-slate-50 w-[100px] text-center py-4 text-sm font-semibold">마지막 방문</TableHead>
+                  <TableHead className="bg-slate-50 w-[80px] text-center py-4 text-sm font-semibold">경과일</TableHead>
+                  <TableHead className="bg-slate-50 w-[50px] text-center py-4 text-sm font-semibold">보호</TableHead>
+                  <TableHead className="bg-slate-50 w-[100px] text-center py-4 text-sm font-semibold">작업</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
