@@ -478,7 +478,7 @@ export default function PatientChartPage() {
   console.log('[MyoCare Chart] 차트 나이 범위:', ageRange);
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6 print:space-y-1 myocare-chart-page">
+    <div className="max-w-7xl mx-auto space-y-6 print:space-y-1 myocare-chart-page h-screen overflow-y-auto px-4">
       {/* 헤더 - 인쇄 시 숨김 */}
       <div className="flex items-center justify-between print:hidden">
         {/* 왼쪽 섹션 */}
@@ -908,7 +908,7 @@ export default function PatientChartPage() {
         </Card>
       </div>
       {/* 검사 이력 */}
-      <div className="">
+      <div className="mt-6">
         <ExamHistoryTable
           visits={visits}
           thresholdSettings={thresholdSettings}

@@ -266,53 +266,64 @@ export default function PatientsPage() {
 
 
   return (
-    <div className="h-full flex flex-col min-h-0 overflow-hidden">
+    <div className="h-[calc(100vh-8rem)] flex flex-col overflow-hidden">
       {/* 고정된 헤더 영역 */}
       <div className="bg-white border-b border-slate-200">
-        {/* 헤더 섹션 */}
-        <div className="container mx-auto px-4 py-2">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-2 lg:space-y-0 mb-2">
-            <div className="space-y-1">
-              <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-                  <Users className="h-5 w-5 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
-                  <p className="text-sm text-slate-600 font-medium">MyoCare 환자 데이터베이스</p>
-                </div>
+        {/* 통합된 헤더 섹션 */}
+        <div className="container mx-auto px-6 py-3">
+          <div className="flex items-center gap-6">
+            {/* 왼쪽: 타이틀 영역 */}
+            <div className="flex items-center space-x-3">
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                <Users className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
+                <p className="text-sm text-slate-600 font-medium">MyoCare 환자 데이터베이스</p>
               </div>
             </div>
-            <Button 
-              onClick={() => setShowNewPatientModal(true)}
-              className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all"
-            >
-              <UserPlus className="h-4 w-4 mr-2" />
-              새 환자 등록
-            </Button>
-          </div>
 
-          {/* 검색 섹션 */}
-          <div className="bg-white rounded-lg shadow-md p-2">
-            <div className="relative">
-              <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 h-5 w-5" />
-              <Input
-                type="text"
-                placeholder="환자 이름 또는 차트 번호로 검색..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-12 h-10 text-base bg-gray-50 border-slate-200 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all"
-              />
+            {/* 중앙: 검색바 */}
+            <div className="flex-1 max-w-4xl">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 h-5 w-5" />
+                <Input
+                  type="text"
+                  placeholder="환자 이름 또는 차트 번호로 검색..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-12 h-10 text-base bg-gray-50 border-slate-200 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all w-full"
+                />
+              </div>
+            </div>
+
+            {/* 오른쪽: 정보 및 버튼 */}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              <div className="text-right">
+                <div className="text-sm text-slate-600">
+                  총 <span className="font-semibold text-slate-900">{patients.length}</span>명
+                </div>
+                <div className="text-xs text-slate-500">
+                  {new Date().toLocaleDateString('ko-KR')}
+                </div>
+              </div>
+              <Button 
+                onClick={() => setShowNewPatientModal(true)}
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all"
+              >
+                <UserPlus className="h-4 w-4 mr-2" />
+                새 환자 등록
+              </Button>
             </div>
           </div>
         </div>
       </div>
 
       {/* 컨텐츠 영역 */}
-      <div className="flex-1 bg-slate-50 flex flex-col min-h-0">
-        <div className="container mx-auto px-4 py-3 flex-1 min-h-0 flex flex-col">
+      <div className="flex-1 bg-slate-50 overflow-hidden">
+        <div className="container mx-auto px-4 py-3 h-full">
           {/* 환자 목록 테이블 */}
-          <div className="bg-white rounded-lg border border-slate-200 shadow-md flex-1 min-h-0 flex flex-col">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-md h-full flex flex-col">
               {loading ? (
                 <div className="p-8 text-center text-slate-500">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
@@ -343,7 +354,7 @@ export default function PatientsPage() {
                   </div>
 
                   {/* 스크롤 가능한 바디 */}
-                  <div className="flex-1 min-h-0 overflow-y-auto">
+                  <div className="flex-1 overflow-y-auto" style={{maxHeight: 'calc(100vh - 300px)'}}>
                     <Table className="min-w-[920px]">
                       <TableBody>
                     {filteredPatients.map((patient) => (

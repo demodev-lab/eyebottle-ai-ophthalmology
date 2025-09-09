@@ -45,8 +45,8 @@ export function useMyopiaRecords(patientId: string | undefined): UseMyopiaRecord
       
       // 날짜순으로 정렬 (최근 날짜가 먼저)
       const sortedVisits = [...myopiaRecords].sort((a: any, b: any) => {
-        const dateA = new Date(a.examination_date || '');
-        const dateB = new Date(b.examination_date || '');
+        const dateA = new Date(a.exam_date || '');
+        const dateB = new Date(b.exam_date || '');
         return dateB.getTime() - dateA.getTime();
       });
       

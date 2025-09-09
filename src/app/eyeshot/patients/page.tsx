@@ -15,8 +15,8 @@ import { EyeShotPatient } from '@/types/eyeshot-database';
 import { patientStorage } from '@/lib/eyeshot/patient-storage';
 import { useUser } from '@clerk/nextjs';
 import { toast } from 'sonner';
-import { Users, UserPlus, Calendar } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Users, UserPlus, Search } from 'lucide-react';
+import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 
 export default function EyeShotPatientsPage() {
@@ -30,6 +30,7 @@ export default function EyeShotPatientsPage() {
   const [editingPatient, setEditingPatient] = useState<EyeShotPatient | null>(null);
   const [deletingPatient, setDeletingPatient] = useState<EyeShotPatient | null>(null);
   const [viewMode] = useState<'grid' | 'list'>('grid');
+  const [searchTerm, setSearchTerm] = useState('');
   
   // Ref to avoid stale closure in handleSearch
   const patientsRef = useRef<EyeShotPatient[]>([]);
@@ -138,7 +139,22 @@ export default function EyeShotPatientsPage() {
     }
   };
 
-  // 검색 및 필터
+  // 검색 필터링
+  useEffect(() => {
+    if (!searchTerm.trim()) {
+      setFilteredPatients(patients);
+    } else {
+      const query = searchTerm.toLowerCase();
+      const filtered = patients.filter(p => 
+        p.name.toLowerCase().includes(query) ||
+        p.chart_number?.toLowerCase().includes(query) ||
+        p.phone?.toLowerCase().includes(query)
+      );
+      setFilteredPatients(filtered);
+    }
+  }, [searchTerm, patients]);
+
+  // 기존 handleSearch 함수는 PatientSearch 컴포넌트와의 호환성을 위해 유지
   const handleSearch = (filters: unknown) => {
     let result = [...patientsRef.current];
 
@@ -214,48 +230,50 @@ export default function EyeShotPatientsPage() {
   };
 
   return (
-    <div className="flex flex-col -m-4 h-[calc(100vh-8rem)]">
-      {/* 고정 헤더 영역 */}
-      <div className="sticky top-0 z-20 bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40 border-b border-slate-200">
-        <div className="px-4 py-6 space-y-6">
-          {/* 페이지 헤더 정보 - MyoCare 스타일 */}
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-            <div className="space-y-2">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-                  <Users className="h-6 w-6 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-3xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
-                  <p className="text-slate-600 font-medium">환자 등록 및 주사 기록 관리</p>
-                </div>
+    <div className="h-[calc(100vh-8rem)] flex flex-col overflow-hidden">
+      {/* 고정된 헤더 영역 */}
+      <div className="bg-white border-b border-slate-200">
+        {/* 통합된 헤더 섹션 */}
+        <div className="container mx-auto px-6 py-3">
+          <div className="flex items-center gap-6">
+            {/* 왼쪽: 타이틀 영역 */}
+            <div className="flex items-center space-x-3">
+              <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                <Users className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
+                <p className="text-sm text-slate-600 font-medium">EyeShot 환자 데이터베이스</p>
               </div>
             </div>
-            <div className="flex items-center space-x-6">
-              <div className="text-right">
-                <div className="flex items-center space-x-2 text-slate-700">
-                  <Calendar className="h-4 w-4" />
-                  <span className="text-sm font-semibold">{new Date().toLocaleDateString('ko-KR')}</span>
-                </div>
-                <p className="text-xs text-slate-500 mt-1">총 {patients.length}명 등록</p>
-              </div>
-            </div>
-          </div>
 
-          {/* 검색 및 액션 바 */}
-          <div className="bg-white rounded-lg shadow-md p-4">
-            <div className="flex items-center gap-3">
-              <div className="flex-1">
-                <PatientSearch
-                  onSearch={handleSearch}
-                  totalCount={patients.length}
-                  filteredCount={filteredPatients.length}
-                  showAdvancedFilters={true}
+            {/* 중앙: 검색바 */}
+            <div className="flex-1 max-w-4xl">
+              <div className="relative">
+                <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 h-5 w-5" />
+                <Input
+                  type="text"
+                  placeholder="환자 이름, 차트 번호 또는 전화번호로 검색..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-12 h-10 text-base bg-gray-50 border-slate-200 focus:bg-white focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all w-full"
                 />
               </div>
-              <Button
+            </div>
+
+            {/* 오른쪽: 정보 및 버튼 */}
+            <div className="flex items-center gap-3 flex-shrink-0">
+              <div className="text-right">
+                <div className="text-sm text-slate-600">
+                  총 <span className="font-semibold text-slate-900">{patients.length}</span>명
+                </div>
+                <div className="text-xs text-slate-500">
+                  {new Date().toLocaleDateString('ko-KR')}
+                </div>
+              </div>
+              <Button 
                 onClick={() => setShowForm(true)}
-                className="bg-blue-600 hover:bg-blue-700 text-white shadow-md h-10 px-5 font-medium"
+                className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all"
               >
                 <UserPlus className="h-4 w-4 mr-2" />
                 환자 추가
@@ -266,8 +284,8 @@ export default function EyeShotPatientsPage() {
       </div>
 
       {/* 컨텐츠 영역 */}
-      <div className="flex-1">
-        <div className="px-4 py-6">
+      <div className="flex-1 bg-slate-50 overflow-hidden">
+        <div className="container mx-auto px-4 py-3 h-full">
           {/* 에러 메시지 */}
           {error && !user && (
             <ErrorMessage
@@ -278,20 +296,22 @@ export default function EyeShotPatientsPage() {
           )}
 
           {/* 환자 목록 */}
-          <PatientList
-            patients={filteredPatients}
-            isLoading={isLoading}
-            error={error}
-            viewMode={viewMode}
-            onPatientClick={handlePatientClick}
-            onEditClick={(patient) => {
-              setEditingPatient(patient);
-              setShowForm(true);
-            }}
-            onDeleteClick={(patient) => {
-              setDeletingPatient(patient);
-            }}
-          />
+          <div className="bg-white rounded-lg border border-slate-200 shadow-md h-full">
+            <PatientList
+              patients={filteredPatients}
+              isLoading={isLoading}
+              error={error}
+              viewMode={viewMode}
+              onPatientClick={handlePatientClick}
+              onEditClick={(patient) => {
+                setEditingPatient(patient);
+                setShowForm(true);
+              }}
+              onDeleteClick={(patient) => {
+                setDeletingPatient(patient);
+              }}
+            />
+          </div>
         </div>
       </div>
 
