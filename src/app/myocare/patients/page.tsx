@@ -2,7 +2,6 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -267,20 +266,20 @@ export default function PatientsPage() {
 
 
   return (
-    <div className="h-screen flex flex-col">
+    <div className="h-full flex flex-col min-h-0 overflow-hidden">
       {/* 고정된 헤더 영역 */}
       <div className="bg-white border-b border-slate-200">
         {/* 헤더 섹션 */}
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0 mb-4">
-            <div className="space-y-2">
+        <div className="container mx-auto px-4 py-2">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-2 lg:space-y-0 mb-2">
+            <div className="space-y-1">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-                  <Users className="h-6 w-6 text-white" />
+                <div className="w-9 h-9 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
+                  <Users className="h-5 w-5 text-white" />
                 </div>
                 <div>
-                  <h1 className="text-3xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
-                  <p className="text-slate-600 font-medium">MyoCare 환자 데이터베이스</p>
+                  <h1 className="text-2xl font-bold text-slate-900 tracking-tight">환자 관리</h1>
+                  <p className="text-sm text-slate-600 font-medium">MyoCare 환자 데이터베이스</p>
                 </div>
               </div>
             </div>
@@ -294,7 +293,7 @@ export default function PatientsPage() {
           </div>
 
           {/* 검색 섹션 */}
-          <div className="bg-white rounded-lg shadow-md p-3">
+          <div className="bg-white rounded-lg shadow-md p-2">
             <div className="relative">
               <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 text-slate-400 h-5 w-5" />
               <Input
@@ -309,12 +308,11 @@ export default function PatientsPage() {
         </div>
       </div>
 
-      {/* 스크롤 가능한 컨텐츠 영역 */}
-      <div className="flex-1 overflow-y-auto bg-slate-50">
-        <div className="container mx-auto px-4 py-6">
+      {/* 컨텐츠 영역 */}
+      <div className="flex-1 bg-slate-50 flex flex-col min-h-0">
+        <div className="container mx-auto px-4 py-3 flex-1 min-h-0 flex flex-col">
           {/* 환자 목록 테이블 */}
-          <Card className="bg-white border border-slate-200 shadow-md">
-            <CardContent className="p-0">
+          <div className="bg-white rounded-lg border border-slate-200 shadow-md flex-1 min-h-0 flex flex-col">
               {loading ? (
                 <div className="p-8 text-center text-slate-500">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
@@ -325,24 +323,32 @@ export default function PatientsPage() {
                   {searchTerm ? '검색 결과가 없습니다.' : '등록된 환자가 없습니다.'}
                 </div>
               ) : (
-                <div className="overflow-auto max-h-[calc(100vh-300px)]">
-                  <Table className="relative">
-                    <TableHeader>
-                      <TableRow className="sticky top-0 z-50 bg-slate-100 hover:bg-slate-100 backdrop-blur-sm shadow-sm">
-                      <TableHead className="bg-slate-100 font-bold text-sm p-4">이름</TableHead>
-                      <TableHead className="bg-slate-100 font-bold text-sm p-4">생년월일</TableHead>
-                      <TableHead className="bg-slate-100 font-bold text-sm p-4">차트번호</TableHead>
-                      <TableHead className="bg-slate-100 font-bold text-sm p-4">최근 방문</TableHead>
-                      <TableHead className="bg-slate-100 font-bold text-sm p-4">위험도</TableHead>
-                      <TableHead className="bg-slate-100 text-center font-bold text-sm p-4">검사 입력</TableHead>
-                      <TableHead className="bg-slate-100 text-center font-bold text-sm p-4">차트 보기</TableHead>
-                      <TableHead className="bg-slate-100 text-center font-bold text-sm p-4">관리</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <>
+                  {/* 헤더 전용 테이블 (고정) */}
+                  <div className="border-b-2 border-slate-200 pr-4">
+                    <Table className="min-w-[920px]">
+                      <TableHeader>
+                        <TableRow className="bg-slate-100 hover:bg-slate-100">
+                          <TableHead className="bg-slate-100 w-[150px] font-bold text-sm p-4">이름</TableHead>
+                          <TableHead className="bg-slate-100 w-[120px] font-bold text-sm p-4">생년월일</TableHead>
+                          <TableHead className="bg-slate-100 w-[120px] font-bold text-sm p-4">차트번호</TableHead>
+                          <TableHead className="bg-slate-100 w-[120px] font-bold text-sm p-4">최근 방문</TableHead>
+                          <TableHead className="bg-slate-100 w-[100px] font-bold text-sm p-4">위험도</TableHead>
+                          <TableHead className="bg-slate-100 w-[100px] text-center font-bold text-sm p-4">검사 입력</TableHead>
+                          <TableHead className="bg-slate-100 w-[100px] text-center font-bold text-sm p-4">차트 보기</TableHead>
+                          <TableHead className="bg-slate-100 w-[100px] text-center font-bold text-sm p-4">관리</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                    </Table>
+                  </div>
+
+                  {/* 스크롤 가능한 바디 */}
+                  <div className="flex-1 min-h-0 overflow-y-auto">
+                    <Table className="min-w-[920px]">
+                      <TableBody>
                     {filteredPatients.map((patient) => (
                       <TableRow key={patient.id} className="hover:bg-blue-50 transition-colors">
-                        <TableCell className="font-medium p-4">
+                        <TableCell className="w-[150px] font-medium p-4">
                           <div className="flex items-center gap-2">
                             <span className="text-lg font-bold text-slate-900">{patient.name || patient.patient_name}</span>
                             <div className="flex gap-1">
@@ -359,7 +365,7 @@ export default function PatientsPage() {
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="p-4">
+                        <TableCell className="w-[120px] p-4">
                           <div className="space-y-1">
                             <div className="text-sm font-medium">{new Date(patient.birth_date).toLocaleDateString('ko-KR')}</div>
                             <div className="text-xs text-slate-500">
@@ -367,12 +373,12 @@ export default function PatientsPage() {
                             </div>
                           </div>
                         </TableCell>
-                        <TableCell className="p-4">
+                        <TableCell className="w-[120px] p-4">
                           <span className="text-sm font-medium text-slate-700">
                             {patient.chart_number || '#' + patient.id.slice(0, 6)}
                           </span>
                         </TableCell>
-                        <TableCell className="p-4">
+                        <TableCell className="w-[120px] p-4">
                           {patient.lastVisitDate ? (
                             <div className="space-y-1">
                               <div className="text-sm font-medium">
@@ -396,7 +402,7 @@ export default function PatientsPage() {
                             <span className="text-sm text-slate-400">-</span>
                           )}
                         </TableCell>
-                        <TableCell className="p-4">
+                        <TableCell className="w-[100px] p-4">
                           <div className="flex items-center gap-2">
                             {patient.riskLevel ? (
                               <span className={`inline-flex items-center px-3 py-1.5 rounded-full text-sm font-semibold border ${
@@ -413,26 +419,26 @@ export default function PatientsPage() {
                             )}
                           </div>
                         </TableCell>
-                        <TableCell className="text-center p-4">
+                        <TableCell className="w-[100px] text-center p-4">
                           <Button
                             size="sm"
-                            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all px-4 py-2 font-medium"
+                            className="bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white shadow-md hover:shadow-lg transition-all px-3 py-1 font-medium text-xs"
                             onClick={() => router.push(`/myocare/patients/${patient.id}/visits/new`)}
                           >
                             검사 입력
                           </Button>
                         </TableCell>
-                        <TableCell className="text-center p-4">
+                        <TableCell className="w-[100px] text-center p-4">
                           <Button
                             variant="outline"
                             size="sm"
-                            className="border-slate-300 hover:bg-blue-50 hover:border-blue-400 transition-all px-4 py-2 font-medium"
+                            className="border-slate-300 hover:bg-blue-50 hover:border-blue-400 transition-all px-3 py-1 font-medium text-xs"
                             onClick={() => router.push(`/myocare/patients/${patient.id}/chart`)}
                           >
                             차트 보기
                           </Button>
                         </TableCell>
-                        <TableCell className="text-center p-4">
+                        <TableCell className="w-[100px] text-center p-4">
                           <div className="flex justify-center gap-1">
                             <Button
                               variant="ghost"
@@ -454,12 +460,12 @@ export default function PatientsPage() {
                         </TableCell>
                       </TableRow>
                     ))}
-                  </TableBody>
-                </Table>
-                </div>
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
-            </CardContent>
-          </Card>
+          </div>
         </div>
       </div>
 

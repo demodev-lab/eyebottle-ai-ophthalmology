@@ -2,7 +2,24 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { Search, Eye, Key, FilmIcon, X, ChevronDown, ChevronUp, TrendingUp, Clock, Hash, Stethoscope, Sparkles } from "lucide-react";
+import {
+  Search,
+  Filter,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Clock,
+  TrendingUp,
+  X,
+  Sparkles,
+  Hash,
+  Stethoscope,
+  Settings,
+  Film,
+  Key
+} from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -339,9 +356,9 @@ export default function CartoonsPage() {
             variant="ghost"
             size="icon"
             onClick={() => setShowFilters(!showFilters)}
-            className="fixed left-4 top-20 z-40 bg-white shadow-md hover:shadow-lg transition-all"
+            className={`fixed ${showFilters ? 'left-[19rem]' : 'left-4'} top-20 z-40 bg-white shadow-md hover:shadow-lg transition-all duration-300`}
           >
-            {showFilters ? <ChevronUp className="w-5 h-5 rotate-90" /> : <ChevronDown className="w-5 h-5 -rotate-90" />}
+            {showFilters ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
           </Button>
 
           <div className="max-w-7xl mx-auto w-full px-4 py-4 flex flex-col h-full">
@@ -386,7 +403,7 @@ export default function CartoonsPage() {
                               {formatCount(cartoon.view_count || 0)}
                             </p>
                           </div>
-                          <FilmIcon className="w-5 h-5 text-slate-400" />
+                          <Film className="w-5 h-5 text-slate-400" />
                         </div>
                       </Link>
                     ))}
@@ -419,7 +436,7 @@ export default function CartoonsPage() {
                               })}
                             </p>
                           </div>
-                          <FilmIcon className="w-5 h-5 text-slate-400" />
+                          <Film className="w-5 h-5 text-slate-400" />
                         </div>
                       </Link>
                     ))}
@@ -468,7 +485,7 @@ export default function CartoonsPage() {
               <div className="columns-1 sm:columns-2 md:columns-3 lg:columns-4 xl:columns-5 gap-4 space-y-4 pb-6">
           {filteredCartoons.length === 0 ? (
             <div className="col-span-full text-center py-16">
-              <FilmIcon className="w-16 h-16 text-slate-300 mx-auto mb-4" />
+              <Film className="w-16 h-16 text-slate-300 mx-auto mb-4" />
               <p className="text-slate-500 text-lg">검색 결과가 없습니다.</p>
               <p className="text-slate-400 text-sm mt-2">다른 검색어나 태그를 시도해보세요.</p>
             </div>
@@ -512,7 +529,7 @@ export default function CartoonsPage() {
                       />
                     ) : (
                       <div className="flex items-center justify-center h-full">
-                        <FilmIcon className="w-16 h-16 text-slate-300" />
+                        <Film className="w-16 h-16 text-slate-300" />
                       </div>
                     )}
                     

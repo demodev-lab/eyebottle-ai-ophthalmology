@@ -516,8 +516,8 @@ body {
      10. 아이콘 처리
      ====================================== */
   /* Lucide 아이콘 크기 제한 */
-  svg.lucide {
-    width: 20px;
+svg.lucide {
+  width: 20px;
     height: 20px;
   }
 
@@ -558,4 +558,52 @@ body {
     opacity: 1;
     transform: translateX(0) scale(1);
   }
+}
+
+/* ==========================================
+   Sticky helpers (Safari/iOS compatible)
+   ========================================== */
+.safari-sticky {
+  position: sticky;
+  position: -webkit-sticky;
+}
+
+.sticky-header {
+  position: sticky;
+  position: -webkit-sticky;
+  top: 0;
+  z-index: 20;
+  background: white;
+}
+
+.sticky-col-left {
+  position: sticky;
+  position: -webkit-sticky;
+  left: var(--sticky-left, 0px);
+  z-index: 10;
+  background: white;
+}
+
+.sticky-col-right {
+  position: sticky;
+  position: -webkit-sticky;
+  right: var(--sticky-right, 0px);
+  z-index: 10;
+  background: white;
+}
+
+/* ==========================================
+   MyoCare Patients table scroll container
+   Make Table's own container the vertical scroller so sticky works
+   ========================================== */
+.myocare-patients-table {
+  display: flex;
+  flex-direction: column;
+}
+
+.myocare-patients-table [data-slot="table-container"] {
+  /* Fill available height and scroll vertically inside table */
+  height: 100%;
+  overflow-y: auto;
+  max-height: none;
 }

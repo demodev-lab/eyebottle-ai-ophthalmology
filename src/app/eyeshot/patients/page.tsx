@@ -265,8 +265,8 @@ export default function EyeShotPatientsPage() {
         </div>
       </div>
 
-      {/* 스크롤 가능한 컨텐츠 영역 */}
-      <div className="flex-1 overflow-y-auto">
+      {/* 컨텐츠 영역 */}
+      <div className="flex-1">
         <div className="px-4 py-6">
           {/* 에러 메시지 */}
           {error && !user && (

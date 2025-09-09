@@ -12,7 +12,30 @@ import {
   CheckCircleIcon,
   SparklesIcon,
 } from "@heroicons/react/24/outline";
-import { Search, Eye, FileText, Video, FileIcon, Clock, TrendingUp, Hash, Stethoscope, ChevronDown, ChevronUp, X } from "lucide-react";
+import {
+  Search,
+  Filter,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Clock,
+  X,
+  BookOpen,
+  Hash,
+  Stethoscope,
+  FileIcon,
+  FileText,
+  Video,
+  Download,
+  Bookmark,
+  Calendar,
+  Settings,
+  CheckCircle,
+  TrendingUp,
+  ChevronDown as ChevronDownIcon
+} from "lucide-react";
 import { 
   getGuides, 
   sortGuides, 
@@ -143,7 +166,7 @@ export default function PatientGuidesPage() {
       case GuideCategory.MEDICATION:
         return <HeartIcon className="w-5 h-5" />;
       case GuideCategory.DISEASE_INFO:
-        return <BookOpenIcon className="w-5 h-5" />;
+        return <BookOpen className="w-5 h-5" />;
       case GuideCategory.LIFESTYLE:
         return <SparklesIcon className="w-5 h-5" />;
       case GuideCategory.EXAMINATION:
@@ -226,7 +249,7 @@ export default function PatientGuidesPage() {
             {/* 사이드바 헤더 */}
             <div className="p-6 border-b border-slate-200 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
               <div className="flex items-center gap-3">
-                <BookOpenIcon className="w-6 h-6" />
+                <BookOpen className="w-6 h-6" />
                 <h2 className="text-lg font-bold">자료 검색</h2>
               </div>
               <p className="text-sm text-blue-100 mt-1">필요한 안내자료를 찾아보세요</p>
@@ -250,36 +273,36 @@ export default function PatientGuidesPage() {
             <div className="flex border-b border-slate-200 bg-white">
               <button
                 onClick={() => setActiveFilterTab('category')}
-                className={`flex-1 px-4 py-3 text-sm font-medium transition-all ${
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap ${
                   activeFilterTab === 'category'
                     ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
-                <Hash className="w-4 h-4 inline mr-2" />
-                카테고리
+                <Hash className="w-4 h-4" />
+                <span className="truncate">카테고리</span>
               </button>
               <button
                 onClick={() => setActiveFilterTab('disease')}
-                className={`flex-1 px-4 py-3 text-sm font-medium transition-all ${
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap ${
                   activeFilterTab === 'disease'
                     ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
-                <Stethoscope className="w-4 h-4 inline mr-2" />
-                질환별
+                <Stethoscope className="w-4 h-4" />
+                <span className="truncate">질환별</span>
               </button>
               <button
                 onClick={() => setActiveFilterTab('type')}
-                className={`flex-1 px-4 py-3 text-sm font-medium transition-all ${
+                className={`flex-1 px-3 py-2 text-sm font-medium transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap ${
                   activeFilterTab === 'type'
                     ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
-                <FileIcon className="w-4 h-4 inline mr-2" />
-                타입별
+                <FileIcon className="w-4 h-4" />
+                <span className="truncate">타입별</span>
               </button>
             </div>
 
@@ -290,10 +313,10 @@ export default function PatientGuidesPage() {
                   {/* 카테고리 필터 - 먼저 표시 */}
                   <div>
                     <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">자료 분류</h3>
-                    <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         onClick={() => setSelectedCategory("")}
-                        className={`w-full text-left px-4 py-3 rounded-lg transition-all ${
+                        className={`col-span-2 w-full text-left px-4 py-3 rounded-lg transition-all ${
                           selectedCategory === ""
                             ? 'bg-gradient-to-r from-slate-500 to-slate-600 text-white shadow-md'
                             : 'bg-white border border-slate-200 text-slate-700 hover:border-slate-300 hover:bg-slate-50'
@@ -305,14 +328,14 @@ export default function PatientGuidesPage() {
                         <button
                           key={key}
                           onClick={() => setSelectedCategory(key as GuideCategory)}
-                          className={`w-full text-left px-4 py-3 rounded-lg transition-all flex items-center gap-3 ${
+                          className={`w-full text-left px-3 py-2.5 rounded-lg transition-all flex items-center gap-2 ${
                             selectedCategory === key
                               ? `bg-gradient-to-r ${getCategoryColor(key as GuideCategory)} text-white shadow-md`
                               : 'bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:bg-blue-50'
                           }`}
                         >
                           {getCategoryIcon(key as GuideCategory)}
-                          <span className="font-medium">{label}</span>
+                          <span className="font-medium flex-1 min-w-0 text-sm leading-tight whitespace-normal break-keep">{label}</span>
                         </button>
                       ))}
                     </div>
@@ -337,7 +360,7 @@ export default function PatientGuidesPage() {
                           }`}
                         >
                           <option.icon className="w-4 h-4" />
-                          <span className="font-medium">{option.label}</span>
+                          <span className="font-medium flex-1 min-w-0 truncate">{option.label}</span>
                           {sortOption === option.value && (
                             <div className="ml-auto w-2 h-2 bg-blue-600 rounded-full" />
                           )}
@@ -349,11 +372,11 @@ export default function PatientGuidesPage() {
               ) : activeFilterTab === 'disease' ? (
                 <div className="space-y-6">
                   <div>
-                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">질환 선택</h3>
-                    <div className="space-y-2">
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">질환 분류</h3>
+                    <div className="grid grid-cols-2 gap-2">
                       <button
                         onClick={() => setSelectedDisease("")}
-                        className={`w-full text-left px-4 py-3 rounded-lg transition-all ${
+                        className={`col-span-2 w-full text-left px-4 py-3 rounded-lg transition-all ${
                           selectedDisease === ""
                             ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md'
                             : 'bg-white border border-slate-200 text-slate-700 hover:border-green-300 hover:bg-green-50'
@@ -361,18 +384,18 @@ export default function PatientGuidesPage() {
                       >
                         모든 질환
                       </button>
-                      {Object.values(DiseaseCategories).map(disease => (
+                      {Object.values(DiseaseCategories).map((disease) => (
                         <button
                           key={disease}
                           onClick={() => setSelectedDisease(disease)}
-                          className={`w-full text-left px-4 py-3 rounded-lg transition-all ${
+                          className={`w-full text-left px-3 py-2.5 rounded-lg transition-all ${
                             selectedDisease === disease
                               ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md'
                               : 'bg-white border border-slate-200 text-slate-700 hover:border-green-300 hover:bg-green-50'
                           }`}
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="font-medium">{disease}</span>
+                          <div className="flex items-center justify-between min-w-0">
+                            <span className="font-medium truncate pr-2">{disease}</span>
                             {selectedDisease === disease && (
                               <div className="w-5 h-5 bg-white/30 rounded-full flex items-center justify-center">
                                 <div className="w-2 h-2 bg-white rounded-full" />
@@ -404,9 +427,9 @@ export default function PatientGuidesPage() {
                           }`}
                         >
                           <item.icon className="w-5 h-5" />
-                          <span className="font-medium">{item.label}</span>
+                          <span className="font-medium flex-1 min-w-0 truncate">{item.label}</span>
                           {selectedContentTypes.includes(item.type) && (
-                            <CheckCircleIcon className="w-5 h-5 ml-auto" />
+                            <CheckCircle className="w-5 h-5 ml-auto" />
                           )}
                         </button>
                       ))}
@@ -443,9 +466,9 @@ export default function PatientGuidesPage() {
             variant="ghost"
             size="icon"
             onClick={() => setShowFilters(!showFilters)}
-            className="fixed left-4 top-20 z-40 bg-white shadow-md hover:shadow-lg transition-all"
+            className={`fixed ${showFilters ? 'left-[19rem]' : 'left-4'} top-20 z-40 bg-white shadow-md hover:shadow-lg transition-all duration-300`}
           >
-            {showFilters ? <ChevronUp className="w-5 h-5 rotate-90" /> : <ChevronDown className="w-5 h-5 -rotate-90" />}
+            {showFilters ? <ChevronLeft className="w-5 h-5" /> : <ChevronRight className="w-5 h-5" />}
           </Button>
 
           <div className="max-w-7xl mx-auto w-full px-4 py-4 flex flex-col h-full">
@@ -743,9 +766,9 @@ export default function PatientGuidesPage() {
                       }`}
                     >
                       <item.icon className="w-5 h-5" />
-                      <span className="font-medium">{item.label}</span>
+                      <span className="font-medium flex-1 min-w-0 truncate">{item.label}</span>
                       {selectedContentTypes.includes(item.type) && (
-                        <CheckCircleIcon className="w-5 h-5 ml-auto text-blue-600" />
+                        <CheckCircle className="w-5 h-5 ml-auto text-blue-600" />
                       )}
                     </button>
                   ))}

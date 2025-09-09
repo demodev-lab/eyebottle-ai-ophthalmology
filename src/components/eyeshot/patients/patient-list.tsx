@@ -208,10 +208,11 @@ export function PatientList({
       ) : (
         <>
           <div className="bg-white rounded-lg border-0 shadow-lg">
-            <div className="overflow-auto max-h-[calc(100vh-300px)]">
-              <Table className="relative">
+            {/* 고정 헤더 */}
+            <div className="border-b-2 border-slate-200 pr-4">
+              <Table>
                 <TableHeader>
-                  <TableRow className="sticky top-0 z-50 border-b-2 border-slate-200 bg-slate-50 backdrop-blur-sm shadow-sm">
+                  <TableRow className="bg-slate-50 hover:bg-slate-50">
                   <TableHead className="bg-slate-50 w-[100px] py-4 pl-6 text-sm font-semibold">이름</TableHead>
                   <TableHead className="bg-slate-50 w-[100px] py-4 text-sm font-semibold">나이</TableHead>
                   <TableHead className="bg-slate-50 w-[40px] text-center py-4 text-sm font-semibold">성별</TableHead>
@@ -227,7 +228,13 @@ export function PatientList({
                   <TableHead className="bg-slate-50 w-[100px] text-center py-4 text-sm font-semibold">작업</TableHead>
                 </TableRow>
               </TableHeader>
-              <TableBody>
+              </Table>
+            </div>
+            
+            {/* 스크롤 가능한 바디 */}
+            <div className="overflow-y-auto" style={{maxHeight: 'calc(100vh - 400px)'}}>
+              <Table>
+                <TableBody>
                 {paginatedPatients.map((patient) => {
                   const injectionInfo = getPatientInjectionInfo(patient.id);
                   
@@ -237,42 +244,50 @@ export function PatientList({
                       className="hover:bg-blue-50 cursor-pointer border-b transition-colors"
                       onClick={() => onPatientClick?.(patient)}
                     >
-                      <TableCell className="py-4 pl-6 font-semibold text-base">
-                        {patient.name}
+                      <TableCell className="w-[100px] py-4 pl-6 font-semibold text-base">
+                        <div className="truncate">
+                          {patient.name}
+                        </div>
                       </TableCell>
-                      <TableCell className="py-4 text-sm text-gray-600">
+                      <TableCell className="w-[100px] py-4 text-sm text-gray-600">
                         <div className="flex flex-col">
-                          <span>{formatBirthDate(patient.birth_date)}</span>
+                          <span className="truncate">{formatBirthDate(patient.birth_date)}</span>
                           <span className="text-xs">{calculateAge(patient.birth_date)}세</span>
                         </div>
                       </TableCell>
-                      <TableCell className="py-4 text-center text-sm text-gray-600">
+                      <TableCell className="w-[40px] py-4 text-center text-sm text-gray-600">
                         {patient.gender}
                       </TableCell>
-                      <TableCell className="py-4 font-medium text-base">
-                        {patient.chart_number || '-'}
+                      <TableCell className="w-[90px] py-4 font-medium text-base">
+                        <div className="truncate">
+                          {patient.chart_number || '-'}
+                        </div>
                       </TableCell>
-                      <TableCell className="py-4 text-center">
-                        <span className="text-sm font-semibold text-slate-700">
-                          {injectionInfo.lastDisease}
-                        </span>
-                      </TableCell>
-                      <TableCell className="py-4 text-center">
-                        {injectionInfo.lastDrug !== '-' ? (
-                          <span className={cn(
-                            "inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold",
-                            getDrugColorClass(injectionInfo.lastDrugValue).bg,
-                            getDrugColorClass(injectionInfo.lastDrugValue).text
-                          )}>
-                            {injectionInfo.lastDrug}
+                      <TableCell className="w-[120px] py-4 text-center">
+                        <div className="truncate">
+                          <span className="text-sm font-semibold text-slate-700">
+                            {injectionInfo.lastDisease}
                           </span>
-                        ) : (
-                          <span className="text-sm text-slate-400">-</span>
-                        )}
+                        </div>
                       </TableCell>
-                      <TableCell className="py-4 text-center">
+                      <TableCell className="w-[120px] py-4 text-center">
+                        <div className="flex justify-center">
+                          {injectionInfo.lastDrug !== '-' ? (
+                            <span className={cn(
+                              "inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold truncate max-w-full",
+                              getDrugColorClass(injectionInfo.lastDrugValue).bg,
+                              getDrugColorClass(injectionInfo.lastDrugValue).text
+                            )}>
+                              {injectionInfo.lastDrug}
+                            </span>
+                          ) : (
+                            <span className="text-sm text-slate-400">-</span>
+                          )}
+                        </div>
+                      </TableCell>
+                      <TableCell className="w-[70px] py-4 text-center">
                         <span className={cn(
-                          "inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold",
+                          "inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold",
                           injectionInfo.odCount > 0 
                             ? "bg-blue-100 text-blue-700"
                             : "bg-slate-100 text-slate-500"
@@ -280,9 +295,9 @@ export function PatientList({
                           {injectionInfo.odCount}회
                         </span>
                       </TableCell>
-                      <TableCell className="py-4 text-center">
+                      <TableCell className="w-[70px] py-4 text-center">
                         <span className={cn(
-                          "inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold",
+                          "inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold",
                           injectionInfo.osCount > 0 
                             ? "bg-blue-100 text-blue-700"
                             : "bg-slate-100 text-slate-500"
@@ -290,9 +305,9 @@ export function PatientList({
                           {injectionInfo.osCount}회
                         </span>
                       </TableCell>
-                      <TableCell className="py-4 text-center">
+                      <TableCell className="w-[70px] py-4 text-center">
                         <span className={cn(
-                          "inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold",
+                          "inline-flex items-center px-2 py-1 rounded-full text-xs font-semibold",
                           injectionInfo.totalCount > 0 
                             ? "bg-green-100 text-green-700"
                             : "bg-slate-100 text-slate-600"
@@ -300,10 +315,12 @@ export function PatientList({
                           {injectionInfo.totalCount}회
                         </span>
                       </TableCell>
-                      <TableCell className="py-4 text-center text-sm font-medium">
-                        {injectionInfo.lastVisitDate}
+                      <TableCell className="w-[100px] py-4 text-center text-sm font-medium">
+                        <div className="truncate">
+                          {injectionInfo.lastVisitDate}
+                        </div>
                       </TableCell>
-                      <TableCell className="py-4 text-center">
+                      <TableCell className="w-[80px] py-4 text-center">
                         <span className={cn(
                           "text-sm font-semibold",
                           injectionInfo.daysSinceLastVisit === '오늘' && "text-green-600",
@@ -321,14 +338,14 @@ export function PatientList({
                           {injectionInfo.daysSinceLastVisit}
                         </span>
                       </TableCell>
-                      <TableCell className="py-4 text-center">
+                      <TableCell className="w-[80px] py-4 text-center">
                         {patient.is_protected && (
-                          <span className="inline-flex items-center px-2 py-1 rounded-full text-sm font-semibold bg-amber-100 text-amber-700">
+                          <span className="inline-flex items-center px-1 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-700">
                             보호
                           </span>
                         )}
                       </TableCell>
-                      <TableCell className="py-4">
+                      <TableCell className="w-[100px] py-4">
                         <div className="flex items-center justify-center gap-2" onClick={(e) => e.stopPropagation()}>
                           <Button
                             variant="ghost"
@@ -364,7 +381,7 @@ export function PatientList({
                   );
                 })}
               </TableBody>
-            </Table>
+              </Table>
             </div>
           </div>
 
