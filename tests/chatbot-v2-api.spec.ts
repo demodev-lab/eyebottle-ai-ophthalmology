@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('Chatbot V2 API 에러 테스트', () => {
-  const API_URL = 'http://localhost:3000/api/chatbot-v2';
+  const API_URL = 'http://localhost:3000/api/chatbot';
   
   test.describe('인증 에러 테스트', () => {
     test('인증 없이 요청 시 401 에러 반환', async ({ request }) => {
@@ -313,7 +313,7 @@ test.describe('Chatbot V2 API 에러 테스트', () => {
 });
 
 test.describe('Chatbot V2 API 부하 테스트', () => {
-  const API_URL = 'http://localhost:3000/api/chatbot-v2';
+  const API_URL = 'http://localhost:3000/api/chatbot';
   
   test.skip('동시 요청 처리 테스트', async ({ request }) => {
     // 10개의 동시 요청 보내기

@@ -16,7 +16,7 @@ export default function MyoCareLayout({
         demoVideoTitle="근시케어 차트 데모영상"
         customNavigation={<MyoCareTabNavigation />}
       />
-      <main className="container mx-auto px-6 lg:px-8 overflow-y-auto">
+      <main className="container mx-auto px-6 lg:px-8">
         {children}
       </main>
       <Toaster position="top-right" />

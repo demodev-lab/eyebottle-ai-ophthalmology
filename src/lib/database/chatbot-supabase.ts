@@ -100,25 +100,32 @@ export async function upsertChatbotConfig(config: Partial<ChatbotConfig> & { nam
 }
 
 /**
- * 사용자별 챗봇 설정 조회
+ * 사용자별 챗봇 설정 조회 (Clerk User ID 사용)
  */
-export async function getUserChatbotConfig(userId: string): Promise<UserChatbotConfig | null> {
+export async function getUserChatbotConfig(clerkUserId: string): Promise<UserChatbotConfig | null> {
   try {
     const { data, error } = await supabase
-      .from('user_chatbot_config')
-      .select('*')
-      .eq('user_id', userId)
-      .single();
+      .rpc('get_user_chatbot_config_by_clerk_id', { p_clerk_user_id: clerkUserId });
 
-    if (error) {
-      if (error.code === 'PGRST116') {
-        // 사용자 설정이 없으면 null 반환
-        return null;
-      }
-      throw error;
+    if (error) throw error;
+
+    // RPC 함수가 배열로 반환하므로 첫 번째 결과 추출
+    const result = Array.isArray(data) ? data[0] : data;
+    
+    if (!result) {
+      return null;
     }
 
-    return data;
+    return {
+      id: result.id,
+      user_id: result.user_id,
+      few_shots: result.few_shots || [],
+      daily_usage_count: result.daily_usage_count || 0,
+      daily_limit: result.daily_limit || 50,
+      last_reset_at: result.last_reset_at,
+      created_at: result.created_at,
+      updated_at: result.updated_at
+    };
   } catch (error) {
     console.error('❌ 사용자 챗봇 설정 조회 실패:', error);
     throw error;
@@ -126,29 +133,41 @@ export async function getUserChatbotConfig(userId: string): Promise<UserChatbotC
 }
 
 /**
- * 사용자별 챗봇 설정 생성/업데이트
+ * 사용자별 챗봇 설정 생성/업데이트 (Clerk User ID 사용)
  */
 export async function upsertUserChatbotConfig(
-  userId: string, 
+  clerkUserId: string, 
   config: Partial<Omit<UserChatbotConfig, 'id' | 'user_id' | 'created_at' | 'updated_at'>>
 ): Promise<UserChatbotConfig> {
   try {
     const { data, error } = await supabase
-      .from('user_chatbot_config')
-      .upsert(
-        { user_id: userId, ...config },
-        { 
-          onConflict: 'user_id',
-          ignoreDuplicates: false 
-        }
-      )
-      .select()
-      .single();
+      .rpc('upsert_user_chatbot_config_by_clerk_id', {
+        p_clerk_user_id: clerkUserId,
+        p_few_shots: config.few_shots || null,
+        p_daily_usage_count: config.daily_usage_count || null,
+        p_daily_limit: config.daily_limit || null
+      });
 
     if (error) throw error;
 
+    // RPC 함수가 배열로 반환하므로 첫 번째 결과 추출
+    const result = Array.isArray(data) ? data[0] : data;
+    
+    if (!result) {
+      throw new Error('설정 업데이트에 실패했습니다');
+    }
+
     console.log('✅ 사용자 챗봇 설정 업데이트 완료');
-    return data;
+    return {
+      id: result.id,
+      user_id: result.user_id,
+      few_shots: result.few_shots || [],
+      daily_usage_count: result.daily_usage_count || 0,
+      daily_limit: result.daily_limit || 50,
+      last_reset_at: result.last_reset_at,
+      created_at: result.created_at,
+      updated_at: result.updated_at
+    };
   } catch (error) {
     console.error('❌ 사용자 챗봇 설정 업데이트 실패:', error);
     throw error;
@@ -156,12 +175,12 @@ export async function upsertUserChatbotConfig(
 }
 
 /**
- * 사용량 증가 (Postgres 함수 호출)
+ * 사용량 증가 (Clerk User ID 사용)
  */
-export async function incrementUserChatbotUsage(userId: string): Promise<UsageIncrementResult> {
+export async function incrementUserChatbotUsage(clerkUserId: string): Promise<UsageIncrementResult> {
   try {
     const { data, error } = await supabase
-      .rpc('increment_user_chatbot_usage', { p_user_id: userId });
+      .rpc('increment_user_chatbot_usage', { p_clerk_user_id: clerkUserId });
 
     if (error) throw error;
 
@@ -180,10 +199,10 @@ export async function incrementUserChatbotUsage(userId: string): Promise<UsageIn
 }
 
 /**
- * 사용자 Few-Shot 예시 추가
+ * 사용자 Few-Shot 예시 추가 (Clerk User ID 사용)
  */
 export async function addUserFewShot(
-  userId: string, 
+  clerkUserId: string, 
   fewShot: {
     input: string;
     output: string;
@@ -193,26 +212,32 @@ export async function addUserFewShot(
   }
 ): Promise<UserChatbotConfig> {
   try {
-    // 현재 설정 조회
-    let userConfig = await getUserChatbotConfig(userId);
+    const { data, error } = await supabase
+      .rpc('add_user_few_shot_by_clerk_id', {
+        p_clerk_user_id: clerkUserId,
+        p_few_shot: fewShot
+      });
+
+    if (error) throw error;
+
+    // RPC 함수가 배열로 반환하므로 첫 번째 결과 추출
+    const result = Array.isArray(data) ? data[0] : data;
     
-    if (!userConfig) {
-      // 사용자 설정이 없으면 생성
-      userConfig = await upsertUserChatbotConfig(userId, {
-        few_shots: [fewShot],
-        daily_usage_count: 0,
-        daily_limit: 50
-      });
-    } else {
-      // 기존 few_shots에 추가
-      const updatedFewShots = [...(userConfig.few_shots || []), fewShot];
-      userConfig = await upsertUserChatbotConfig(userId, {
-        few_shots: updatedFewShots
-      });
+    if (!result) {
+      throw new Error('Few-Shot 예시 추가에 실패했습니다');
     }
 
     console.log('✅ Few-Shot 예시 추가 완료');
-    return userConfig;
+    return {
+      id: result.id,
+      user_id: result.user_id,
+      few_shots: result.few_shots || [],
+      daily_usage_count: result.daily_usage_count || 0,
+      daily_limit: result.daily_limit || 50,
+      last_reset_at: result.last_reset_at,
+      created_at: result.created_at,
+      updated_at: result.updated_at
+    };
   } catch (error) {
     console.error('❌ Few-Shot 예시 추가 실패:', error);
     throw error;
@@ -220,10 +245,10 @@ export async function addUserFewShot(
 }
 
 /**
- * 사용자 Few-Shot 예시 업데이트
+ * 사용자 Few-Shot 예시 업데이트 (Clerk User ID 사용)
  */
 export async function updateUserFewShots(
-  userId: string, 
+  clerkUserId: string, 
   fewShots: Array<{
     input: string;
     output: string;
@@ -233,7 +258,7 @@ export async function updateUserFewShots(
   }>
 ): Promise<UserChatbotConfig> {
   try {
-    const userConfig = await upsertUserChatbotConfig(userId, {
+    const userConfig = await upsertUserChatbotConfig(clerkUserId, {
       few_shots: fewShots
     });
 
@@ -246,11 +271,11 @@ export async function updateUserFewShots(
 }
 
 /**
- * 사용자 설정 초기화 (개발/테스트용)
+ * 사용자 설정 초기화 (개발/테스트용) (Clerk User ID 사용)
  */
-export async function resetUserChatbotConfig(userId: string): Promise<UserChatbotConfig> {
+export async function resetUserChatbotConfig(clerkUserId: string): Promise<UserChatbotConfig> {
   try {
-    const userConfig = await upsertUserChatbotConfig(userId, {
+    const userConfig = await upsertUserChatbotConfig(clerkUserId, {
       few_shots: [],
       daily_usage_count: 0,
       daily_limit: 50

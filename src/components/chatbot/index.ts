@@ -1,7 +1,7 @@
 /**
- * ChatbotV2 컴포넌트 인덱스
+ * Chatbot 컴포넌트 인덱스
  * 
- * 모든 ChatbotV2 컴포넌트를 이곳에서 export합니다.
+ * 모든 Chatbot 컴포넌트를 이곳에서 export합니다.
  */
 
 // Chat 컴포넌트 (추후 추가 예정)

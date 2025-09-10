@@ -1,6 +1,6 @@
 // 날짜 관련 상수
 export const DATE_CONSTANTS = {
-  MIN_EXAM_INTERVAL_DAYS: 30,      // 최소 검사 간격 (진행률 계산을 위한 최소 일수)
+  MIN_EXAM_INTERVAL_DAYS: 7,      // 최소 검사 간격 (진행률 계산을 위한 최소 일수)
   ACTIVE_PATIENT_DAYS: 180,        // 활성 환자 기준
   RECENT_PATIENT_DAYS: 30,         // 최근 환자 기준
   DAYS_IN_YEAR: 365.25,           // 연간 일수 (윤년 고려)

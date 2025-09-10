@@ -266,9 +266,9 @@ export default function PatientsPage() {
 
 
   return (
-    <div className="h-[calc(100vh-8rem)] flex flex-col overflow-hidden">
+    <div className="h-full flex flex-col overflow-hidden">
       {/* 고정된 헤더 영역 */}
-      <div className="bg-white border-b border-slate-200">
+      <div className="bg-white border-b border-slate-200 flex-shrink-0">
         {/* 통합된 헤더 섹션 */}
         <div className="container mx-auto px-6 py-3">
           <div className="flex items-center gap-6">
@@ -319,11 +319,11 @@ export default function PatientsPage() {
         </div>
       </div>
 
-      {/* 컨텐츠 영역 */}
+      {/* 컨텐츠 영역 - flex-1로 남은 공간 모두 사용 */}
       <div className="flex-1 bg-slate-50 overflow-hidden">
         <div className="container mx-auto px-4 py-3 h-full">
-          {/* 환자 목록 테이블 */}
-          <div className="bg-white rounded-lg border border-slate-200 shadow-md h-full flex flex-col">
+          {/* 환자 목록 테이블 - 높이 100% */}
+          <div className="bg-white rounded-lg border border-slate-200 shadow-md flex flex-col h-full">
               {loading ? (
                 <div className="p-8 text-center text-slate-500">
                   <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-2"></div>
@@ -353,8 +353,8 @@ export default function PatientsPage() {
                     </Table>
                   </div>
 
-                  {/* 스크롤 가능한 바디 */}
-                  <div className="flex-1 overflow-y-auto" style={{maxHeight: 'calc(100vh - 300px)'}}>
+                  {/* 스크롤 가능한 바디 - 남은 공간 자동 채우기 */}
+                  <div className="flex-1 overflow-y-auto">
                     <Table className="min-w-[920px]">
                       <TableBody>
                     {filteredPatients.map((patient) => (

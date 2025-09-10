@@ -9,7 +9,7 @@ import {
   type ChatbotConfig 
 } from '../../database/chatbot-supabase';
 
-export interface ChatbotV2SystemConfig {
+export interface ChatbotSystemConfig {
   id: string;
   name: string;
   description?: string;
@@ -25,7 +25,7 @@ export interface ChatbotV2SystemConfig {
   updated_at: string;
 }
 
-export interface ChatbotV2ProviderConfig {
+export interface ChatbotProviderConfig {
   primary_provider: 'gemini' | 'openai';
   fallback_enabled: boolean;
   providers: {
@@ -49,7 +49,7 @@ export class SystemConfigStorage {
   /**
    * medical_criteria 객체를 medical_standards JSONB 배열로 변환
    */
-  private convertMedicalCriteriaToStandards(criteria: ChatbotV2SystemConfig['medical_criteria']) {
+  private convertMedicalCriteriaToStandards(criteria: ChatbotSystemConfig['medical_criteria']) {
     return [
       {
         title: '시각장애 등급 기준',
@@ -101,9 +101,9 @@ export class SystemConfigStorage {
   }
 
   /**
-   * Supabase ChatbotConfig를 ChatbotV2SystemConfig로 변환
+   * Supabase ChatbotConfig를 ChatbotSystemConfig로 변환
    */
-  private convertSupabaseToSystemConfig(supabaseConfig: ChatbotConfig): ChatbotV2SystemConfig {
+  private convertSupabaseToSystemConfig(supabaseConfig: ChatbotConfig): ChatbotSystemConfig {
     return {
       id: supabaseConfig.name, // Supabase의 name을 id로 사용
       name: supabaseConfig.name,
@@ -119,7 +119,7 @@ export class SystemConfigStorage {
   /**
    * 기본 시스템 설정 생성
    */
-  private createDefaultConfig(): ChatbotV2SystemConfig {
+  private createDefaultConfig(): ChatbotSystemConfig {
     return {
       id: 'default',
       name: 'default',
@@ -232,7 +232,7 @@ export class SystemConfigStorage {
   /**
    * 기본 제공자 설정 생성 (메모리에서만 관리, Supabase는 primary_provider와 provider_order만 저장)
    */
-  private createDefaultProviderConfig(): ChatbotV2ProviderConfig {
+  private createDefaultProviderConfig(): ChatbotProviderConfig {
     return {
       primary_provider: 'gemini',
       fallback_enabled: true,
@@ -257,7 +257,7 @@ export class SystemConfigStorage {
   /**
    * 시스템 설정 조회 (동기/비동기 겸용)
    */
-  getSystemConfig(): ChatbotV2SystemConfig | Promise<ChatbotV2SystemConfig> {
+  getSystemConfig(): ChatbotSystemConfig | Promise<ChatbotSystemConfig> {
     // 클라이언트에서는 비동기로 처리
     if (typeof window !== 'undefined') {
       return this.getSystemConfigAsync();
@@ -270,7 +270,7 @@ export class SystemConfigStorage {
   /**
    * 시스템 설정 조회 (비동기 버전)
    */
-  async getSystemConfigAsync(): Promise<ChatbotV2SystemConfig> {
+  async getSystemConfigAsync(): Promise<ChatbotSystemConfig> {
     try {
       const supabaseConfig = await getChatbotConfig('default');
       
@@ -293,7 +293,7 @@ export class SystemConfigStorage {
   /**
    * 시스템 설정 업데이트 (동기/비동기 겸용)
    */
-  updateSystemConfig(updates: Partial<ChatbotV2SystemConfig>): ChatbotV2SystemConfig | Promise<ChatbotV2SystemConfig> {
+  updateSystemConfig(updates: Partial<ChatbotSystemConfig>): ChatbotSystemConfig | Promise<ChatbotSystemConfig> {
     // 클라이언트에서는 비동기로 처리
     if (typeof window !== 'undefined') {
       return this.updateSystemConfigAsync(updates);
@@ -312,7 +312,7 @@ export class SystemConfigStorage {
   /**
    * 시스템 설정 업데이트 (비동기 버전)
    */
-  async updateSystemConfigAsync(updates: Partial<ChatbotV2SystemConfig>): Promise<ChatbotV2SystemConfig> {
+  async updateSystemConfigAsync(updates: Partial<ChatbotSystemConfig>): Promise<ChatbotSystemConfig> {
     try {
       // 현재 설정을 가져와서 병합
       const current = await this.getSystemConfigAsync();
@@ -340,14 +340,14 @@ export class SystemConfigStorage {
   /**
    * 시스템 프롬프트만 업데이트
    */
-  updateSystemPrompt(prompt: string): ChatbotV2SystemConfig | Promise<ChatbotV2SystemConfig> {
+  updateSystemPrompt(prompt: string): ChatbotSystemConfig | Promise<ChatbotSystemConfig> {
     return this.updateSystemConfig({ system_prompt: prompt });
   }
 
   /**
    * 의료 기준 정보 업데이트
    */
-  updateMedicalCriteria(criteria: Partial<ChatbotV2SystemConfig['medical_criteria']>): ChatbotV2SystemConfig | Promise<ChatbotV2SystemConfig> {
+  updateMedicalCriteria(criteria: Partial<ChatbotSystemConfig['medical_criteria']>): ChatbotSystemConfig | Promise<ChatbotSystemConfig> {
     if (typeof window !== 'undefined') {
       return this.updateMedicalCriteriaAsync(criteria);
     }
@@ -364,7 +364,7 @@ export class SystemConfigStorage {
   /**
    * 의료 기준 정보 업데이트 (비동기 버전)
    */
-  async updateMedicalCriteriaAsync(criteria: Partial<ChatbotV2SystemConfig['medical_criteria']>): Promise<ChatbotV2SystemConfig> {
+  async updateMedicalCriteriaAsync(criteria: Partial<ChatbotSystemConfig['medical_criteria']>): Promise<ChatbotSystemConfig> {
     const current = await this.getSystemConfigAsync();
     
     return this.updateSystemConfigAsync({
@@ -378,7 +378,7 @@ export class SystemConfigStorage {
   /**
    * 제공자 설정 조회
    */
-  getProviderConfig(): ChatbotV2ProviderConfig | Promise<ChatbotV2ProviderConfig> {
+  getProviderConfig(): ChatbotProviderConfig | Promise<ChatbotProviderConfig> {
     if (typeof window !== 'undefined') {
       return this.getProviderConfigAsync();
     }
@@ -389,7 +389,7 @@ export class SystemConfigStorage {
   /**
    * 제공자 설정 조회 (비동기 버전)
    */
-  async getProviderConfigAsync(): Promise<ChatbotV2ProviderConfig> {
+  async getProviderConfigAsync(): Promise<ChatbotProviderConfig> {
     try {
       const supabaseConfig = await getChatbotConfig('default');
       const defaultConfig = this.createDefaultProviderConfig();
@@ -413,7 +413,7 @@ export class SystemConfigStorage {
   /**
    * 제공자 설정 업데이트
    */
-  updateProviderConfig(updates: Partial<ChatbotV2ProviderConfig>): ChatbotV2ProviderConfig | Promise<ChatbotV2ProviderConfig> {
+  updateProviderConfig(updates: Partial<ChatbotProviderConfig>): ChatbotProviderConfig | Promise<ChatbotProviderConfig> {
     if (typeof window !== 'undefined') {
       return this.updateProviderConfigAsync(updates);
     }
@@ -430,7 +430,7 @@ export class SystemConfigStorage {
   /**
    * 제공자 설정 업데이트 (비동기 버전)
    */
-  async updateProviderConfigAsync(updates: Partial<ChatbotV2ProviderConfig>): Promise<ChatbotV2ProviderConfig> {
+  async updateProviderConfigAsync(updates: Partial<ChatbotProviderConfig>): Promise<ChatbotProviderConfig> {
     try {
       const current = await this.getProviderConfigAsync();
       const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
@@ -457,14 +457,14 @@ export class SystemConfigStorage {
   /**
    * 주 제공자 변경
    */
-  setPrimaryProvider(provider: 'gemini' | 'openai'): ChatbotV2ProviderConfig | Promise<ChatbotV2ProviderConfig> {
+  setPrimaryProvider(provider: 'gemini' | 'openai'): ChatbotProviderConfig | Promise<ChatbotProviderConfig> {
     return this.updateProviderConfig({ primary_provider: provider });
   }
 
   /**
    * 제공자 상태 업데이트 (메모리에서만 관리)
    */
-  updateProviderStatus(provider: 'gemini' | 'openai', isAvailable: boolean): ChatbotV2ProviderConfig | Promise<ChatbotV2ProviderConfig> {
+  updateProviderStatus(provider: 'gemini' | 'openai', isAvailable: boolean): ChatbotProviderConfig | Promise<ChatbotProviderConfig> {
     if (typeof window !== 'undefined') {
       return this.updateProviderStatusAsync(provider, isAvailable);
     }
@@ -486,7 +486,7 @@ export class SystemConfigStorage {
   /**
    * 제공자 상태 업데이트 (비동기 버전)
    */
-  async updateProviderStatusAsync(provider: 'gemini' | 'openai', isAvailable: boolean): Promise<ChatbotV2ProviderConfig> {
+  async updateProviderStatusAsync(provider: 'gemini' | 'openai', isAvailable: boolean): Promise<ChatbotProviderConfig> {
     const current = await this.getProviderConfigAsync();
     
     return {

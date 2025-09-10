@@ -642,6 +642,14 @@ export type Database = {
           id: string
           license_number: string
           logo_url: string | null
+          show_copyright: boolean
+          show_doctor_name: boolean
+          show_hospital_address: boolean
+          show_hospital_logo: boolean
+          show_hospital_name: boolean
+          show_hospital_phone: boolean
+          show_license_number: boolean
+          show_print_date: boolean
           updated_at: string
           user_id: string
         }
@@ -654,6 +662,14 @@ export type Database = {
           id?: string
           license_number: string
           logo_url?: string | null
+          show_copyright?: boolean
+          show_doctor_name?: boolean
+          show_hospital_address?: boolean
+          show_hospital_logo?: boolean
+          show_hospital_name?: boolean
+          show_hospital_phone?: boolean
+          show_license_number?: boolean
+          show_print_date?: boolean
           updated_at?: string
           user_id: string
         }
@@ -666,6 +682,14 @@ export type Database = {
           id?: string
           license_number?: string
           logo_url?: string | null
+          show_copyright?: boolean
+          show_doctor_name?: boolean
+          show_hospital_address?: boolean
+          show_hospital_logo?: boolean
+          show_hospital_name?: boolean
+          show_hospital_phone?: boolean
+          show_license_number?: boolean
+          show_print_date?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -714,8 +738,25 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      get_internal_user_id: {
+        Args: { clerk_id: string }
+        Returns: string
+      }
+      get_user_chatbot_config_by_clerk_id: {
+        Args: { p_clerk_user_id: string }
+        Returns: {
+          created_at: string
+          daily_limit: number
+          daily_usage_count: number
+          few_shots: Json
+          id: string
+          last_reset_at: string
+          updated_at: string
+          user_id: string
+        }[]
+      }
       increment_user_chatbot_usage: {
-        Args: { p_user_id: string }
+        Args: { p_clerk_user_id: string }
         Returns: {
           allowed: boolean
           daily_limit: number

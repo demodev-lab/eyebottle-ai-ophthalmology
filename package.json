@@ -12,7 +12,8 @@
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug",
-    "gen:types": "npx -y supabase gen types typescript --project-id qcwczjxopjlbaeufcatn --schema public > database.types.ts"
+    "gen:types": "npx -y supabase gen types typescript --project-id qcwczjxopjlbaeufcatn --schema public > database.types.ts",
+    "mcp:check": "node scripts/mcp-supabase-check.mjs"
   },
   "dependencies": {
     "@clerk/localizations": "^3.18.1",
@@ -78,6 +79,7 @@
     "eslint": "^9",
     "eslint-config-next": "15.3.3",
     "tailwindcss": "^4",
-    "typescript": "^5"
+    "typescript": "^5",
+    "@supabase/mcp-server-supabase": "^0.2.0"
   }
 }

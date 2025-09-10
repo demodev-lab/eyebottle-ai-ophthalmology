@@ -113,9 +113,36 @@ async function main() {
   }
 
   console.log('Starting Supabase MCP server (read-only)...');
-  const cmd = 'npx';
-  const args = ['-y', '@supabase/mcp-server-supabase@latest', '--read-only', '--project-ref', projectRef];
   const env = { ...process.env, SUPABASE_ACCESS_TOKEN: token };
+
+  // Prefer locally installed binary (Option A), fallback to npx
+  let cmd = 'npx';
+  let args = ['-y', '@supabase/mcp-server-supabase@latest', '--project-ref', projectRef];
+
+  try {
+    const localPkgJsonPath = path.resolve(process.cwd(), 'node_modules', '@supabase', 'mcp-server-supabase', 'package.json');
+    if (existsSync(localPkgJsonPath)) {
+      const pkg = JSON.parse(readFileSync(localPkgJsonPath, 'utf8'));
+      const binField = pkg.bin;
+      let binRel = null;
+      if (typeof binField === 'string') binRel = binField;
+      else if (binField && typeof binField === 'object') {
+        // take first bin path
+        const first = Object.values(binField)[0];
+        if (typeof first === 'string') binRel = first;
+      }
+      if (binRel) {
+        const binPath = path.resolve(path.dirname(localPkgJsonPath), binRel);
+        cmd = process.execPath; // node
+        args = [binPath, '--project-ref', projectRef];
+        console.log('Using local MCP server binary:', binPath);
+      } else {
+        console.log('Local package found but bin not resolved, using npx fallback.');
+      }
+    }
+  } catch (e) {
+    console.log('Local MCP server resolution failed, using npx fallback.');
+  }
 
   const client = new MCPClient(cmd, args, env);
 
@@ -180,4 +207,3 @@ main().catch((e) => {
   console.error('Fatal error:', e);
   process.exit(1);
 });
-

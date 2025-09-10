@@ -20,14 +20,14 @@ export * from './providers/provider-manager';
 // 메인 챗봇 클래스
 import { assembleFullPrompt } from './loaders/prompt-assembler';
 import { generateAIResponse, getProviderManager } from './providers/provider-manager';
-import { chatbotV2Storage as _chatbotV2Storage } from './storage';
+import { chatbotStorage as _chatbotStorage } from './storage';
 import type { ChatbotRequest, ChatbotResponse, ChatMessage } from './types';
 
 /**
  * 챗봇 V2 메인 클래스
  */
-export class ChatbotV2 {
-  private static instance: ChatbotV2;
+export class Chatbot {
+  private static instance: Chatbot;
   
   private constructor() {
     // 싱글톤 패턴
@@ -36,11 +36,11 @@ export class ChatbotV2 {
   /**
    * 싱글톤 인스턴스 가져오기
    */
-  static getInstance(): ChatbotV2 {
-    if (!ChatbotV2.instance) {
-      ChatbotV2.instance = new ChatbotV2();
+  static getInstance(): Chatbot {
+    if (!Chatbot.instance) {
+      Chatbot.instance = new Chatbot();
     }
-    return ChatbotV2.instance;
+    return Chatbot.instance;
   }
   
   /**
@@ -295,8 +295,8 @@ export class ChatbotV2 {
 /**
  * 챗봇 V2 인스턴스 가져오기
  */
-export function getChatbotV2(): ChatbotV2 {
-  return ChatbotV2.getInstance();
+export function getChatbot(): Chatbot {
+  return Chatbot.getInstance();
 }
 
 /**
@@ -307,7 +307,7 @@ export async function generateChatbotResponse(
   message: string,
   conversationHistory?: ChatMessage[]
 ): Promise<ChatbotResponse> {
-  const chatbot = getChatbotV2();
+  const chatbot = getChatbot();
   return chatbot.generateResponse({
     user_id: userId,
     message,
@@ -318,7 +318,7 @@ export async function generateChatbotResponse(
 /**
  * 챗봇 V2 초기화
  */
-export async function initializeChatbotV2(): Promise<void> {
+export async function initializeChatbot(): Promise<void> {
   try {
     console.log('🚀 챗봇 V2 초기화 시작...');
     

@@ -8,7 +8,7 @@
 - 실행: `npm run dev` → http://localhost:3000, 테스트: `npm test` 또는 `npm run test:ui`.
 
 ## 아키텍처 & 주요 경로
-- App Router: `src/app/` (페이지·레이아웃·API). 챗봇 API: `src/app/api/chatbot-v2/route.ts`.
+- App Router: `src/app/` (페이지·레이아웃·API). 챗봇 API: `src/app/api/chatbot/route.ts`.
 - 인쇄 기능: `src/app/exam-results/print/{diabetic|hypertension|comprehensive}/page.tsx`.
 - 컴포넌트: `src/components/` (UI/도메인 컴포넌트), 유틸/라이브러리: `src/lib`, 공용 타입: `src/types`.
 - 테스트: Playwright 스펙 `tests/*.spec.ts` (웹서버 자동 기동, headless 기본).

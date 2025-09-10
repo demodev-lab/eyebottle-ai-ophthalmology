@@ -3,7 +3,7 @@
  */
 
 import { NextResponse } from 'next/server';
-import { testMigration, migrateAndTest } from '@/lib/chatbot-v2/migration/migration-test';
+import { testMigration, migrateAndTest } from '@/lib/chatbot/migration/migration-test';
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
 
       case 'status':
         // 마이그레이션 상태만 확인
-        const { dataMigrator } = await import('@/lib/chatbot-v2/migration/data-migrator');
+        const { dataMigrator } = await import('@/lib/chatbot/migration/data-migrator');
         const status = await dataMigrator.checkMigrationStatus();
         return NextResponse.json(status);
 

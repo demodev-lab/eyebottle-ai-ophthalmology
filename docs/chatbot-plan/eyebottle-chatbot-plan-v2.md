@@ -256,10 +256,10 @@ USING (
 
 ```typescript
 // 📡 챗봇 API
-POST   /api/chatbot-v2              // 메인 챗봇 응답 생성
-GET    /api/chatbot-v2?action=health // 헬스 체크
-GET    /api/chatbot-v2?action=stats  // 제공자 통계
-GET    /api/chatbot-v2?action=usage  // 사용량 조회
+POST   /api/chatbot              // 메인 챗봇 응답 생성
+GET    /api/chatbot?action=health // 헬스 체크
+GET    /api/chatbot?action=stats  // 제공자 통계
+GET    /api/chatbot?action=usage  // 사용량 조회
 
 // 🔧 관리자 API
 GET    /api/admin/system-config     // 시스템 설정 조회
@@ -327,9 +327,9 @@ interface ChatbotResponse {
 ```
 📱 App Layout
 ├── 🏠 / (홈페이지)
-├── 💬 /chatbotv2 (메인 채팅 인터페이스)
+├── 💬 /chatbot (메인 채팅 인터페이스)
 ├── 📝 /examples (Few-Shot 예시 관리)
-├── ⚙️ /chatbotv2/admin (관리자 패널)
+├── ⚙️ /chatbot/admin (관리자 패널)
 └── 👤 /profile (사용자 프로필)
 ```
 
@@ -337,7 +337,7 @@ interface ChatbotResponse {
 
 ```typescript
 // 🎯 핵심 컴포넌트들
-src/components/chatbot-v2/
+src/components/chatbot/
 ├── ChatInterface.tsx           // 메인 채팅 UI
 ├── MessageBubble.tsx          // 메시지 버블
 ├── TypingIndicator.tsx        // 타이핑 표시
@@ -345,7 +345,7 @@ src/components/chatbot-v2/
 ├── ProviderStatus.tsx         // 제공자 상태
 └── ErrorBoundary.tsx          // 에러 경계
 
-src/app/chatbotv2/
+src/app/chatbot/
 ├── page.tsx                   // 메인 채팅 페이지
 ├── layout.tsx                 // 레이아웃
 └── admin/
@@ -363,14 +363,14 @@ src/app/examples/
 
 ```typescript
 // 🏪 localStorage 기반 상태 관리 (현재)
-src/lib/chatbot-v2/storage/
+src/lib/chatbot/storage/
 ├── index.ts                   // 메인 스토리지 매니저
 ├── system-storage.ts          // 시스템 설정 관리
 ├── examples-storage.ts        // 예시 데이터 관리
 └── usage-storage.ts           // 사용량 추적
 
 // 💾 향후 Supabase 마이그레이션 계획
-src/lib/chatbot-v2/supabase/
+src/lib/chatbot/supabase/
 ├── client.ts                  // Supabase 클라이언트
 ├── system-queries.ts          // 시스템 설정 쿼리
 ├── examples-queries.ts        // 예시 데이터 쿼리
@@ -539,7 +539,7 @@ export async function authMiddleware(request: NextRequest) {
 
 ```typescript
 // 🔬 단위 테스트 (Unit Tests)
-describe('ChatbotV2', () => {
+describe('Chatbot', () => {
   test('Few-Shot 프롬프트 조합 테스트', () => {
     // 시스템 프롬프트 + 예시 + 사용자 입력 조합 검증
   });
@@ -600,7 +600,7 @@ tests/
 │       └── prompt-assembler.test.ts
 ├── integration/
 │   ├── api/
-│   │   ├── chatbot-v2.test.ts
+│   │   ├── chatbot.test.ts
 │   │   └── examples.test.ts
 │   └── providers/
 │       └── multi-provider-fallback.test.ts
@@ -735,10 +735,10 @@ export const alerts = {
 
 ```typescript
 // ✅ 구현 완료된 API들
-POST   /api/chatbot-v2              // 메인 챗봇 응답 생성 ✅
-GET    /api/chatbot-v2?action=health // 헬스 체크 ✅
-GET    /api/chatbot-v2?action=stats  // 제공자 통계 ✅
-GET    /api/chatbot-v2?action=usage  // 사용량 조회 ✅
+POST   /api/chatbot              // 메인 챗봇 응답 생성 ✅
+GET    /api/chatbot?action=health // 헬스 체크 ✅
+GET    /api/chatbot?action=stats  // 제공자 통계 ✅
+GET    /api/chatbot?action=usage  // 사용량 조회 ✅
 
 // 🔄 localStorage 기반 (향후 Supabase 마이그레이션)
 GET/POST/PUT/DELETE /api/examples   // 예시 관리 (로컬 저장소)
@@ -773,12 +773,12 @@ NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY="pk_your-stripe-publishable-key..." ✅
 ```
 src/
 ├── app/
-│   ├── api/chatbot-v2/route.ts          ✅ 메인 API
-│   ├── chatbotv2/
+│   ├── api/chatbot/route.ts          ✅ 메인 API
+│   ├── chatbot/
 │   │   ├── page.tsx                     ✅ 채팅 인터페이스
 │   │   └── admin/page.tsx               ✅ 관리자 패널
 │   └── examples/page.tsx                ✅ 예시 관리
-├── lib/chatbot-v2/
+├── lib/chatbot/
 │   ├── index.ts                         ✅ 메인 챗봇 클래스
 │   ├── providers/
 │   │   ├── provider-manager.ts          ✅ 멀티 제공자 관리
@@ -792,7 +792,7 @@ src/
 │   │   ├── index.ts                     ✅ 사용량 관리
 │   │   └── usage-manager.ts             ✅ 시간대 수정 완료 (2025-08-17)
 │   └── types.ts                         ✅ 타입 정의
-└── components/chatbot-v2/
+└── components/chatbot/
     ├── ChatInterface.tsx                ✅ 채팅 UI
     ├── UsageIndicator.tsx               ✅ 사용량 표시
     └── ProviderStatus.tsx               ✅ 제공자 상태

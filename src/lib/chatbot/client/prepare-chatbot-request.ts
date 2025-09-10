@@ -3,9 +3,9 @@
  * Supabase에서 활성 예시와 병원 프로필을 읽어 API 페이로드 구성
  */
 
-import { examplesStorage } from '@/lib/chatbot-v2/storage';
+import { examplesStorage } from '@/lib/chatbot/storage';
 import { getUserProfile } from '@/lib/supabase-storage';
-import type { ChatbotRequest, ChatbotUserExample, HospitalProfile } from '@/lib/chatbot-v2/types';
+import type { ChatbotRequest, ChatbotUserExample, HospitalProfile } from '@/lib/chatbot/types';
 
 /**
  * 병원 프로필 가져오기 (비동기)

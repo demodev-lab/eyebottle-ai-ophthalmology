@@ -309,10 +309,10 @@ MCP는 스키마 생성 후, 다음 연결 작업까지 시도합니다. (코드
 - 환경 변수 확인: `SUPABASE_URL`, `SUPABASE_ANON_KEY`(클라), `SUPABASE_SERVICE_ROLE_KEY`(서버)
 - Feature Flag 제어: `NEXT_PUBLIC_MIGRATION_MODE=true` → HYBRID 모드 안내 로그 출력
 - 저장소 스텁 생성(선언부만):
-  - `src/lib/chatbot-v2/storage/supabase/system-config-storage.ts`
-  - `src/lib/chatbot-v2/storage/supabase/examples-storage.ts`
-  - `src/lib/chatbot-v2/storage/supabase/usage-manager.ts`
-  - `src/lib/chatbot-v2/storage/storage-factory.ts` (LOCAL/SUPABASE/HYBRID 선택)
+  - `src/lib/chatbot/storage/supabase/system-config-storage.ts`
+  - `src/lib/chatbot/storage/supabase/examples-storage.ts`
+  - `src/lib/chatbot/storage/supabase/usage-manager.ts`
+  - `src/lib/chatbot/storage/storage-factory.ts` (LOCAL/SUPABASE/HYBRID 선택)
 - 주석 포함 가이드라인:
   - 서버사이드: Supabase 우선, 클라이언트: HYBRID 시 로컬 동시 업데이트
   - 실패 시 localStorage 폴백 허용(로그 남김)
@@ -410,6 +410,10 @@ where user_id='user-123' and created_date=current_date;
 - Supabase JS Client: https://supabase.com/docs/reference/javascript
 - Supabase RLS Guide: https://supabase.com/docs/guides/auth/row-level-security
 - context7 MCP 실행 원칙(요약): 계획-검증-적용, 결정성, 논리 트랜잭션, 안전레일, 드라이런
+
+
+
+
 
 
 

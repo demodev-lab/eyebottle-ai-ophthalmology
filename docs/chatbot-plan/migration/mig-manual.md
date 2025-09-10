@@ -33,15 +33,15 @@ select table_name from information_schema.tables where table_schema='public' and
 목표: 기존 localStorage 로직에 Supabase 기반 저장소를 병행(HYBRID)하여 안전하게 전환.
 
 필수 구현 파일(새로 추가):
-- `src/lib/chatbot-v2/storage/supabase/system-config-storage.ts`
-- `src/lib/chatbot-v2/storage/supabase/examples-storage.ts`
-- `src/lib/chatbot-v2/storage/supabase/usage-manager.ts`
-- `src/lib/chatbot-v2/storage/storage-factory.ts` (모드: LOCAL | SUPABASE | HYBRID)
+- `src/lib/chatbot/storage/supabase/system-config-storage.ts`
+- `src/lib/chatbot/storage/supabase/examples-storage.ts`
+- `src/lib/chatbot/storage/supabase/usage-manager.ts`
+- `src/lib/chatbot/storage/storage-factory.ts` (모드: LOCAL | SUPABASE | HYBRID)
 
 구현 원칙:
 - 서버사이드: 항상 Supabase 사용 (SSR/Route Handlers)
 - 클라이언트: HYBRID 모드일 때 로컬과 Supabase 동시 업데이트, 네트워크 실패 시 로컬 폴백
-- 타입 안전: 기존 `ChatbotV2*` 타입 재사용, 변환자는 작게 유지
+- 타입 안전: 기존 `Chatbot*` 타입 재사용, 변환자는 작게 유지
 
 팩토리 예시(개념):
 ```ts
@@ -129,6 +129,10 @@ on conflict (id) do nothing;
 - 스키마 권위 문서: `docs/chatbot-plan/migration/mig-mcp.md`
 - Supabase RLS Guide: https://supabase.com/docs/guides/auth/row-level-security
 - JavaScript Client: https://supabase.com/docs/reference/javascript
+
+
+
+
 
 
 

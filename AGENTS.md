@@ -31,7 +31,7 @@
 - Place test fixtures under `tests/` and keep specs independent/parallel-safe.
 
 ## Commit & Pull Request Guidelines
-- Commits follow Conventional Commits used here: `feat:`, `fix:`, `refactor:`, optional scope (`feat(chatbotv2): ...`). English or Korean is acceptable.
+- Commits follow Conventional Commits used here: `feat:`, `fix:`, `refactor:`, optional scope (`feat(chatbot): ...`). English or Korean is acceptable.
 - PRs: concise description, linked issues, before/after screenshots for UI, test plan, and risk notes.
 - CI hygiene: run `npm run lint` and `npm test` locally; ensure no `test.only` or console noise.
 

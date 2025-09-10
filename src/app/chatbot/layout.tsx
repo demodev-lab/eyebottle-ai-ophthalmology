@@ -1,21 +1,89 @@
+"use client";
+
+import { usePathname } from 'next/navigation';
 import { StickyAppHeader } from '@/components/common/app-header';
-import { Toaster } from '@/components/ui/sonner';
+import { DEMO_VIDEO_URLS, DEMO_VIDEO_TITLES } from '@/constants/demo-videos';
+import { semanticColors, colors } from '@/lib/design-system/colors';
+import { typography } from '@/lib/design-system/typography';
 
 export default function ChatbotLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const pathname = usePathname();
+  
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50/30 to-indigo-50/40">
-      <StickyAppHeader 
-        pageTitle="AI 진료보조"
-        showDemoVideo={false}
+    <div 
+      className="min-h-screen"
+      style={{
+        background: `linear-gradient(to bottom right, ${colors.gray[5]}, ${colors.beige[5]}, ${colors.navy[5]})`
+      }}
+    >
+      <StickyAppHeader
+        pageTitle="아이보틀 챗봇"
+        showDemoVideo={true}
+        demoVideoUrl={DEMO_VIDEO_URLS.CHATBOT || "https://www.youtube.com/watch?v=example"}
+        demoVideoTitle={DEMO_VIDEO_TITLES.CHATBOT || "아이보틀 챗봇 사용법"}
+        customNavigation={(
+          <div className="flex gap-1">
+            <a
+              href="/chatbot"
+              className="px-4 py-2 rounded-lg transition-all shadow-sm hover:shadow-md"
+              style={{
+                ...typography.bodyBold[3],
+                backgroundColor: pathname === '/chatbot' ? semanticColors.primary : semanticColors.background.elevated,
+                color: pathname === '/chatbot' ? semanticColors.text.inverse : semanticColors.text.secondary,
+                border: `1px solid ${pathname === '/chatbot' ? 'transparent' : semanticColors.border.light}`
+              }}
+            >
+              💬 채팅
+            </a>
+            <a
+              href="/chatbot/examples"
+              className="px-4 py-2 rounded-lg transition-all shadow-sm hover:shadow-md"
+              style={{
+                ...typography.bodyBold[3],
+                backgroundColor: pathname === '/chatbot/examples' ? semanticColors.primary : semanticColors.background.elevated,
+                color: pathname === '/chatbot/examples' ? semanticColors.text.inverse : semanticColors.text.secondary,
+                border: `1px solid ${pathname === '/chatbot/examples' ? 'transparent' : semanticColors.border.light}`
+              }}
+            >
+              📝 예시 관리
+            </a>
+            <a
+              href="/chatbot/admin"
+              className="px-4 py-2 rounded-lg transition-all shadow-sm hover:shadow-md"
+              style={{
+                ...typography.bodyBold[3],
+                backgroundColor: pathname === '/chatbot/admin' ? semanticColors.primary : semanticColors.background.elevated,
+                color: pathname === '/chatbot/admin' ? semanticColors.text.inverse : semanticColors.text.secondary,
+                border: `1px solid ${pathname === '/chatbot/admin' ? 'transparent' : semanticColors.border.light}`
+              }}
+            >
+              ⚙️ 관리자
+            </a>
+          </div>
+        )}
       />
-      <main className="container mx-auto px-6 lg:px-8 py-4">
+      
+      <main className="container mx-auto px-6 lg:px-8 py-8">
         {children}
       </main>
-      <Toaster position="bottom-right" />
+      
+      {/* V2 표시 배지 */}
+      <div className="fixed bottom-4 right-4 z-40">
+        <div 
+          className="px-3 py-1 rounded-full shadow-lg"
+          style={{
+            backgroundColor: semanticColors.secondary,
+            color: semanticColors.text.inverse,
+            ...typography.bodyBold[4]
+          }}
+        >
+          아이보틀 챗봇
+        </div>
+      </div>
     </div>
   );
 }

@@ -92,7 +92,7 @@ graph TD
 
 ### 1. AI Provider 시스템
 
-#### 📁 `/src/lib/chatbot-v2/providers/`
+#### 📁 `/src/lib/chatbot/providers/`
 - **provider-manager.ts**: 제공자 관리 및 폴백 로직
 - **gemini-provider.ts**: Google Gemini API 연동
 - **openai-provider.ts**: OpenAI API 연동 (GPT-5 nano 지원)
@@ -198,8 +198,8 @@ curl -s https://api.openai.com/v1/chat/completions \
 ### 핵심 구현 파일들
 ```
 src/
-├── app/api/chatbot-v2/route.ts          # 메인 API 엔드포인트
-├── lib/chatbot-v2/
+├── app/api/chatbot/route.ts          # 메인 API 엔드포인트
+├── lib/chatbot/
 │   ├── providers/
 │   │   ├── provider-manager.ts          # 폴백 시스템 핵심
 │   │   ├── openai-provider.ts           # GPT-5 nano 지원 (수정됨)
@@ -210,7 +210,7 @@ src/
 │   ├── storage/                         # 데이터 저장
 │   ├── types/                          # TypeScript 타입
 │   └── index.ts                        # 메인 엔트리포인트
-└── components/chatbot-v2/              # 프론트엔드 컴포넌트
+└── components/chatbot/              # 프론트엔드 컴포넌트
     ├── chatbot-interface.tsx           # 채팅 인터페이스
     ├── message-list.tsx               # 메시지 표시
     └── input-form.tsx                 # 입력 폼
@@ -220,7 +220,7 @@ src/
 ```
 test-error-scenarios.js                 # 에러 시나리오 테스트 (신규)
 test-results-error-scenarios.json       # 테스트 결과
-test-chatbot-v2.js                     # 기본 기능 테스트
+test-chatbot.js                     # 기본 기능 테스트
 test-gpt5-nano-fallback.js             # GPT-5 nano 폴백 테스트
 ```
 
@@ -372,7 +372,7 @@ npm run dev
 ### API 테스트 명령어
 ```bash
 # 정상 요청 테스트
-curl -s -X POST http://localhost:3000/api/chatbot-v2 \
+curl -s -X POST http://localhost:3000/api/chatbot \
   -H "Content-Type: application/json" \
   -d '{"message": "Hello", "conversationId": "test-001"}' | jq .
 
@@ -387,7 +387,7 @@ node test-error-scenarios.js
 ### API 사용법
 ```bash
 # 기본 챗봇 요청
-curl -X POST http://localhost:3000/api/chatbot-v2 \
+curl -X POST http://localhost:3000/api/chatbot \
   -H "Content-Type: application/json" \
   -d '{
     "message": "근시 진행에 대해 알려주세요",
@@ -398,7 +398,7 @@ curl -X POST http://localhost:3000/api/chatbot-v2 \
 ### 제공자별 강제 지정
 ```javascript
 // OpenAI 강제 사용
-const response = await fetch('/api/chatbot-v2', {
+const response = await fetch('/api/chatbot', {
   method: 'POST',
   headers: { 'Content-Type': 'application/json' },
   body: JSON.stringify({
@@ -502,7 +502,7 @@ requestParams.reasoning_effort = 'minimal';  // 문자열 형태 + 올바른 파
   - 상태별 색상 구분 (정상: 초록, 연결불가: 노랑, 미설정: 빨강)
   - 수동 새로고침 버튼 추가
   - 페이지 로드시 자동 상태 체크
-- **API 엔드포인트**: `/api/chatbot-v2?action=health`
+- **API 엔드포인트**: `/api/chatbot?action=health`
 
 ### 🐛 SDK API 패턴 버그 수정 (2025-08-17 21:30 KST)
 - **문제**: Gemini health check가 실패하여 노란색(사용 불가) 상태로 표시됨

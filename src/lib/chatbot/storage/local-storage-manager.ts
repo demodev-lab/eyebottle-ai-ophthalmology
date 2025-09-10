@@ -14,7 +14,7 @@ export interface StorageInterface<T> {
 export class LocalStorageManager<T> implements StorageInterface<T> {
   private prefix: string;
 
-  constructor(prefix: string = 'chatbotv2') {
+  constructor(prefix: string = 'chatbot') {
     this.prefix = prefix;
   }
 

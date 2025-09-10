@@ -1,375 +1,386 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Send, 
-  Copy, 
-  Check, 
-  FileText, 
-  Eye, 
-  AlertCircle, 
-  Bot,
-  User,
-  Loader2,
-  RotateCcw,
-  Download
-} from 'lucide-react';
+import { useState, useEffect, useRef } from 'react';
 import { useUser } from '@clerk/nextjs';
-import { toast } from 'sonner';
-import { format } from 'date-fns';
-import { ko } from 'date-fns/locale';
-import type { 
-  Message, 
-  QuickTemplate
-} from '@/types/chatbot';
-import { DEFAULT_QUICK_TEMPLATES } from '@/types/chatbot';
+import { chatbotStorage, examplesStorage } from '@/lib/chatbot/storage';
+import { getUserProfile } from '@/lib/supabase-storage';
+import { ChatMessage } from '@/components/chatbot/chat/ChatMessage';
+import { ChatInput } from '@/components/chatbot/chat/ChatInput';
+import { LeftSidebar } from '@/components/chatbot/chat/LeftSidebar';
+import type { ChatbotSystemConfig, ChatbotProviderConfig } from '@/lib/chatbot/storage';
+import type { HospitalProfile } from '@/lib/chatbot/types';
+
+interface Message {
+  id: string;
+  role: 'user' | 'assistant';
+  content: string;
+  provider?: string;
+  timestamp: string;
+}
+
+interface DailyUsageInfo {
+  current: number;
+  limit: number;
+  remaining: number;
+  usageRate: number;
+  resetAt: string;
+}
 
 export default function ChatbotPage() {
-  // 상태 관리
-  const [messages, setMessages] = useState<Message[]>([]);
-  const [inputValue, setInputValue] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-  const [showQuickTemplates, setShowQuickTemplates] = useState(true);
-  
-  // Refs
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
-  
-  // Clerk 사용자 정보
   const { user, isLoaded } = useUser();
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [systemConfig, setSystemConfig] = useState<ChatbotSystemConfig | null>(null);
+  const [providerConfig, setProviderConfig] = useState<ChatbotProviderConfig | null>(null);
+  const [hospitalProfile, setHospitalProfile] = useState<HospitalProfile | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [dailyUsage, setDailyUsage] = useState<DailyUsageInfo | null>(null);
+  const [usageError, setUsageError] = useState<string | null>(null);
+  
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // 메시지 목록 스크롤
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  };
-
+  // 초기 설정 로드
   useEffect(() => {
-    scrollToBottom();
+    try {
+      const config = chatbotStorage.system.getSystemConfig();
+      const provider = chatbotStorage.system.getProviderConfig();
+      
+      setSystemConfig(config);
+      setProviderConfig(provider);
+      
+      console.log('📋 아이보틀 챗봇 설정 로드 완료:', { config: config.name, provider: provider.primary_provider });
+    } catch (err) {
+      console.error('❌ 설정 로드 실패:', err);
+      setError('설정을 불러오는데 실패했습니다');
+    }
+  }, []);
+
+  // 사용량 정보 로드
+  useEffect(() => {
+    const loadUsageInfo = async () => {
+      if (!user) return;
+
+      try {
+        console.log('📊 사용량 정보 로드 중...');
+        const response = await fetch('/api/chatbot?action=usage');
+        
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        setDailyUsage(data.daily);
+        setUsageError(null);
+        
+        console.log('✅ 사용량 정보 로드 완료:', data.daily);
+      } catch (err: any) {
+        console.error('❌ 사용량 정보 로드 실패:', err);
+        setUsageError(err.message);
+      }
+    };
+
+    if (isLoaded && user) {
+      loadUsageInfo();
+    }
+  }, [user, isLoaded]);
+
+  // 병원 프로필 로드
+  useEffect(() => {
+    const loadHospitalProfile = async () => {
+      if (!user) return;
+      
+      try {
+        console.log('🏥 병원 프로필 로드 중...');
+        const profile = await getUserProfile();
+        
+        if (profile) {
+          const hospitalData: HospitalProfile = {
+            doctor_name: profile.doctor_name || '',
+            hospital_name: profile.hospital_name || '',
+            hospital_address: profile.hospital_address || '',
+            hospital_phone: profile.hospital_phone,
+            license_number: profile.license_number,
+            logo_url: profile.logo_url
+          };
+          
+          setHospitalProfile(hospitalData);
+          console.log('✅ 병원 프로필 로드 완료:', hospitalData.hospital_name);
+        } else {
+          console.log('📋 병원 프로필 없음');
+        }
+      } catch (err) {
+        console.error('❌ 병원 프로필 로드 실패:', err);
+        // 병원 프로필 로드 실패는 무시 (선택사항)
+      }
+    };
+    
+    if (isLoaded && user) {
+      loadHospitalProfile();
+    }
+  }, [user, isLoaded]);
+
+  // 메시지 목록 자동 스크롤
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
   // 초기 환영 메시지
   useEffect(() => {
-    if (isLoaded && messages.length === 0) {
-      const welcomeMessage: Message = {
+    if (systemConfig && messages.length === 0) {
+      setMessages([{
         id: 'welcome',
         role: 'assistant',
-        content: `안녕하세요, ${user?.firstName || '선생님'}! 👋\n\n저는 아이보틀 AI 진료보조 챗봇입니다.\n\n다음과 같은 업무를 도와드릴 수 있습니다:\n• 수술 기록 자동 생성\n• 영문 진단서 번역\n• 의료 기준 정보 제공 (장애진단, 병사용, 상해진단, 운전면허)\n\n아래 빠른 템플릿을 선택하거나 직접 입력해주세요.`,
-        timestamp: new Date(),
-      };
-      setMessages([welcomeMessage]);
+        content: `안녕하세요! 아이보틀 챗봇입니다. 💡
+
+저는 안과 전문의의 진료보조 AI로, 다음과 같은 의료 문서 작성을 도와드립니다:
+
+📄 **작성 가능한 문서**
+• 수술확인서
+• 진단서 (일반, 영문 번역)
+• 소견서
+
+📊 **의료 기준 정보 제공**
+• 장애 진단 기준 (시력 장애 등급)
+• 병사용 진단 기준 (병역 판정)
+• 운전면허 진단 기준 (1종/2종)
+• 상해 진단 기준
+※ 특수 진단서 작성 기능은 추후 업데이트 예정입니다
+
+💡 **사용 방법**
+문서 종류와 환자 정보를 알려주시면, 정확한 형식으로 작성해드립니다.
+${hospitalProfile ? '✅ 병원 정보(의사명, 병원 주소)가 자동으로 입력됩니다.' : '⚠️ [설정 > 병원 정보]에서 의사명과 병원 주소를 등록하시면 모든 문서에 자동 입력됩니다.'}
+
+예: "백내장 수술확인서 작성해주세요. 환자명: 홍길동, 수술일: 2024년 1월 15일"
+
+무엇을 도와드릴까요?`,
+        timestamp: new Date().toISOString()
+      }]);
     }
-  }, [isLoaded, user, messages.length]);
+  }, [systemConfig, messages.length]);
 
-  // 텍스트 영역 자동 높이 조절
-  const adjustTextareaHeight = () => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = 'auto';
-      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
-    }
-  };
-
-  useEffect(() => {
-    adjustTextareaHeight();
-  }, [inputValue]);
-
-  // 메시지 복사
-  const handleCopy = async (content: string, messageId: string) => {
-    try {
-      await navigator.clipboard.writeText(content);
-      setCopiedId(messageId);
-      toast.success('복사되었습니다');
-      setTimeout(() => setCopiedId(null), 2000);
-    } catch {
-      toast.error('복사에 실패했습니다');
-    }
-  };
-
-  // 빠른 템플릿 선택
-  const handleQuickTemplate = (template: QuickTemplate) => {
-    setInputValue(template.value);
-    textareaRef.current?.focus();
-  };
-
-  // 메시지 전송
-  const handleSend = async () => {
-    if (!inputValue.trim() || isLoading) return;
-
+  const handleMessage = (messageContent: string) => {
     const userMessage: Message = {
-      id: `user-${Date.now()}`,
+      id: `user_${Date.now()}`,
       role: 'user',
-      content: inputValue.trim(),
-      timestamp: new Date(),
+      content: messageContent,
+      timestamp: new Date().toISOString()
     };
 
     setMessages(prev => [...prev, userMessage]);
-    setInputValue('');
     setIsLoading(true);
-    setShowQuickTemplates(false);
+    setError(null);
+
+    handleApiRequest(messageContent);
+  };
+
+  const handleApiRequest = async (messageContent: string) => {
+    if (!user) return;
 
     try {
+      console.log('📨 아이보틀 챗봇 API 요청 시작:', messageContent.substring(0, 50) + '...');
+      
+      // provider 설정 포함
+      const requestBody: any = {
+        message: messageContent.trim(),
+        conversation_history: messages.slice(-5) // 최근 5개 메시지만 포함
+      };
+
+      // localStorage에서 저장된 provider 설정 추가
+      if (providerConfig) {
+        requestBody.provider_settings = {
+          primary_provider: providerConfig.primary_provider,
+          fallback_enabled: providerConfig.fallback_enabled
+        };
+        console.log('🔧 Provider 설정 포함:', requestBody.provider_settings);
+      }
+
+      // 시스템 설정: 미로딩 시 즉시 재로딩 폴백
+      try {
+        const effectiveConfig = systemConfig || chatbotStorage.system.getSystemConfig();
+        if (effectiveConfig?.system_prompt) {
+          requestBody.systemConfig = {
+            system_prompt: effectiveConfig.system_prompt,
+            medical_criteria: effectiveConfig.medical_criteria
+          };
+          console.log('📋 시스템 설정 포함:', {
+            length: effectiveConfig.system_prompt.length,
+            head: effectiveConfig.system_prompt.slice(0, 80)
+          });
+        }
+      } catch (e) {
+        console.warn('⚠️ systemConfig 로딩 실패, 기본값 사용');
+      }
+
+      // 활성 예시 포함
+      try {
+        const activeExamples = examplesStorage.getActiveExamples(user.id);
+        if (activeExamples.length > 0) {
+          requestBody.user_examples = activeExamples;
+          console.log('📚 활성 예시 포함:', activeExamples.length, '개');
+        }
+      } catch (exampleError) {
+        console.error('❌ 예시 로드 실패:', exampleError);
+        // 예시 로드 실패는 요청을 중단하지 않음
+      }
+
+      // 병원 프로필 포함
+      if (hospitalProfile) {
+        requestBody.hospitalProfile = hospitalProfile;
+        console.log('🏥 병원 프로필 포함:', hospitalProfile.hospital_name);
+      }
+
       const response = await fetch('/api/chatbot', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify({
-          messages: [...messages, userMessage],
-          userId: user?.id || 'anonymous',
-        }),
+        body: JSON.stringify(requestBody),
       });
 
       if (!response.ok) {
-        throw new Error('응답 생성에 실패했습니다');
+        const errorData = await response.json();
+        
+        // 사용량 초과 에러 처리
+        if (response.status === 429) {
+          if (errorData.usage) {
+            setDailyUsage(errorData.usage);
+          }
+          throw new Error(errorData.message || '일일 사용량 한도를 초과했습니다');
+        }
+        
+        throw new Error(errorData.error || `HTTP ${response.status}`);
       }
 
       const data = await response.json();
       
+      console.log('✅ 아이보틀 챗봇 API 응답 완료:', {
+        provider: data.provider,
+        usage: data.usage,
+        dailyUsage: data.dailyUsage
+      });
+
+      // 사용량 정보 업데이트
+      if (data.dailyUsage) {
+        setDailyUsage(data.dailyUsage);
+        setUsageError(null);
+      }
+
       const assistantMessage: Message = {
-        id: `assistant-${Date.now()}`,
+        id: `assistant_${Date.now()}`,
         role: 'assistant',
-        content: data.message.content,
-        timestamp: new Date(),
-        metadata: data.usage ? {
-          tokens: data.usage.totalTokens,
-          processingTime: data.usage.processingTime,
-        } : undefined,
+        content: data.message.content || data.message,
+        provider: data.provider,
+        timestamp: new Date().toISOString()
       };
 
       setMessages(prev => [...prev, assistantMessage]);
-    } catch (error) {
-      console.error('Error sending message:', error);
-      toast.error('메시지 전송에 실패했습니다');
+      
+    } catch (err: any) {
+      console.error('❌ 아이보틀 챗봇 API 오류:', err);
       
       const errorMessage: Message = {
-        id: `error-${Date.now()}`,
+        id: `error_${Date.now()}`,
         role: 'assistant',
-        content: '죄송합니다. 일시적인 오류가 발생했습니다. 잠시 후 다시 시도해주세요.',
-        timestamp: new Date(),
+        content: `죄송합니다. 요청을 처리하는 중 오류가 발생했습니다.\n\n오류 내용: ${err.message}\n\n잠시 후 다시 시도해주세요.`,
+        timestamp: new Date().toISOString()
       };
       
       setMessages(prev => [...prev, errorMessage]);
+      setError(err.message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // 엔터키 처리
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      handleSend();
-    }
+  const clearMessages = () => {
+    setMessages([]);
+    setError(null);
   };
 
-  // 새 대화 시작
-  const handleNewChat = () => {
-    if (messages.length > 1) {
-      if (confirm('현재 대화를 초기화하시겠습니까?')) {
-        setMessages([]);
-        setShowQuickTemplates(true);
-      }
-    }
-  };
+  if (!isLoaded) {
+    return (
+      <div className="flex items-center justify-center h-64">
+        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+      </div>
+    );
+  }
 
-  // 대화 내보내기
-  const handleExport = () => {
-    const exportData = {
-      sessionId: `session-${Date.now()}`,
-      userId: user?.id || 'anonymous',
-      userName: user?.fullName || 'Guest',
-      messages: messages,
-      exportedAt: new Date().toISOString(),
-    };
-
-    const blob = new Blob([JSON.stringify(exportData, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `chatbot-session-${format(new Date(), 'yyyy-MM-dd-HHmmss')}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    
-    toast.success('대화 내역이 내보내졌습니다');
-  };
+  if (!user) {
+    return (
+      <div className="text-center py-12">
+        <h2 className="text-xl font-semibold text-gray-900 mb-4">로그인이 필요합니다</h2>
+        <p className="text-gray-600">아이보틀 챗봇을 사용하려면 로그인해주세요.</p>
+      </div>
+    );
+  }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-6rem)]">
-      {/* 상단 툴바 */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-t-2xl shadow-sm px-6 py-4 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <Bot className="w-6 h-6 text-blue-600" />
-          <h2 className="text-lg font-semibold text-slate-800">AI 진료보조 챗봇</h2>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleNewChat}
-            className="px-3 py-1.5 text-sm text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-1"
-            title="새 대화"
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span className="hidden sm:inline">새 대화</span>
-          </button>
-          <button
-            onClick={handleExport}
-            className="px-3 py-1.5 text-sm text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors flex items-center gap-1"
-            title="내보내기"
-          >
-            <Download className="w-4 h-4" />
-            <span className="hidden sm:inline">내보내기</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 메시지 영역 */}
-      <div className="flex-1 bg-white/60 backdrop-blur-sm overflow-y-auto px-6 py-4">
-        <div className="max-w-4xl mx-auto space-y-4">
-          {messages.map((message) => (
-            <div
-              key={message.id}
-              className={`flex gap-3 ${
-                message.role === 'user' ? 'justify-end' : 'justify-start'
-              }`}
-            >
-              {message.role === 'assistant' && (
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-                  <Bot className="w-5 h-5 text-blue-600" />
-                </div>
-              )}
-              
-              <div
-                className={`max-w-[70%] rounded-2xl px-4 py-3 ${
-                  message.role === 'user'
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-slate-100 text-slate-800'
-                }`}
-              >
-                <pre className="whitespace-pre-wrap font-sans text-sm leading-relaxed">
-                  {message.content}
-                </pre>
-                
-                <div className="flex items-center gap-2 mt-2 pt-2 border-t border-slate-200/50">
-                  <span className="text-xs opacity-60">
-                    {format(message.timestamp, 'HH:mm', { locale: ko })}
-                  </span>
-                  
-                  {message.role === 'assistant' && (
-                    <button
-                      onClick={() => handleCopy(message.content, message.id)}
-                      className="ml-auto p-1 hover:bg-slate-200/50 rounded transition-colors"
-                      title="복사"
-                    >
-                      {copiedId === message.id ? (
-                        <Check className="w-3.5 h-3.5 text-green-600" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5 opacity-60" />
-                      )}
-                    </button>
-                  )}
-                  
-                  {message.metadata?.tokens && (
-                    <span className="text-xs opacity-60">
-                      {message.metadata.tokens} tokens
-                    </span>
-                  )}
-                </div>
-              </div>
-              
-              {message.role === 'user' && (
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-slate-200 flex items-center justify-center">
-                  <User className="w-5 h-5 text-slate-600" />
-                </div>
-              )}
-            </div>
-          ))}
-          
-          {isLoading && (
-            <div className="flex gap-3 justify-start">
-              <div className="flex-shrink-0 w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
-                <Bot className="w-5 h-5 text-blue-600" />
-              </div>
-              <div className="bg-slate-100 rounded-2xl px-4 py-3">
-                <div className="flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
-                  <span className="text-sm text-slate-600">생각하는 중...</span>
-                </div>
-              </div>
-            </div>
-          )}
-          
-          <div ref={messagesEndRef} />
-        </div>
-      </div>
-
-      {/* 빠른 템플릿 */}
-      {showQuickTemplates && messages.length <= 1 && (
-        <div className="bg-white/80 backdrop-blur-sm px-6 py-4 border-t border-slate-200/50">
-          <p className="text-sm text-slate-600 mb-3">빠른 템플릿:</p>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-            {DEFAULT_QUICK_TEMPLATES.map((template) => (
-              <button
-                key={template.id}
-                onClick={() => handleQuickTemplate(template)}
-                className="px-3 py-2 bg-slate-100 hover:bg-slate-200 rounded-lg text-sm text-slate-700 transition-colors flex items-center gap-2"
-              >
-                {template.icon === 'Eye' && <Eye className="w-4 h-4" />}
-                {template.icon === 'FileText' && <FileText className="w-4 h-4" />}
-                {template.icon === 'AlertCircle' && <AlertCircle className="w-4 h-4" />}
-                <span className="truncate">{template.label}</span>
-              </button>
-            ))}
-          </div>
+    <div className="p-2 max-w-full mx-auto">
+      {error && (
+        <div className="mb-6 p-3 bg-red-50 border border-red-200 rounded-lg">
+          <p className="text-sm text-red-700">⚠️ {error}</p>
         </div>
       )}
 
-      {/* 입력 영역 */}
-      <div className="bg-white/80 backdrop-blur-sm rounded-b-2xl shadow-lg px-6 py-4">
-        <div className="max-w-4xl mx-auto">
-          <div className="flex gap-2">
-            <div className="flex-1 relative">
-              <textarea
-                ref={textareaRef}
-                value={inputValue}
-                onChange={(e) => setInputValue(e.target.value)}
-                onKeyDown={handleKeyDown}
-                placeholder="메시지를 입력하세요... (Shift+Enter로 줄바꿈)"
-                className="w-full px-4 py-3 pr-12 bg-slate-50 border border-slate-200 rounded-xl resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all min-h-[52px] max-h-[200px]"
-                rows={1}
-                disabled={isLoading}
+      {usageError && (
+        <div className="mb-6 p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+          <p className="text-sm text-yellow-700">⚠️ 사용량 정보 로드 실패: {usageError}</p>
+        </div>
+      )}
+
+      {/* 메인 레이아웃: 왼쪽 사이드바 + 채팅 영역 */}
+      <div className="flex gap-4" style={{ height: 'calc(100vh - 120px)' }}>
+        {/* 왼쪽 사이드바 */}
+        <LeftSidebar
+          usage={dailyUsage ? {
+            current: dailyUsage.current,
+            limit: dailyUsage.limit,
+            remaining: dailyUsage.remaining,
+            usageRate: dailyUsage.usageRate
+          } : undefined}
+          onQuickQuestion={handleMessage}
+          onClearChat={clearMessages}
+        />
+
+        {/* 채팅 영역 */}
+        <div className="flex-1 flex flex-col bg-white rounded-xl shadow-lg border border-gray-200">
+          {/* 메시지 영역 */}
+          <div className="flex-1 overflow-y-auto p-6" style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
+            {messages.map((message) => (
+              <ChatMessage
+                key={message.id}
+                role={message.role}
+                content={message.content}
+                timestamp={message.timestamp}
+                provider={message.provider}
               />
-              <div className="absolute right-2 bottom-2 text-xs text-slate-400">
-                {inputValue.length > 0 && `${inputValue.length}자`}
-              </div>
-            </div>
-            <button
-              onClick={handleSend}
-              disabled={!inputValue.trim() || isLoading}
-              className="px-5 py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-slate-300 text-white rounded-xl transition-colors flex items-center gap-2 disabled:cursor-not-allowed"
-            >
-              {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <Send className="w-5 h-5" />
-              )}
-              <span className="hidden sm:inline">전송</span>
-            </button>
+            ))}
+            
+            {isLoading && (
+              <ChatMessage
+                role="assistant"
+                content=""
+                timestamp={new Date().toISOString()}
+                isLoading={true}
+              />
+            )}
+            
+            <div ref={messagesEndRef} />
           </div>
-          
-          <div className="mt-3 flex items-center justify-between text-xs text-slate-500">
-            <div className="flex items-center gap-4">
-              <span>Ctrl+Enter로 전송</span>
-              <span>•</span>
-              <span>Shift+Enter로 줄바꿈</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span>
-              <span>AI 준비됨</span>
-            </div>
-          </div>
+
+          {/* 입력 영역 */}
+          <ChatInput
+            onSendMessage={handleMessage}
+            isLoading={isLoading}
+            dailyUsage={dailyUsage ? {
+              remaining: dailyUsage.remaining,
+              limit: dailyUsage.limit
+            } : undefined}
+            placeholder={hospitalProfile 
+              ? "💡 문서 종류와 환자 정보를 입력해주세요. (병원 정보는 자동 입력됩니다)"
+              : "💡 문서 종류와 환자 정보를 입력해주세요. (설정에서 병원 정보 등록 시 자동 입력)"
+            }
+          />
         </div>
       </div>
     </div>

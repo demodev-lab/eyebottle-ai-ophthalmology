@@ -13,8 +13,8 @@ import {
 } from '../../database/chatbot-supabase';
 
 import { LocalStorageManager } from '../storage/local-storage-manager';
-import type { ChatbotV2SystemConfig, ChatbotV2ProviderConfig } from '../storage/system-config-storage';
-import type { ChatbotV2UserExample } from '../storage/examples-storage';
+import type { ChatbotSystemConfig, ChatbotProviderConfig } from '../storage/system-config-storage';
+import type { ChatbotUserExample } from '../storage/examples-storage';
 
 export interface MigrationResult {
   success: boolean;
@@ -27,9 +27,9 @@ export interface MigrationResult {
 }
 
 export interface LocalStorageData {
-  systemConfig?: ChatbotV2SystemConfig;
-  providerConfig?: ChatbotV2ProviderConfig;
-  userExamples: Record<string, ChatbotV2UserExample[]>;
+  systemConfig?: ChatbotSystemConfig;
+  providerConfig?: ChatbotProviderConfig;
+  userExamples: Record<string, ChatbotUserExample[]>;
 }
 
 export class DataMigrator {
@@ -43,15 +43,15 @@ export class DataMigrator {
 
     try {
       // 시스템 설정 읽기
-      const configManager = new LocalStorageManager<ChatbotV2SystemConfig>('chatbotv2_config');
+      const configManager = new LocalStorageManager<ChatbotSystemConfig>('chatbot_config');
       data.systemConfig = configManager.get('default') || undefined;
 
       // 제공자 설정 읽기
-      const providerManager = new LocalStorageManager<ChatbotV2ProviderConfig>('chatbotv2_provider');
+      const providerManager = new LocalStorageManager<ChatbotProviderConfig>('chatbot_provider');
       data.providerConfig = providerManager.get('default') || undefined;
 
       // 사용자 예시 읽기 (여러 사용자)
-      const examplesManager = new LocalStorageManager<ChatbotV2UserExample[]>('chatbotv2_examples');
+      const examplesManager = new LocalStorageManager<ChatbotUserExample[]>('chatbot_examples');
       const allKeys = examplesManager.getAllKeys();
       
       allKeys.forEach(key => {
@@ -76,11 +76,11 @@ export class DataMigrator {
   }
 
   /**
-   * ChatbotV2SystemConfig를 Supabase ChatbotConfig로 변환
+   * ChatbotSystemConfig를 Supabase ChatbotConfig로 변환
    */
   private convertSystemConfigToSupabase(
-    systemConfig: ChatbotV2SystemConfig, 
-    providerConfig?: ChatbotV2ProviderConfig
+    systemConfig: ChatbotSystemConfig, 
+    providerConfig?: ChatbotProviderConfig
   ): Partial<ChatbotConfig> {
     // medical_criteria 객체를 medical_standards JSONB 배열로 변환
     const medicalStandards = [
@@ -116,9 +116,9 @@ export class DataMigrator {
   }
 
   /**
-   * ChatbotV2UserExample[]을 Supabase few_shots로 변환
+   * ChatbotUserExample[]을 Supabase few_shots로 변환
    */
-  private convertUserExamplesToFewShots(examples: ChatbotV2UserExample[]) {
+  private convertUserExamplesToFewShots(examples: ChatbotUserExample[]) {
     return examples
       .filter(example => example.is_active) // 활성 예시만 마이그레이션
       .sort((a, b) => a.order_index - b.order_index) // 순서대로 정렬
@@ -370,15 +370,15 @@ export class DataMigrator {
       console.log('🧹 localStorage 정리 시작...');
       
       // 시스템 설정 제거
-      const configManager = new LocalStorageManager<ChatbotV2SystemConfig>('chatbotv2_config');
+      const configManager = new LocalStorageManager<ChatbotSystemConfig>('chatbot_config');
       configManager.clear();
 
       // 제공자 설정 제거
-      const providerManager = new LocalStorageManager<ChatbotV2ProviderConfig>('chatbotv2_provider');
+      const providerManager = new LocalStorageManager<ChatbotProviderConfig>('chatbot_provider');
       providerManager.clear();
 
       // 사용자 예시 제거
-      const examplesManager = new LocalStorageManager<ChatbotV2UserExample[]>('chatbotv2_examples');
+      const examplesManager = new LocalStorageManager<ChatbotUserExample[]>('chatbot_examples');
       examplesManager.clear();
 
       console.log('✅ localStorage 정리 완료');

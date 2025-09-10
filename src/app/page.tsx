@@ -97,7 +97,7 @@ export default function Home() {
       id: "ai-chatbot",
       title: "아이보틀 챗봇 (Beta)",
       description: "수술확인서와 진단서를 AI로 자동 작성하는 혁신적인 기능입니다.",
-      url: "/chatbotv2",
+      url: "/chatbot",
       thumbnail: "https://picsum.photos/480/270?random=3",
       duration: "Beta",
       category: "AI 챗봇"
@@ -678,7 +678,7 @@ export default function Home() {
             </ProtectedLink>
 
             {/* 아이보틀 챗봇 */}
-            <ProtectedLink href="/chatbotv2" className="h-full">
+            <ProtectedLink href="/chatbot" className="h-full">
               <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1 cursor-pointer">
                 <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-rose-100 to-pink-200 rounded-2xl shadow-inner-sm">
                   <ChatBubbleLeftRightIcon className="h-8 w-8 text-rose-600" />

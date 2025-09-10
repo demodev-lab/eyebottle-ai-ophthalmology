@@ -1,33 +1,38 @@
+/**
+ * 챗봇 V2 API 엔드포인트
+ * 파일 기반 프롬프트 + Multi-provider 시스템
+ */
+
 import { NextRequest, NextResponse } from 'next/server';
-import { auth, clerkClient } from '@clerk/nextjs/server';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import type { 
-  ChatbotRequest, 
-  ChatbotResponse, 
-  Message,
-  TokenUsage 
-} from '@/types/chatbot';
-import { buildFullSystemPrompt } from '@/lib/chatbot/prompt-loader';
-import { parseSurgeryInfo, generateSurgeryRecord } from '@/lib/chatbot/surgery-parser';
-import { getFullSystemPrompt } from '@/lib/chatbot/medical-prompts';
-import { createClient } from '@/utils/supabase/server';
-
-// API 키 설정
-const API_KEYS = {
-  anthropic: process.env.ANTHROPIC_API_KEY,
-  openai: process.env.OPENAI_API_KEY,
-  gemini: process.env.GEMINI_API_KEY
-};
-
-// 기본 제공자 설정
-const DEFAULT_PROVIDER = (process.env.CHATBOT_API_PROVIDER || 'gemini') as keyof typeof API_KEYS;
+import { auth } from '@clerk/nextjs/server';
+import { getChatbot } from '@/lib/chatbot';
+import { getUsageManager } from '@/lib/chatbot/usage';
+import { getProviderManager } from '@/lib/chatbot/providers/provider-manager';
+import type { ChatbotRequest } from '@/lib/chatbot/types';
 
 /**
- * 챗봇 API 엔드포인트
+ * 챗봇 V2 메인 API
  */
 export async function POST(request: NextRequest) {
+  // 🚨 최우선 진입 로그 - API가 호출되었는지 확인
+  console.log('🚀 === 챗봇 V2 API POST 요청 시작 ===');
+  console.log('📅 시간:', new Date().toISOString());
+  console.log('🌐 요청 URL:', request.url);
+  
+  const startTime = Date.now();
+  
+  console.log('🔄 환경변수 로드 중...');
+  
+  // 환경변수 확인
+  const geminiKey = process.env.GEMINI_API_KEY;
+  const openaiKey = process.env.OPENAI_API_KEY;
+  
+  console.log('🔍 API Route 환경변수 검증:');
+  console.log('  - GEMINI_API_KEY:', geminiKey ? `✅ 로드됨 (${geminiKey.length}자, 시작: ${geminiKey.substring(0, 10)}...)` : '❌ 로드 실패');
+  console.log('  - OPENAI_API_KEY:', openaiKey ? `✅ 로드됨 (${openaiKey.length}자)` : '❌ 로드 실패');
+  
   try {
-    // 인증 확인
+    // 1. 인증 확인
     const { userId } = await auth();
     if (!userId && process.env.NODE_ENV === 'production') {
       return NextResponse.json(
@@ -36,216 +41,278 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // 요청 데이터 파싱
-    const body: ChatbotRequest = await request.json();
-    const { messages, provider = DEFAULT_PROVIDER } = body;
+    const finalUserId = userId || 'anonymous';
     
-    // API 키 확인
-    const apiKey = API_KEYS[provider as keyof typeof API_KEYS];
-    if (!apiKey) {
-      console.error(`❌ API 키가 설정되지 않았습니다: ${provider}`);
+    // 2. 사용량 제한 체크
+    const usageManager = getUsageManager();
+    const usageCheck = await usageManager.checkUsageLimit(finalUserId);
+    
+    if (!usageCheck.canUse) {
+      console.warn(`⚠️ 사용량 한도 초과: ${finalUserId} (${usageCheck.usage.count}/${usageCheck.usage.dailyLimit})`);
       return NextResponse.json(
-        { error: `${provider} API 키가 설정되지 않았습니다. 관리자에게 문의하세요.` },
-        { status: 500 }
+        { 
+          error: '일일 사용량 한도를 초과했습니다',
+          usage: {
+            current: usageCheck.usage.count,
+            limit: usageCheck.usage.dailyLimit,
+            resetAt: usageCheck.usage.resetAt,
+            usageRate: Math.round(usageCheck.usageRate * 100)
+          },
+          message: '오늘의 챗봇 사용량 50회를 모두 사용하셨습니다. 내일 00:00에 초기화됩니다.'
+        },
+        { status: 429 } // Too Many Requests
       );
     }
-
-    if (!messages || messages.length === 0) {
+    
+    // 3. 요청 데이터 파싱
+    const body = await request.json();
+    const { 
+      message, 
+      conversation_history = [], 
+      provider_preference,
+      provider_settings,  // 추가: 클라이언트에서 전달한 제공자 설정
+      systemConfig,  // 추가: 클라이언트에서 전달한 시스템 설정 (관리자 설정)
+      user_examples,  // 추가: 클라이언트에서 전달한 활성 사용자 예시
+      hospitalProfile  // 추가: 클라이언트에서 전달한 병원/의사 정보
+    } = body;
+    
+    // 4. 요청 유효성 검사
+    if (!message || typeof message !== 'string' || message.trim().length === 0) {
       return NextResponse.json(
         { error: '메시지가 필요합니다' },
         { status: 400 }
       );
     }
-
-    // 시스템 프롬프트 로드 
-    // 우선순위: 1. 환경변수 2. 파일시스템(main-prompt.md) 3. 내장 프롬프트(medical-prompts.ts)
-    let systemPrompt = process.env.CHATBOT_SYSTEM_PROMPT;
     
-    if (!systemPrompt) {
-      // 환경변수가 없으면 buildFullSystemPrompt 사용
-      // 이 함수는 파일이 있으면 파일을, 없으면 medical-prompts.ts를 사용
-      systemPrompt = await buildFullSystemPrompt();
-    }
-    
-    if (!systemPrompt) {
-      // 모든 방법이 실패하면 마지막 폴백
-      console.warn('⚠️ 시스템 프롬프트를 찾을 수 없어 기본 프롬프트를 사용합니다.');
-      systemPrompt = getFullSystemPrompt();
-    }
-    
-    // 마지막 사용자 메시지 가져오기
-    const lastUserMessage = messages[messages.length - 1];
-    if (!lastUserMessage || lastUserMessage.role !== 'user') {
+    if (message.length > 10000) {
       return NextResponse.json(
-        { error: '유효한 사용자 메시지가 필요합니다' },
+        { error: '메시지가 너무 깁니다 (최대 10,000자)' },
         { status: 400 }
       );
     }
-
-    // 수술 정보 파싱 시도
-    const surgeryInfo = parseSurgeryInfo(lastUserMessage.content);
-    let responseContent = '';
-
-    // 수술 기록 생성 요청인지 확인
-    if (surgeryInfo.confidence > 0.7 && surgeryInfo.surgeryType !== 'Other') {
-      // 수술 기록 자동 생성
-      responseContent = generateSurgeryRecord(surgeryInfo);
-      responseContent += '\n\n---\n\n';
-      responseContent += '📋 **생성된 수술 기록**\n';
-      responseContent += `- 날짜: ${surgeryInfo.date.parsed}\n`;
-      responseContent += `- 눈 위치: ${surgeryInfo.eyePosition.parsed}\n`;
-      responseContent += `- 수술 종류: ${surgeryInfo.surgeryType}\n`;
-      if (surgeryInfo.lensInfo) {
-        responseContent += `- 렌즈: ${surgeryInfo.lensInfo.brand} (${surgeryInfo.lensInfo.type})\n`;
-      }
-      responseContent += '\n위 내용을 복사하여 사용하실 수 있습니다.';
-    } else {
-      // 일반 대화 - Gemini AI 사용
-      try {
-        // API 키 확인 후 Gemini AI 초기화
-        const genAI = new GoogleGenerativeAI(apiKey);
-        
-        // 시스템 프롬프트와 함께 모델 초기화
-        const model = genAI.getGenerativeModel({ 
-          model: 'gemini-2.0-flash-exp',
-          systemInstruction: systemPrompt  // 시스템 프롬프트 올바르게 설정
-        });
-        
-        // 대화 히스토리를 Gemini API 형식으로 변환
-        const conversationHistory = messages.slice(-10).map(msg => ({
-          role: msg.role === 'user' ? 'user' : 'model',
-          parts: [{ text: msg.content }]
-        }));
-
-        // AI 응답 생성 - 올바른 형식으로 전달
-        const result = await model.generateContent({
-          contents: [
-            ...conversationHistory,
-            {
-              role: 'user',
-              parts: [{ text: lastUserMessage.content }]
-            }
-          ]
-        });
-        
-        const response = await result.response;
-        responseContent = response.text();
-
-        // 의료 기준 관련 키워드 체크
-        const medicalKeywords = ['장애', '병역', '병사', '상해', '운전면허', '시력'];
-        const hasMedicalKeyword = medicalKeywords.some(keyword => 
-          lastUserMessage.content.includes(keyword)
-        );
-
-        if (hasMedicalKeyword && !responseContent.includes('기준')) {
-          // 의료 기준 정보 추가
-          responseContent += '\n\n💡 **참고**: 더 자세한 의료 기준 정보가 필요하시면 구체적으로 질문해주세요.';
-        }
-      } catch (aiError: any) {
-        console.error('🔥 Gemini API 오류 발생:');
-        console.error('오류 타입:', aiError.constructor.name);
-        console.error('오류 메시지:', aiError.message);
-        console.error('전체 오류:', aiError);
-        
-        // 더 자세한 오류 메시지 제공
-        if (aiError.message?.includes('API key not valid')) {
-          responseContent = '⚠️ API 키가 유효하지 않습니다. 관리자에게 문의해주세요.';
-        } else if (aiError.message?.includes('model')) {
-          responseContent = '⚠️ AI 모델 호출 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
-        } else {
-          responseContent = '죄송합니다. 일시적인 오류로 응답을 생성할 수 없습니다. 잠시 후 다시 시도해주세요.';
-        }
-      }
-    }
-
-    // 응답 메시지 생성
-    const assistantMessage: Message = {
-      id: `assistant-${Date.now()}`,
-      role: 'assistant',
-      content: responseContent,
-      timestamp: new Date(),
-    };
-
-    // 토큰 사용량 추정 (Gemini는 정확한 토큰 수를 제공하지 않음)
-    const estimatedTokens = Math.ceil((lastUserMessage.content.length + responseContent.length) / 4);
-    const usage: TokenUsage = {
-      promptTokens: Math.ceil(lastUserMessage.content.length / 4),
-      completionTokens: Math.ceil(responseContent.length / 4),
-      totalTokens: estimatedTokens,
-      estimatedCost: estimatedTokens * 0.00001, // 예시 비용
-    };
-
-    // Supabase에 사용량 로그 저장 (백그라운드에서 실행)
-    const startTime = Date.now();
-    const processingTime = startTime - parseInt(lastUserMessage.id.split('-')[1] || '0');
     
-    // 비동기로 로그 저장 (응답 지연 방지)
-    (async () => {
-      try {
-        const supabase = await createClient();
-        
-        // 사용자 이름 가져오기
-        let userName = '익명';
-        if (userId) {
-          try {
-            const client = await clerkClient();
-            const user = await client.users.getUser(userId);
-            userName = user.firstName || user.username || '사용자';
-          } catch (e) {
-            console.log('사용자 정보 조회 실패:', e);
-          }
-        }
-        
-        // 사용 로그 저장
-        const { error: logError } = await supabase
-          .from('chatbot_usage_logs')
-          .insert({
-            user_id: userId || 'anonymous',
-            user_name: userName,
-            message_content: lastUserMessage.content.substring(0, 500), // 처음 500자만 저장
-            response_content: responseContent.substring(0, 1000), // 처음 1000자만 저장
-            provider: provider,
-            prompt_tokens: usage.promptTokens,
-            completion_tokens: usage.completionTokens,
-            total_tokens: usage.totalTokens,
-            processing_time_ms: processingTime
-          });
-        
-        if (logError) {
-          console.error('사용 로그 저장 실패:', logError);
-        } else {
-          console.log('✅ 챗봇 사용 로그 저장 완료');
-        }
-        
-        // 인기 검색어 업데이트 (RPC 호출)
-        const { error: queryError } = await supabase
-          .rpc('update_popular_queries', {
-            p_query: lastUserMessage.content.substring(0, 200)
-          });
-        
-        if (queryError) {
-          console.error('인기 검색어 업데이트 실패:', queryError);
-        }
-      } catch (error) {
-        console.error('Supabase 로깅 실패:', error);
-      }
-    })();
-
-    // 응답 반환
-    const response: ChatbotResponse = {
-      message: assistantMessage,
-      usage,
+    // 5. 요청 객체 생성
+    const chatbotRequest: ChatbotRequest = {
+      message: message.trim(),
+      user_id: finalUserId,
+      conversation_history: Array.isArray(conversation_history) ? conversation_history : [],
+      provider_preference: provider_preference || provider_settings?.primary_provider,
+      provider_settings,  // 전체 설정 전달
+      systemConfig,  // 시스템 설정 전달 (관리자가 설정한 프롬프트와 의료 기준)
+      user_examples,  // 사용자 예시 전달 (localStorage에서 읽은 활성 예시)
+      hospitalProfile  // 병원 프로필 전달 (Supabase에서 읽은 병원/의사 정보)
     };
-
-    return NextResponse.json(response);
-
-  } catch (error) {
-    console.error('챗봇 API 오류:', error);
+    
+    console.log(`📨 챗봇 V2 API 요청: ${chatbotRequest.user_id}, ${message.substring(0, 50)}...`);
+    
+    // 시스템 설정 전달 확인 로그
+    if (systemConfig) {
+      console.log('📋 시스템 설정 전달됨:', {
+        system_prompt_length: systemConfig.system_prompt?.length || 0,
+        has_disability_criteria: !!systemConfig.medical_criteria?.disability,
+        has_military_criteria: !!systemConfig.medical_criteria?.military,
+        has_driving_criteria: !!systemConfig.medical_criteria?.driving,
+        has_injury_criteria: !!systemConfig.medical_criteria?.injury
+      });
+    } else {
+      console.log('⚠️ 시스템 설정이 전달되지 않음 (기본값 사용)');
+    }
+    
+    // 사용자 예시 전달 확인 로그
+    if (user_examples && user_examples.length > 0) {
+      console.log(`📚 클라이언트에서 전달된 활성 예시 ${user_examples.length}개`);
+    }
+    
+    // 병원 프로필 전달 확인 로그
+    if (hospitalProfile) {
+      console.log('🏥 병원 프로필 전달됨:', {
+        doctor_name: hospitalProfile.doctor_name,
+        hospital_name: hospitalProfile.hospital_name,
+        has_address: !!hospitalProfile.hospital_address
+      });
+    }
+    
+    // 6. 챗봇 응답 생성
+    const chatbot = getChatbotV2();
+    const response = provider_preference 
+      ? await chatbot.generateResponseWithProvider({ ...chatbotRequest, provider: provider_preference })
+      : await chatbot.generateResponse(chatbotRequest);
+    
+    // 7. 에러가 있으면 에러 응답
+    if (response.error) {
+      return NextResponse.json(
+        { 
+          error: '챗봇 응답 생성에 실패했습니다',
+          details: response.error
+        },
+        { status: 500 }
+      );
+    }
+    
+    // 8. 성공 시 사용량 증가
+    try {
+      await usageManager.incrementUsage(finalUserId);
+      console.log(`📈 사용량 증가: ${finalUserId}`);
+    } catch (usageError) {
+      console.error('❌ 사용량 증가 실패:', usageError);
+      // 사용량 증가 실패는 응답에는 영향 없음 (로그만 남김)
+    }
+    
+    // 9. 현재 사용량 정보 조회
+    const updatedUsage = await usageManager.getCurrentUsage(finalUserId);
+    
+    // 10. 성공 응답
+    console.log(`✅ 챗봇 V2 API 응답: ${response.provider_used}, ${response.usage.processing_time}ms`);
+    
+    return NextResponse.json({
+      message: response.message,
+      provider: response.provider_used,
+      usage: response.usage,
+      dailyUsage: {
+        current: updatedUsage.count,
+        limit: updatedUsage.dailyLimit,
+        remaining: Math.max(0, updatedUsage.dailyLimit - updatedUsage.count),
+        usageRate: Math.round((updatedUsage.count / updatedUsage.dailyLimit) * 100),
+        resetAt: updatedUsage.resetAt
+      },
+      request_id: `req-${startTime}`,
+      version: 'v2'
+    });
+    
+  } catch (error: any) {
+    console.error('❌ 챗봇 V2 API 오류:', error);
+    
+    // error가 undefined인 경우 처리
+    const errorMessage = error?.message || error?.toString() || '알 수 없는 오류';
+    
+    // 에러 타입별 응답
+    if (errorMessage.includes('인증')) {
+      return NextResponse.json(
+        { error: '인증 오류가 발생했습니다' },
+        { status: 401 }
+      );
+    }
+    
+    if (errorMessage.includes('제공자')) {
+      return NextResponse.json(
+        { error: 'AI 서비스가 일시적으로 사용할 수 없습니다' },
+        { status: 503 }
+      );
+    }
+    
     return NextResponse.json(
       { 
         error: '서버 오류가 발생했습니다',
-        details: process.env.NODE_ENV === 'development' ? error : undefined
+        details: process.env.NODE_ENV === 'development' ? errorMessage : undefined,
+        request_id: `req-${startTime}`
       },
+      { status: 500 }
+    );
+  }
+}
+
+/**
+ * 시스템 상태 확인 API
+ */
+export async function GET(request: NextRequest) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const action = searchParams.get('action');
+    
+    const chatbot = getChatbotV2();
+    
+    switch (action) {
+      case 'status':
+        const status = await chatbot.getSystemStatus();
+        return NextResponse.json(status);
+        
+      case 'stats':
+        const stats = chatbot.getProviderStats();
+        return NextResponse.json(stats);
+        
+      case 'usage':
+        // 사용량 정보 조회
+        const { userId: currentUserId } = await auth();
+        if (!currentUserId) {
+          return NextResponse.json(
+            { error: '인증이 필요합니다' },
+            { status: 401 }
+          );
+        }
+        
+        const usageManager = getUsageManager();
+        const currentUsage = await usageManager.getCurrentUsage(currentUserId);
+        const usageStats = await usageManager.getUsageStats(currentUserId);
+        
+        return NextResponse.json({
+          daily: {
+            current: currentUsage.count,
+            limit: currentUsage.dailyLimit,
+            remaining: Math.max(0, currentUsage.dailyLimit - currentUsage.count),
+            usageRate: Math.round((currentUsage.count / currentUsage.dailyLimit) * 100),
+            resetAt: currentUsage.resetAt
+          },
+          stats: usageStats
+        });
+        
+      case 'health':
+        // 실제 제공자 API 상태 체크
+        console.log('🏥 API Health Check 시작...');
+        
+        // Provider Manager 가져오기
+        const manager = getProviderManager();
+        
+        // 각 제공자의 실제 상태 체크
+        const healthStatus = await manager.healthCheck();
+        
+        // API 키 설정 상태 확인
+        const geminiKeyValid = !!process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.length > 10;
+        const openaiKeyValid = !!process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.length > 10;
+        
+        const response = {
+          status: 'ok',
+          providers: {
+            gemini: {
+              configured: geminiKeyValid,
+              available: healthStatus.gemini || false,
+              lastChecked: new Date().toISOString()
+            },
+            openai: {
+              configured: openaiKeyValid, 
+              available: healthStatus.openai || false,
+              lastChecked: new Date().toISOString()
+            }
+          },
+          timestamp: new Date().toISOString(),
+          version: 'v2'
+        };
+        
+        console.log('✅ Health Check 완료:', {
+          gemini: response.providers.gemini.available ? '✅' : '❌',
+          openai: response.providers.openai.available ? '✅' : '❌'
+        });
+        
+        return NextResponse.json(response);
+        
+      default:
+        return NextResponse.json({
+          service: 'Chatbot V2 API',
+          version: '2.0.0',
+          status: 'running',
+          endpoints: {
+            'POST /': '챗봇 응답 생성',
+            'GET /?action=status': '시스템 상태',
+            'GET /?action=stats': '제공자 통계',
+            'GET /?action=usage': '사용량 정보',
+            'GET /?action=health': '헬스 체크'
+          }
+        });
+    }
+    
+  } catch (error: any) {
+    console.error('❌ 챗봇 V2 상태 확인 오류:', error);
+    return NextResponse.json(
+      { error: '상태 확인에 실패했습니다' },
       { status: 500 }
     );
   }
@@ -259,8 +326,33 @@ export async function OPTIONS(_request: NextRequest) {
     status: 200,
     headers: {
       'Access-Control-Allow-Origin': '*',
-      'Access-Control-Allow-Methods': 'POST, OPTIONS',
+      'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+      'Access-Control-Max-Age': '3600',
     },
   });
+}
+
+/**
+ * 기타 HTTP 메서드는 허용하지 않음
+ */
+export async function PUT() {
+  return NextResponse.json(
+    { error: 'Method not allowed' },
+    { status: 405 }
+  );
+}
+
+export async function DELETE() {
+  return NextResponse.json(
+    { error: 'Method not allowed' },
+    { status: 405 }
+  );
+}
+
+export async function PATCH() {
+  return NextResponse.json(
+    { error: 'Method not allowed' },
+    { status: 405 }
+  );
 }

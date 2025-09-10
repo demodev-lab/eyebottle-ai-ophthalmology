@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ChatMessage } from "@/components/chatbot-v2/chat/ChatMessage";
-import { ChatInput } from "@/components/chatbot-v2/chat/ChatInput";
-import { ChatHeader } from "@/components/chatbot-v2/chat/ChatHeader";
-import { ChatLayout } from "@/components/chatbot-v2/chat/ChatContainer";
+import { ChatMessage } from "@/components/chatbot/chat/ChatMessage";
+import { ChatInput } from "@/components/chatbot/chat/ChatInput";
+import { ChatHeader } from "@/components/chatbot/chat/ChatHeader";
+import { ChatLayout } from "@/components/chatbot/chat/ChatContainer";
 
 export default function TestComponentsPage() {
   const [_testInput, _setTestInput] = useState("");

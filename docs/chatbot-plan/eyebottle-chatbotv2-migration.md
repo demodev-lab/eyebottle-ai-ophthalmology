@@ -33,10 +33,10 @@
 ### 현재 (localStorage)
 ```typescript
 // 데이터 구조
-- chatbotv2_config_default: 시스템 설정 (직접 텍스트 저장)
-- chatbotv2_examples_{userId}: 사용자별 예시 배열
-- chatbotv2_usage_{userId}: 일일 사용량 데이터
-- chatbotv2_provider_default: 제공자 설정
+- chatbot_config_default: 시스템 설정 (직접 텍스트 저장)
+- chatbot_examples_{userId}: 사용자별 예시 배열
+- chatbot_usage_{userId}: 일일 사용량 데이터
+- chatbot_provider_default: 제공자 설정
 
 // 문제점
 - 브라우저 의존적 (5-10MB 제한)
@@ -123,13 +123,13 @@ CREATE POLICY "Service role can manage all logs"
 
 #### 1. 시스템 설정 스토리지
 ```typescript
-// src/lib/chatbot-v2/storage/supabase/system-config-storage.ts
+// src/lib/chatbot/storage/supabase/system-config-storage.ts
 import { createClient } from '@/utils/supabase/client';
 
-export class SupabaseSystemConfigStorage implements StorageInterface<ChatbotV2SystemConfig> {
+export class SupabaseSystemConfigStorage implements StorageInterface<ChatbotSystemConfig> {
   private supabase = createClient();
   
-  async getSystemConfig(): Promise<ChatbotV2SystemConfig> {
+  async getSystemConfig(): Promise<ChatbotSystemConfig> {
     const { data, error } = await this.supabase
       .from('chatbot_system_config')
       .select('*')
@@ -146,7 +146,7 @@ export class SupabaseSystemConfigStorage implements StorageInterface<ChatbotV2Sy
     return this.transformToLocalFormat(data);
   }
   
-  private transformToLocalFormat(dbConfig: any): ChatbotV2SystemConfig {
+  private transformToLocalFormat(dbConfig: any): ChatbotSystemConfig {
     return {
       id: dbConfig.id,
       name: dbConfig.name,
@@ -163,11 +163,11 @@ export class SupabaseSystemConfigStorage implements StorageInterface<ChatbotV2Sy
 
 #### 2. 사용자 예시 스토리지
 ```typescript
-// src/lib/chatbot-v2/storage/supabase/examples-storage.ts
+// src/lib/chatbot/storage/supabase/examples-storage.ts
 export class SupabaseExamplesStorage {
   private supabase = createClient();
   
-  async getUserExamples(userId: string): Promise<ChatbotV2UserExample[]> {
+  async getUserExamples(userId: string): Promise<ChatbotUserExample[]> {
     const { data, error } = await this.supabase
       .from('chatbot_user_examples')
       .select('*')
@@ -182,7 +182,7 @@ export class SupabaseExamplesStorage {
     return data.map(this.transformExample);
   }
   
-  async addExample(userId: string, example: ExampleInput): Promise<ChatbotV2UserExample> {
+  async addExample(userId: string, example: ExampleInput): Promise<ChatbotUserExample> {
     const { data, error } = await this.supabase
       .from('chatbot_user_examples')
       .insert({
@@ -200,7 +200,7 @@ export class SupabaseExamplesStorage {
     return this.transformExample(data);
   }
   
-  private transformExample(dbExample: any): ChatbotV2UserExample {
+  private transformExample(dbExample: any): ChatbotUserExample {
     return {
       ...dbExample,
       tags: dbExample.tags || [],
@@ -212,7 +212,7 @@ export class SupabaseExamplesStorage {
 
 #### 3. 사용량 매니저
 ```typescript
-// src/lib/chatbot-v2/storage/supabase/usage-manager.ts
+// src/lib/chatbot/storage/supabase/usage-manager.ts
 export class SupabaseUsageManager {
   private supabase = createClient();
   private readonly DAILY_LIMIT = 50;
@@ -301,7 +301,7 @@ export class SupabaseUsageManager {
 ### Phase 2: 스토리지 팩토리 패턴
 
 ```typescript
-// src/lib/chatbot-v2/storage/storage-factory.ts
+// src/lib/chatbot/storage/storage-factory.ts
 export enum StorageMode {
   LOCAL_STORAGE = 'localStorage',
   SUPABASE = 'supabase',
@@ -364,10 +364,10 @@ export class StorageFactory {
 ### Phase 3: 마이그레이션 스크립트
 
 ```typescript
-// src/lib/chatbot-v2/migration/migrate-to-supabase.ts
+// src/lib/chatbot/migration/migrate-to-supabase.ts
 import { createClient } from '@/utils/supabase/client';
 
-export class ChatbotV2Migration {
+export class ChatbotMigration {
   private supabase = createClient();
   private backup: any = {};
   
@@ -440,7 +440,7 @@ export class ChatbotV2Migration {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `chatbot-v2-backup-${Date.now()}.json`;
+    a.download = `chatbot-backup-${Date.now()}.json`;
     a.click();
     
     console.log('✅ 백업 완료');
@@ -566,7 +566,7 @@ export class ChatbotV2Migration {
     for (const [userId, examples] of Object.entries(this.backup.userExamples)) {
       // 예시 데이터 복원
       localStorage.setItem(
-        `chatbotv2_examples_${userId}`,
+        `chatbot_examples_${userId}`,
         JSON.stringify(examples)
       );
     }
@@ -580,8 +580,8 @@ export class ChatbotV2Migration {
     // localStorage 키 순회
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key?.includes('chatbotv2_examples_')) {
-        const userId = key.replace('chatbotv2_examples_', '');
+      if (key?.includes('chatbot_examples_')) {
+        const userId = key.replace('chatbot_examples_', '');
         userIds.add(userId);
       }
     }
@@ -598,7 +598,7 @@ export class ChatbotV2Migration {
 
 // 마이그레이션 실행 함수
 export async function runMigration(): Promise<void> {
-  const migration = new ChatbotV2Migration();
+  const migration = new ChatbotMigration();
   
   const confirmed = confirm(
     '챗봇 V2 데이터를 Supabase로 마이그레이션합니다.\n' +
@@ -627,7 +627,7 @@ export async function runMigration(): Promise<void> {
 
 ### 1. 단위 테스트
 ```typescript
-// __tests__/chatbot-v2/storage/supabase-examples.test.ts
+// __tests__/chatbot/storage/supabase-examples.test.ts
 describe('SupabaseExamplesStorage', () => {
   it('should fetch user examples', async () => {
     const storage = new SupabaseExamplesStorage();
@@ -653,15 +653,15 @@ describe('SupabaseExamplesStorage', () => {
 
 ### 2. 통합 테스트
 ```typescript
-// __tests__/chatbot-v2/migration/integration.test.ts
+// __tests__/chatbot/migration/integration.test.ts
 describe('localStorage to Supabase Migration', () => {
   it('should migrate all user examples correctly', async () => {
     // localStorage에 테스트 데이터 설정
     const testData = createTestExamples();
-    localStorage.setItem('chatbotv2_examples_test', JSON.stringify(testData));
+    localStorage.setItem('chatbot_examples_test', JSON.stringify(testData));
     
     // 마이그레이션 실행
-    const migration = new ChatbotV2Migration();
+    const migration = new ChatbotMigration();
     await migration.migrate();
     
     // Supabase에서 데이터 확인
@@ -677,7 +677,7 @@ describe('localStorage to Supabase Migration', () => {
 
 ### 3. 성능 테스트
 ```typescript
-// __tests__/chatbot-v2/performance/load-test.ts
+// __tests__/chatbot/performance/load-test.ts
 describe('Performance Tests', () => {
   it('should handle 1000 concurrent users', async () => {
     const startTime = Date.now();
@@ -754,7 +754,7 @@ SELECT
 
 ### 2. 알림 설정
 ```typescript
-// src/lib/chatbot-v2/monitoring/alerts.ts
+// src/lib/chatbot/monitoring/alerts.ts
 export class MonitoringService {
   async checkSystemHealth() {
     const { data: health } = await supabase

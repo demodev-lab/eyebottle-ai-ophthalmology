@@ -2,14 +2,14 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useUser } from '@clerk/nextjs';
-import { chatbotV2Storage } from '@/lib/chatbot-v2/storage';
+import { chatbotStorage } from '@/lib/chatbot/storage';
 import { semanticColors, colors } from '@/lib/design-system/colors';
 import { typography } from '@/lib/design-system/typography';
-import type { ChatbotV2UserExample, ExampleCategory } from '@/lib/chatbot-v2/storage';
+import type { ChatbotUserExample, ExampleCategory } from '@/lib/chatbot/storage';
 
-export default function ChatbotV2ExamplesPage() {
+export default function ChatbotExamplesPage() {
   const { user, isLoaded } = useUser();
-  const [examples, setExamples] = useState<ChatbotV2UserExample[]>([]);
+  const [examples, setExamples] = useState<ChatbotUserExample[]>([]);
   const [categories, setCategories] = useState<ExampleCategory[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -17,7 +17,7 @@ export default function ChatbotV2ExamplesPage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   
   // 예시 편집 상태
-  const [editingExample, setEditingExample] = useState<ChatbotV2UserExample | null>(null);
+  const [editingExample, setEditingExample] = useState<ChatbotUserExample | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
   
   // 새 예시 폼 데이터
@@ -29,15 +29,15 @@ export default function ChatbotV2ExamplesPage() {
     tags: [] as string[]
   });
 
-  const loadData = useCallback(() => {
+  const loadData = useCallback(async () => {
     if (!user?.id) return;
     
     try {
-      const userExamples = chatbotV2Storage.examples.getUserExamples(user.id);
-      const availableCategories = chatbotV2Storage.examples.getCategories();
+      const userExamples = await chatbotStorage.examples.getUserExamples(user.id);
+      const availableCategories = await chatbotStorage.examples.getCategories();
       
-      setExamples(userExamples);
-      setCategories(availableCategories);
+      setExamples(userExamples || []);
+      setCategories(availableCategories || []);
       
       console.log('📝 예시 데이터 로드 완료:', {
         examples: userExamples.length,
@@ -61,14 +61,14 @@ export default function ChatbotV2ExamplesPage() {
     setTimeout(() => setMessage(null), 5000);
   };
 
-  // 필터링된 예시 목록
-  const filteredExamples = examples.filter(example => {
+  // 필터링된 예시 목록 - undefined 배열 처리
+  const filteredExamples = (examples || []).filter(example => {
     const matchesCategory = selectedCategory === 'all' || example.category === selectedCategory;
     const matchesSearch = !searchQuery || 
-      example.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      example.input_example.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      example.output_example.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      example.tags.some(tag => tag.toLowerCase().includes(searchQuery.toLowerCase()));
+      example.title?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      example.input_example?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      example.output_example?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (example.tags || []).some(tag => tag?.toLowerCase().includes(searchQuery.toLowerCase()));
     
     return matchesCategory && matchesSearch;
   });
@@ -82,9 +82,9 @@ export default function ChatbotV2ExamplesPage() {
 
     setIsLoading(true);
     try {
-      const added = chatbotV2Storage.examples.addExample(user.id, {
+      const added = chatbotStorage.examples.addExample(user.id, {
         ...newExample,
-        order_index: examples.length,
+        order_index: (examples || []).length,
         is_active: true
       });
       
@@ -113,7 +113,7 @@ export default function ChatbotV2ExamplesPage() {
 
     setIsLoading(true);
     try {
-      const updated = chatbotV2Storage.examples.updateExample(user.id, editingExample.id, editingExample);
+      const updated = chatbotStorage.examples.updateExample(user.id, editingExample.id, editingExample);
       
       if (updated) {
         setExamples(prev => prev.map(ex => ex.id === updated.id ? updated : ex));
@@ -134,7 +134,7 @@ export default function ChatbotV2ExamplesPage() {
 
     setIsLoading(true);
     try {
-      const success = chatbotV2Storage.examples.deleteExample(user.id, exampleId);
+      const success = chatbotStorage.examples.deleteExample(user.id, exampleId);
       
       if (success) {
         setExamples(prev => prev.filter(ex => ex.id !== exampleId));
@@ -153,7 +153,7 @@ export default function ChatbotV2ExamplesPage() {
     if (!user?.id) return;
 
     try {
-      const success = chatbotV2Storage.examples.toggleExample(user.id, exampleId);
+      const success = await chatbotStorage.examples.toggleExample(user.id, exampleId);
       
       if (success) {
         setExamples(prev => prev.map(ex => 
@@ -172,7 +172,7 @@ export default function ChatbotV2ExamplesPage() {
 
     setIsLoading(true);
     try {
-      const installed = chatbotV2Storage.examples.installDefaultTemplates(user.id);
+      const installed = await chatbotStorage.examples.installDefaultTemplates(user.id);
       setExamples(prev => [...prev, ...installed]);
       showMessage('success', `${installed.length}개의 기본 템플릿이 설치되었습니다`);
     } catch (error) {
@@ -184,16 +184,16 @@ export default function ChatbotV2ExamplesPage() {
   };
 
   // 예시 내보내기
-  const handleExportExamples = () => {
+  const handleExportExamples = async () => {
     if (!user?.id) return;
 
     try {
-      const exportData = chatbotV2Storage.examples.exportExamples(user.id);
+      const exportData = await chatbotStorage.examples.exportExamples(user.id);
       const blob = new Blob([exportData], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `chatbot-v2-examples-${new Date().toISOString().split('T')[0]}.json`;
+      a.download = `chatbot-examples-${new Date().toISOString().split('T')[0]}.json`;
       a.click();
       URL.revokeObjectURL(url);
       
@@ -258,19 +258,19 @@ export default function ChatbotV2ExamplesPage() {
             <div className="text-center px-3">
               <p style={{ ...typography.body[5], color: semanticColors.text.tertiary }}>전체</p>
               <p style={{ ...typography.bodyBold[2], color: semanticColors.text.primary }}>
-                {examples.length}
+                {(examples || []).length}
               </p>
             </div>
             <div className="text-center px-3 border-l" style={{ borderColor: semanticColors.border.default }}>
               <p style={{ ...typography.body[5], color: semanticColors.text.tertiary }}>활성</p>
               <p style={{ ...typography.bodyBold[2], color: colors.sky[60] }}>
-                {examples.filter(ex => ex.is_active).length}
+                {(examples || []).filter(ex => ex.is_active).length}
               </p>
             </div>
             <div className="text-center px-3 border-l" style={{ borderColor: semanticColors.border.default }}>
               <p style={{ ...typography.body[5], color: semanticColors.text.tertiary }}>카테고리</p>
               <p style={{ ...typography.bodyBold[2], color: semanticColors.text.primary }}>
-                {categories.length}
+                {(categories || []).length}
               </p>
             </div>
           </div>
@@ -346,7 +346,7 @@ export default function ChatbotV2ExamplesPage() {
               }}
             >
               <option value="all">모든 카테고리</option>
-              {categories.map((cat) => (
+              {(categories || []).map((cat) => (
                 <option key={cat.id} value={cat.id}>{cat.name}</option>
               ))}
             </select>
@@ -401,9 +401,9 @@ export default function ChatbotV2ExamplesPage() {
                         }}>
                           {example.is_active ? '활성' : '비활성'}
                         </span>
-                        {example.tags.length > 0 && (
+                        {(example.tags || []).length > 0 && (
                           <div className="flex space-x-1">
-                            {example.tags.map((tag, index) => (
+                            {(example.tags || []).map((tag, index) => (
                               <span
                                 key={index}
                                 className="px-2 py-1 rounded text-xs"
@@ -507,12 +507,12 @@ export default function ChatbotV2ExamplesPage() {
               아직 등록된 예시가 없습니다
             </h3>
             <p style={{ ...typography.body[3], color: semanticColors.text.secondary }} className="mb-8 max-w-md mx-auto">
-              {examples.length === 0 
+              {(examples || []).length === 0 
                 ? "귀하의 병원 스타일에 맞는 응답 예시를 등록해보세요. 예시를 등록하면 챗봇이 더욱 정확하고 일관된 답변을 제공합니다."
                 : "검색 조건과 일치하는 예시가 없습니다"
               }
             </p>
-            {examples.length === 0 && (
+            {(examples || []).length === 0 && (
               <div className="flex justify-center gap-3">
                 <button
                   onClick={() => setShowAddForm(true)}
@@ -569,7 +569,7 @@ export default function ChatbotV2ExamplesPage() {
                     }}
                     className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   >
-                    {categories.map((category) => (
+                    {(categories || []).map((category) => (
                       <option key={category.id} value={category.id}>
                         {category.name}
                       </option>

@@ -10,7 +10,7 @@ import {
   type UserChatbotConfig
 } from '../../database/chatbot-supabase';
 
-export interface ChatbotV2UserExample {
+export interface ChatbotUserExample {
   id: string;
   user_id: string;
   category: string;          // 수술확인서, 진단서, 처방전 등
@@ -43,9 +43,9 @@ export interface ExampleTemplate {
 
 export class ExamplesStorage {
   /**
-   * ChatbotV2UserExample을 Supabase few_shots 형식으로 변환
+   * ChatbotUserExample을 Supabase few_shots 형식으로 변환
    */
-  private convertExampleToFewShot(example: ChatbotV2UserExample) {
+  private convertExampleToFewShot(example: ChatbotUserExample) {
     return {
       input: example.input_example,
       output: example.output_example,
@@ -56,9 +56,9 @@ export class ExamplesStorage {
   }
 
   /**
-   * Supabase few_shots를 ChatbotV2UserExample 형식으로 변환
+   * Supabase few_shots를 ChatbotUserExample 형식으로 변환
    */
-  private convertFewShotToExample(fewShot: any, userId: string, index: number): ChatbotV2UserExample {
+  private convertFewShotToExample(fewShot: any, userId: string, index: number): ChatbotUserExample {
     return {
       id: `${userId}_${index}`, // 임시 ID 생성
       user_id: userId,
@@ -140,7 +140,7 @@ export class ExamplesStorage {
   /**
    * 사용자별 예시 조회 (동기/비동기 겸용)
    */
-  getUserExamples(userId: string): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+  getUserExamples(userId: string): ChatbotUserExample[] | Promise<ChatbotUserExample[]> {
     if (typeof window !== 'undefined') {
       return this.getUserExamplesAsync(userId);
     }
@@ -152,7 +152,7 @@ export class ExamplesStorage {
   /**
    * 사용자별 예시 조회 (비동기 버전)
    */
-  async getUserExamplesAsync(userId: string): Promise<ChatbotV2UserExample[]> {
+  async getUserExamplesAsync(userId: string): Promise<ChatbotUserExample[]> {
     try {
       const userConfig = await getUserChatbotConfig(userId);
       
@@ -160,7 +160,7 @@ export class ExamplesStorage {
         return [];
       }
       
-      // Supabase few_shots를 ChatbotV2UserExample 형식으로 변환
+      // Supabase few_shots를 ChatbotUserExample 형식으로 변환
       return userConfig.few_shots.map((fewShot, index) => 
         this.convertFewShotToExample(fewShot, userId, index)
       );
@@ -173,7 +173,7 @@ export class ExamplesStorage {
   /**
    * 카테고리별 예시 조회
    */
-  getUserExamplesByCategory(userId: string, category: string): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+  getUserExamplesByCategory(userId: string, category: string): ChatbotUserExample[] | Promise<ChatbotUserExample[]> {
     if (typeof window !== 'undefined') {
       return this.getUserExamplesByCategoryAsync(userId, category);
     }
@@ -184,7 +184,7 @@ export class ExamplesStorage {
   /**
    * 카테고리별 예시 조회 (비동기 버전)
    */
-  async getUserExamplesByCategoryAsync(userId: string, category: string): Promise<ChatbotV2UserExample[]> {
+  async getUserExamplesByCategoryAsync(userId: string, category: string): Promise<ChatbotUserExample[]> {
     try {
       const allExamples = await this.getUserExamplesAsync(userId);
       return allExamples.filter(example => example.category === category);
@@ -197,7 +197,7 @@ export class ExamplesStorage {
   /**
    * 활성 예시만 조회
    */
-  getActiveExamples(userId: string): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+  getActiveExamples(userId: string): ChatbotUserExample[] | Promise<ChatbotUserExample[]> {
     if (typeof window !== 'undefined') {
       return this.getActiveExamplesAsync(userId);
     }
@@ -208,7 +208,7 @@ export class ExamplesStorage {
   /**
    * 활성 예시만 조회 (비동기 버전)
    */
-  async getActiveExamplesAsync(userId: string): Promise<ChatbotV2UserExample[]> {
+  async getActiveExamplesAsync(userId: string): Promise<ChatbotUserExample[]> {
     try {
       const allExamples = await this.getUserExamplesAsync(userId);
       return allExamples.filter(example => example.is_active);
@@ -221,7 +221,7 @@ export class ExamplesStorage {
   /**
    * 예시 추가
    */
-  addExample(userId: string, example: Omit<ChatbotV2UserExample, 'id' | 'user_id' | 'created_at' | 'updated_at'>): ChatbotV2UserExample | Promise<ChatbotV2UserExample> {
+  addExample(userId: string, example: Omit<ChatbotUserExample, 'id' | 'user_id' | 'created_at' | 'updated_at'>): ChatbotUserExample | Promise<ChatbotUserExample> {
     if (typeof window !== 'undefined') {
       return this.addExampleAsync(userId, example);
     }
@@ -237,15 +237,20 @@ export class ExamplesStorage {
   }
 
   /**
-   * 예시 추가 (비동기 버전)
+   * 예시 추가 (비동기 버전) - 에러 핸들링 개선
    */
-  async addExampleAsync(userId: string, example: Omit<ChatbotV2UserExample, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<ChatbotV2UserExample> {
+  async addExampleAsync(userId: string, example: Omit<ChatbotUserExample, 'id' | 'user_id' | 'created_at' | 'updated_at'>): Promise<ChatbotUserExample> {
     try {
+      // 입력 검증
+      if (!userId || !example.input_example || !example.output_example) {
+        throw new Error('필수 정보가 누락되었습니다 (사용자 ID, 입력 예시, 출력 예시)');
+      }
+
       const fewShot = {
         input: example.input_example,
         output: example.output_example,
-        category: example.category,
-        title: example.title,
+        category: example.category || 'general',
+        title: example.title || '예시',
         tags: example.tags || []
       };
 
@@ -259,6 +264,16 @@ export class ExamplesStorage {
       return addedExample;
     } catch (error) {
       console.error('❌ 예시 추가 실패:', error);
+      // 상세한 에러 메시지 제공
+      if (error instanceof Error) {
+        if (error.message.includes('User with clerk_user_id')) {
+          throw new Error('사용자를 찾을 수 없습니다. 로그인 상태를 확인해주세요.');
+        } else if (error.message.includes('permission denied')) {
+          throw new Error('데이터베이스 접근 권한이 없습니다.');
+        } else if (error.message.includes('invalid input syntax for type uuid')) {
+          throw new Error('사용자 ID 형식이 올바르지 않습니다.');
+        }
+      }
       throw error;
     }
   }
@@ -266,7 +281,7 @@ export class ExamplesStorage {
   /**
    * 예시 업데이트
    */
-  updateExample(userId: string, exampleId: string, updates: Partial<ChatbotV2UserExample>): ChatbotV2UserExample | Promise<ChatbotV2UserExample> {
+  updateExample(userId: string, exampleId: string, updates: Partial<ChatbotUserExample>): ChatbotUserExample | Promise<ChatbotUserExample> {
     if (typeof window !== 'undefined') {
       return this.updateExampleAsync(userId, exampleId, updates);
     }
@@ -290,8 +305,13 @@ export class ExamplesStorage {
   /**
    * 예시 업데이트 (비동기 버전)
    */
-  async updateExampleAsync(userId: string, exampleId: string, updates: Partial<ChatbotV2UserExample>): Promise<ChatbotV2UserExample> {
+  async updateExampleAsync(userId: string, exampleId: string, updates: Partial<ChatbotUserExample>): Promise<ChatbotUserExample> {
     try {
+      // 입력 검증
+      if (!userId || !exampleId) {
+        throw new Error('사용자 ID와 예시 ID가 필요합니다');
+      }
+
       // 현재 예시들을 가져와서 업데이트
       const currentExamples = await this.getUserExamplesAsync(userId);
       const exampleIndex = currentExamples.findIndex(ex => ex.id === exampleId);
@@ -315,6 +335,13 @@ export class ExamplesStorage {
       return updatedExample;
     } catch (error) {
       console.error('❌ 예시 업데이트 실패:', error);
+      if (error instanceof Error) {
+        if (error.message.includes('User with clerk_user_id')) {
+          throw new Error('사용자를 찾을 수 없습니다. 로그인 상태를 확인해주세요.');
+        } else if (error.message.includes('permission denied')) {
+          throw new Error('데이터베이스 접근 권한이 없습니다.');
+        }
+      }
       throw error;
     }
   }
@@ -335,6 +362,11 @@ export class ExamplesStorage {
    */
   async deleteExampleAsync(userId: string, exampleId: string): Promise<boolean> {
     try {
+      // 입력 검증
+      if (!userId || !exampleId) {
+        throw new Error('사용자 ID와 예시 ID가 필요합니다');
+      }
+
       // 현재 예시들을 가져와서 해당 예시 제거
       const currentExamples = await this.getUserExamplesAsync(userId);
       const filteredExamples = currentExamples.filter(ex => ex.id !== exampleId);
@@ -351,6 +383,13 @@ export class ExamplesStorage {
       return true;
     } catch (error) {
       console.error('❌ 예시 삭제 실패:', error);
+      if (error instanceof Error) {
+        if (error.message.includes('User with clerk_user_id')) {
+          throw new Error('사용자를 찾을 수 없습니다. 로그인 상태를 확인해주세요.');
+        } else if (error.message.includes('permission denied')) {
+          throw new Error('데이터베이스 접근 권한이 없습니다.');
+        }
+      }
       return false;
     }
   }
@@ -382,7 +421,7 @@ export class ExamplesStorage {
   /**
    * 예시 순서 변경
    */
-  reorderExamples(userId: string, exampleIds: string[]): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+  reorderExamples(userId: string, exampleIds: string[]): ChatbotUserExample[] | Promise<ChatbotUserExample[]> {
     if (typeof window !== 'undefined') {
       return this.reorderExamplesAsync(userId, exampleIds);
     }
@@ -393,7 +432,7 @@ export class ExamplesStorage {
   /**
    * 예시 순서 변경 (비동기 버전)
    */
-  async reorderExamplesAsync(userId: string, exampleIds: string[]): Promise<ChatbotV2UserExample[]> {
+  async reorderExamplesAsync(userId: string, exampleIds: string[]): Promise<ChatbotUserExample[]> {
     try {
       const currentExamples = await this.getUserExamplesAsync(userId);
       
@@ -407,7 +446,7 @@ export class ExamplesStorage {
           order_index: newIndex,
           updated_at: new Date().toISOString()
         };
-      }).filter(Boolean) as ChatbotV2UserExample[];
+      }).filter(Boolean) as ChatbotUserExample[];
       
       // Supabase 형식으로 변환하여 저장
       const fewShots = reorderedExamples.map(ex => this.convertExampleToFewShot(ex));
@@ -473,7 +512,7 @@ export class ExamplesStorage {
   /**
    * 예시 검색
    */
-  searchExamples(userId: string, query: string): ChatbotV2UserExample[] | Promise<ChatbotV2UserExample[]> {
+  searchExamples(userId: string, query: string): ChatbotUserExample[] | Promise<ChatbotUserExample[]> {
     if (typeof window !== 'undefined') {
       return this.searchExamplesAsync(userId, query);
     }
@@ -484,7 +523,7 @@ export class ExamplesStorage {
   /**
    * 예시 검색 (비동기 버전)
    */
-  async searchExamplesAsync(userId: string, query: string): Promise<ChatbotV2UserExample[]> {
+  async searchExamplesAsync(userId: string, query: string): Promise<ChatbotUserExample[]> {
     try {
       const examples = await this.getUserExamplesAsync(userId);
       const lowercaseQuery = query.toLowerCase();
@@ -565,7 +604,7 @@ export class ExamplesStorage {
       }
       
       // 백업의 예시들을 Supabase 형식으로 변환
-      const fewShots = backup.examples.map((example: ChatbotV2UserExample) => 
+      const fewShots = backup.examples.map((example: ChatbotUserExample) => 
         this.convertExampleToFewShot(example)
       );
       
@@ -575,6 +614,227 @@ export class ExamplesStorage {
     } catch (error) {
       console.error('❌ 백업 복원 실패:', error);
       throw new Error('백업 복원에 실패했습니다');
+    }
+  }
+
+  /**
+   * 예시 활성화/비활성화 토글
+   */
+  toggleExample(userId: string, exampleId: string): boolean | Promise<boolean> {
+    if (typeof window !== 'undefined') {
+      return this.toggleExampleAsync(userId, exampleId);
+    }
+    
+    return true; // 서버에서는 항상 성공
+  }
+
+  /**
+   * 예시 활성화/비활성화 토글 (비동기 버전)
+   */
+  async toggleExampleAsync(userId: string, exampleId: string): Promise<boolean> {
+    try {
+      // 현재 예시들을 가져와서 해당 예시 찾기
+      const currentExamples = await this.getUserExamplesAsync(userId);
+      const targetIndex = currentExamples.findIndex(ex => ex.id === exampleId);
+      
+      if (targetIndex === -1) {
+        throw new Error('예시를 찾을 수 없습니다');
+      }
+      
+      // 활성화 상태 토글
+      const updatedExamples = [...currentExamples];
+      updatedExamples[targetIndex] = {
+        ...updatedExamples[targetIndex],
+        is_active: !updatedExamples[targetIndex].is_active,
+        updated_at: new Date().toISOString()
+      };
+      
+      // Supabase 형식으로 변환하여 저장
+      const fewShots = updatedExamples.map(ex => this.convertExampleToFewShot(ex));
+      await updateUserFewShots(userId, fewShots);
+      
+      console.log('✅ 예시 상태 변경 완료');
+      return true;
+    } catch (error) {
+      console.error('❌ 예시 상태 변경 실패:', error);
+      return false;
+    }
+  }
+
+  /**
+   * 기본 예시 템플릿 설치
+   */
+  installDefaultTemplates(userId: string): ChatbotUserExample[] | Promise<ChatbotUserExample[]> {
+    if (typeof window !== 'undefined') {
+      return this.installDefaultTemplatesAsync(userId);
+    }
+    
+    return []; // 서버에서는 빈 배열 반환
+  }
+
+  /**
+   * 기본 예시 템플릿 설치 (비동기 버전)
+   */
+  async installDefaultTemplatesAsync(userId: string): Promise<ChatbotUserExample[]> {
+    try {
+      // 입력 검증
+      if (!userId) {
+        throw new Error('사용자 ID가 필요합니다');
+      }
+
+      const defaultTemplates: Omit<ChatbotUserExample, 'id' | 'user_id' | 'created_at' | 'updated_at'>[] = [
+        {
+          category: 'diagnosis_certificate',
+          title: '시력검사 결과 진단서 작성 예시',
+          input_example: `환자가 시력 저하로 내원했습니다. 진단서를 작성해주세요.
+환자명: 김철수
+나이: 45세
+주요 증상: 원거리 시력 저하, 눈의 피로감
+검사 결과: 우안 0.3, 좌안 0.4 (나안 시력)`,
+          output_example: `진단서
+
+환자명: 김철수 (45세)
+진단명: 굴절이상 (H52.9)
+진료일: 2024년 1월 15일
+
+소견: 
+- 나안시력: 우안 0.3, 좌안 0.4
+- 양안 근시로 인한 시력저하 확인
+- 안저검사상 특이소견 없음
+- 교정시력: 우안 1.0, 좌안 1.0
+
+치료 의견: 안경 처방 및 정기적인 시력 검진 권고
+
+○○안과의원 원장 ○○○`,
+          order_index: 0,
+          is_active: true,
+          tags: ['진단서', '시력', '굴절이상']
+        },
+        {
+          category: 'prescription',
+          title: '안약 처방전 작성 예시',
+          input_example: `안구건조증 환자의 처방전을 작성해주세요.
+환자명: 이영희
+나이: 55세
+증상: 눈 건조함, 이물감, 충혈`,
+          output_example: `처방전
+
+환자명: 이영희 (55세)
+진단명: 안구건조증 (H04.12)
+
+처방:
+1. 히알루론산 점안액 0.1% 1병 1일 4회 점안 30일분
+2. 카르복시메틸셀룰로스 점안액 0.5% 1병 1일 6회 점안 30일분
+
+사용법: 
+- 점안 전 손을 깨끗이 씻을 것
+- 점안 후 1-2분간 눈을 감고 있을 것
+- 렌즈 착용 시 제거 후 점안할 것
+
+주의사항: 개봉 후 1개월 이내 사용, 냉장 보관
+
+○○안과의원 ○○○`,
+          order_index: 1,
+          is_active: true,
+          tags: ['처방전', '안구건조증', '점안액']
+        },
+        {
+          category: 'surgery_certificate',
+          title: '백내장 수술확인서 작성 예시',
+          input_example: `백내장 수술을 받은 환자의 수술확인서를 작성해주세요.
+환자명: 박민수
+수술일: 2024-01-20
+수술명: 백내장적출술 및 인공수정체삽입술 (우안)`,
+          output_example: `수술확인서
+
+환자명: 박민수
+수술일: 2024년 1월 20일
+수술명: 백내장적출술 및 인공수정체삽입술 (우안)
+진단명: 노인성 백내장 (H25.9)
+
+수술 소견: 
+- 우안 노인성 백내장으로 초음파 유화술을 이용한 백내장적출술 시행
+- 접힘식 인공수정체 (+20.0D) 삽입 완료
+- 수술 합병증 없이 성공적으로 완료
+
+입원기간: 당일 수술 (외래)
+수술 후 경과: 양호
+
+위와 같이 수술을 시행하였음을 확인합니다.
+
+○○안과의원 원장 ○○○`,
+          order_index: 2,
+          is_active: true,
+          tags: ['수술확인서', '백내장', '인공수정체']
+        }
+      ];
+
+      const installedExamples: ChatbotUserExample[] = [];
+      
+      for (let i = 0; i < defaultTemplates.length; i++) {
+        const template = defaultTemplates[i];
+        const addedExample = await this.addExampleAsync(userId, template);
+        installedExamples.push(addedExample);
+      }
+      
+      console.log(`✅ ${installedExamples.length}개의 기본 템플릿 설치 완료`);
+      return installedExamples;
+    } catch (error) {
+      console.error('❌ 기본 템플릿 설치 실패:', error);
+      if (error instanceof Error) {
+        if (error.message.includes('User with clerk_user_id')) {
+          throw new Error('사용자를 찾을 수 없습니다. 로그인 상태를 확인해주세요.');
+        } else if (error.message.includes('permission denied')) {
+          throw new Error('데이터베이스 접근 권한이 없습니다.');
+        } else if (error.message.includes('필수 정보가 누락되었습니다')) {
+          throw new Error('템플릿 데이터에 오류가 있습니다.');
+        }
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * 예시 데이터 JSON 내보내기
+   */
+  exportExamples(userId: string): string | Promise<string> {
+    if (typeof window !== 'undefined') {
+      return this.exportExamplesAsync(userId);
+    }
+    
+    return JSON.stringify({
+      version: '2.0',
+      timestamp: new Date().toISOString(),
+      user_id: userId,
+      examples: []
+    }, null, 2);
+  }
+
+  /**
+   * 예시 데이터 JSON 내보내기 (비동기 버전)
+   */
+  async exportExamplesAsync(userId: string): Promise<string> {
+    try {
+      const examples = await this.getUserExamplesAsync(userId);
+      const categories = this.createDefaultCategories();
+      
+      const exportData = {
+        version: '2.0',
+        timestamp: new Date().toISOString(),
+        user_id: userId,
+        examples,
+        categories,
+        stats: {
+          total_examples: examples.length,
+          active_examples: examples.filter(ex => ex.is_active).length,
+          categories_used: [...new Set(examples.map(ex => ex.category))].length
+        }
+      };
+      
+      return JSON.stringify(exportData, null, 2);
+    } catch (error) {
+      console.error('❌ 예시 내보내기 실패:', error);
+      throw error;
     }
   }
 }

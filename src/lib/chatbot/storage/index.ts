@@ -12,14 +12,14 @@ export {
 export {
   SystemConfigStorage,
   systemConfigStorage,
-  type ChatbotV2SystemConfig,
-  type ChatbotV2ProviderConfig
+  type ChatbotSystemConfig,
+  type ChatbotProviderConfig
 } from './system-config-storage';
 
 export {
   ExamplesStorage,
   examplesStorage,
-  type ChatbotV2UserExample,
+  type ChatbotUserExample,
   type ExampleCategory,
   type ExampleTemplate
 } from './examples-storage';
@@ -32,7 +32,7 @@ import { examplesStorage } from './examples-storage';
  * 통합 스토리지 매니저
  * 모든 스토리지 기능을 한 곳에서 접근
  */
-export class ChatbotV2Storage {
+export class ChatbotStorage {
   public readonly system = systemConfigStorage;
   public readonly systemConfig = systemConfigStorage;  // 별칭 추가
   public readonly examples = examplesStorage;
@@ -191,7 +191,7 @@ export class ChatbotV2Storage {
       
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && key.startsWith('chatbotv2_')) {
+        if (key && key.startsWith('chatbot_')) {
           const value = localStorage.getItem(key) || '';
           const size = key.length + value.length;
           
@@ -222,4 +222,4 @@ export class ChatbotV2Storage {
 /**
  * 챗봇 V2 통합 스토리지 인스턴스
  */
-export const chatbotV2Storage = new ChatbotV2Storage();
+export const chatbotStorage = new ChatbotStorage();

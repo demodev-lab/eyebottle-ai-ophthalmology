@@ -64,7 +64,7 @@ const menuItems: MenuItem[] = [
   // Beta features
   {
     name: '아이보틀 챗봇',
-    href: '/chatbotv2',
+    href: '/chatbot',
     icon: ChatBubbleLeftRightIcon,
     description: '수술확인서·진단서 자동 생성',
     status: 'beta'
@@ -124,7 +124,7 @@ const menuItems: MenuItem[] = [
 const adminMenuItems: MenuItem[] = [
   {
     name: '챗봇 관리',
-    href: '/chatbotv2/admin',
+    href: '/chatbot/admin',
     icon: ChatBubbleLeftRightIcon,
     description: '프롬프트 편집, API 설정',
     status: 'active'

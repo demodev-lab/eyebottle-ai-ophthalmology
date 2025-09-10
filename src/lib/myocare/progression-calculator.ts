@@ -24,8 +24,14 @@ export function calculateProgressionBetween(
   
   // 최소 검사 간격 체크
   if (daysDiff < DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS) {
-    console.log('[Progression] 검사 간격이 너무 짧음:', daysDiff, '일');
-    return { se_od: undefined, se_os: undefined, al_od: undefined, al_os: undefined };
+    console.warn('[Progression] ⚠️ 검사 간격이 너무 짧습니다:', daysDiff, '일 (최소 7일 필요)');
+    return { 
+      se_od: undefined, 
+      se_os: undefined, 
+      al_od: undefined, 
+      al_os: undefined,
+      warning: `검사 간격이 ${daysDiff}일로 너무 짧습니다. 최소 7일 이상의 간격이 필요합니다.`
+    };
   }
   
   const yearsDiff = daysDiff / DATE_CONSTANTS.DAYS_IN_YEAR;

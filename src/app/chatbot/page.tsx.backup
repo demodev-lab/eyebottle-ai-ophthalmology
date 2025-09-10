@@ -2,9 +2,9 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useUser } from '@clerk/nextjs';
-import { chatbotV2Storage } from '@/lib/chatbot-v2/storage';
-import { UsageIndicator, UsageIndicatorCompact } from '@/components/chatbot-v2/usage-indicator';
-import type { ChatbotV2SystemConfig, ChatbotV2ProviderConfig } from '@/lib/chatbot-v2/storage';
+import { chatbotStorage } from '@/lib/chatbot/storage';
+import { UsageIndicator, UsageIndicatorCompact } from '@/components/chatbot/usage-indicator';
+import type { ChatbotSystemConfig, ChatbotProviderConfig } from '@/lib/chatbot/storage';
 
 interface ChatMessage {
   id: string;
@@ -22,13 +22,13 @@ interface DailyUsageInfo {
   resetAt: string;
 }
 
-export default function ChatbotV2Page() {
+export default function ChatbotPage() {
   const { user, isLoaded } = useUser();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [inputMessage, setInputMessage] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [systemConfig, setSystemConfig] = useState<ChatbotV2SystemConfig | null>(null);
-  const [providerConfig, setProviderConfig] = useState<ChatbotV2ProviderConfig | null>(null);
+  const [systemConfig, setSystemConfig] = useState<ChatbotSystemConfig | null>(null);
+  const [providerConfig, setProviderConfig] = useState<ChatbotProviderConfig | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [dailyUsage, setDailyUsage] = useState<DailyUsageInfo | null>(null);
   const [usageError, setUsageError] = useState<string | null>(null);
@@ -39,8 +39,8 @@ export default function ChatbotV2Page() {
   // 초기 설정 로드
   useEffect(() => {
     try {
-      const config = chatbotV2Storage.system.getSystemConfig();
-      const provider = chatbotV2Storage.system.getProviderConfig();
+      const config = chatbotStorage.system.getSystemConfig();
+      const provider = chatbotStorage.system.getProviderConfig();
       
       setSystemConfig(config);
       setProviderConfig(provider);
@@ -59,7 +59,7 @@ export default function ChatbotV2Page() {
 
       try {
         console.log('📊 사용량 정보 로드 중...');
-        const response = await fetch('/api/chatbot-v2?action=usage');
+        const response = await fetch('/api/chatbot?action=usage');
         
         if (!response.ok) {
           throw new Error(`HTTP ${response.status}`);
@@ -155,7 +155,7 @@ export default function ChatbotV2Page() {
         console.log('📋 시스템 설정 포함: 프롬프트 길이', systemConfig.system_prompt?.length, '자');
       }
 
-      const response = await fetch('/api/chatbot-v2', {
+      const response = await fetch('/api/chatbot', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -285,7 +285,7 @@ export default function ChatbotV2Page() {
               🗑️ 대화 초기화
             </button>
             <a
-              href="/chatbotv2/admin"
+              href="/chatbot/admin"
               className="px-3 py-1 text-sm text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors"
             >
               ⚙️ 설정

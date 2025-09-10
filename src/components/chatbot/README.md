@@ -1,9 +1,9 @@
-# ChatbotV2 컴포넌트 구조
+# Chatbot 컴포넌트 구조
 
 ## 📁 폴더 구조
 
 ```
-chatbot-v2/
+chatbot/
 ├── chat/              # 채팅 관련 컴포넌트
 │   ├── ChatMessage.tsx    # 메시지 버블 컴포넌트
 │   ├── ChatInput.tsx      # 입력창 컴포넌트
@@ -43,5 +43,5 @@ import {
   ChatMessage, 
   ChatInput, 
   UsageIndicator 
-} from '@/components/chatbot-v2';
+} from '@/components/chatbot';
 ```

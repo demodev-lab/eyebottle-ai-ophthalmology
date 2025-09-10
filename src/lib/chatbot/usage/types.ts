@@ -80,9 +80,9 @@ export interface UsageStats {
  * localStorage 저장 키
  */
 export const USAGE_STORAGE_KEYS = {
-  DAILY_USAGE: 'chatbot-v2-daily-usage',
-  USAGE_HISTORY: 'chatbot-v2-usage-history',
-  USER_SETTINGS: 'chatbot-v2-usage-settings'
+  DAILY_USAGE: 'chatbot-daily-usage',
+  USAGE_HISTORY: 'chatbot-usage-history',
+  USER_SETTINGS: 'chatbot-usage-settings'
 } as const;
 
 /**
