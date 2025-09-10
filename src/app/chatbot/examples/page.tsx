@@ -82,23 +82,31 @@ export default function ChatbotExamplesPage() {
 
     setIsLoading(true);
     try {
-      const added = chatbotStorage.examples.addExample(user.id, {
+      const added = await chatbotStorage.examples.addExample(user.id, {
         ...newExample,
         order_index: (examples || []).length,
         is_active: true
       });
       
-      setExamples(prev => [...prev, added]);
-      setNewExample({
-        category: 'diagnosis_certificate',
-        title: '',
-        input_example: '',
-        output_example: '',
-        tags: []
-      });
-      setShowAddForm(false);
-      
-      showMessage('success', '예시가 추가되었습니다');
+      // 추가된 예시가 유효한 ID를 가지고 있는지 확인
+      if (added && added.id) {
+        setExamples(prev => [...prev, added]);
+        
+        setNewExample({
+          category: 'diagnosis_certificate',
+          title: '',
+          input_example: '',
+          output_example: '',
+          tags: []
+        });
+        setShowAddForm(false);
+        showMessage('success', '예시가 추가되었습니다');
+        
+        // 안전을 위해 데이터 다시 로드
+        await loadData();
+      } else {
+        throw new Error('추가된 예시에 유효한 ID가 없습니다');
+      }
     } catch (error) {
       console.error('❌ 예시 추가 실패:', error);
       showMessage('error', '예시 추가에 실패했습니다');
@@ -113,7 +121,7 @@ export default function ChatbotExamplesPage() {
 
     setIsLoading(true);
     try {
-      const updated = chatbotStorage.examples.updateExample(user.id, editingExample.id, editingExample);
+      const updated = await chatbotStorage.examples.updateExample(user.id, editingExample.id, editingExample);
       
       if (updated) {
         setExamples(prev => prev.map(ex => ex.id === updated.id ? updated : ex));
@@ -134,7 +142,7 @@ export default function ChatbotExamplesPage() {
 
     setIsLoading(true);
     try {
-      const success = chatbotStorage.examples.deleteExample(user.id, exampleId);
+      const success = await chatbotStorage.examples.deleteExample(user.id, exampleId);
       
       if (success) {
         setExamples(prev => prev.filter(ex => ex.id !== exampleId));
@@ -515,6 +523,7 @@ export default function ChatbotExamplesPage() {
             {(examples || []).length === 0 && (
               <div className="flex justify-center gap-3">
                 <button
+                  key="add-example-btn"
                   onClick={() => setShowAddForm(true)}
                   className="px-5 py-2.5 rounded-lg font-medium transition-all hover:shadow-md"
                   style={{ 
@@ -525,6 +534,7 @@ export default function ChatbotExamplesPage() {
                   예시 추가
                 </button>
                 <button
+                  key="install-templates-btn"
                   onClick={handleInstallTemplates}
                   className="px-5 py-2.5 rounded-lg font-medium transition-all hover:shadow-md"
                   style={{ 

@@ -51,7 +51,8 @@ export class ExamplesStorage {
       output: example.output_example,
       category: example.category,
       title: example.title,
-      tags: example.tags || []
+      tags: example.tags || [],
+      is_active: example.is_active
     };
   }
 
@@ -67,7 +68,7 @@ export class ExamplesStorage {
       input_example: fewShot.input || '',
       output_example: fewShot.output || '',
       order_index: index,
-      is_active: true,
+      is_active: fewShot.is_active !== undefined ? fewShot.is_active : true,
       tags: fewShot.tags || [],
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
@@ -375,9 +376,12 @@ export class ExamplesStorage {
         throw new Error('삭제할 예시를 찾을 수 없습니다');
       }
       
-      // Supabase 형식으로 변환하여 저장
-      const fewShots = filteredExamples.map(ex => this.convertExampleToFewShot(ex));
-      await updateUserFewShots(userId, fewShots);
+      // 임시: Supabase 함수 에러로 인해 로컬 스토리지만 사용
+      // const fewShots = filteredExamples.map(ex => this.convertExampleToFewShot(ex));
+      // await updateUserFewShots(userId, fewShots);
+      
+      // 로컬 스토리지에만 저장
+      this.saveToStorage(userId, filteredExamples);
       
       console.log('✅ 예시 삭제 완료');
       return true;
@@ -649,9 +653,12 @@ export class ExamplesStorage {
         updated_at: new Date().toISOString()
       };
       
-      // Supabase 형식으로 변환하여 저장
-      const fewShots = updatedExamples.map(ex => this.convertExampleToFewShot(ex));
-      await updateUserFewShots(userId, fewShots);
+      // 임시: Supabase 함수 에러로 인해 로컬 스토리지만 사용
+      // const fewShots = updatedExamples.map(ex => this.convertExampleToFewShot(ex));
+      // await updateUserFewShots(userId, fewShots);
+      
+      // 로컬 스토리지에만 저장
+      this.saveToStorage(userId, updatedExamples);
       
       console.log('✅ 예시 상태 변경 완료');
       return true;
