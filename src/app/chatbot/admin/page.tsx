@@ -76,8 +76,13 @@ export default function ChatbotAdminPage() {
       
       setSystemConfig(config);
       setSystemPrompt(config.system_prompt);
-      setMedicalCriteria(config.medical_criteria);
-      
+      setMedicalCriteria(config.medical_criteria || {
+        disability: '',
+        military: '',
+        driving: '',
+        injury: ''
+      });
+
       setProviderConfig(provider);
       setPrimaryProvider(provider.primary_provider);
       setFallbackEnabled(provider.fallback_enabled);
@@ -227,7 +232,12 @@ export default function ChatbotAdminPage() {
       
       setSystemConfig(config);
       setSystemPrompt(config.system_prompt);
-      setMedicalCriteria(config.medical_criteria);
+      setMedicalCriteria(config.medical_criteria || {
+        disability: '',
+        military: '',
+        driving: '',
+        injury: ''
+      });
       setProviderConfig(provider);
       setPrimaryProvider(provider.primary_provider);
       setFallbackEnabled(provider.fallback_enabled);
@@ -521,7 +531,7 @@ export default function ChatbotAdminPage() {
               ) : (
                 <div className="bg-gray-50 rounded-lg p-4">
                   <pre className="whitespace-pre-wrap text-sm text-gray-700">
-                    {systemConfig?.medical_criteria[activeMedicalTab]}
+                    {systemConfig?.medical_criteria?.[activeMedicalTab] || ''}
                   </pre>
                 </div>
               )}

@@ -738,8 +738,21 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      add_user_few_shot_by_clerk_id: {
+        Args: { p_clerk_user_id: string; p_few_shot: Json }
+        Returns: {
+          created_at: string
+          daily_limit: number
+          daily_usage_count: number
+          few_shots: Json
+          id: string
+          last_reset_at: string
+          updated_at: string
+          user_id: string
+        }[]
+      }
       get_internal_user_id: {
-        Args: { clerk_id: string }
+        Args: { p_clerk_user_id: string }
         Returns: string
       }
       get_user_chatbot_config_by_clerk_id: {
@@ -766,6 +779,24 @@ export type Database = {
       reset_user_chatbot_usage: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      upsert_user_chatbot_config_by_clerk_id: {
+        Args: {
+          p_clerk_user_id: string
+          p_daily_limit?: number
+          p_daily_usage_count?: number
+          p_few_shots?: Json
+        }
+        Returns: {
+          created_at: string
+          daily_limit: number
+          daily_usage_count: number
+          few_shots: Json
+          id: string
+          last_reset_at: string
+          updated_at: string
+          user_id: string
+        }[]
       }
     }
     Enums: {

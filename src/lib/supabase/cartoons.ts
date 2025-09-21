@@ -233,7 +233,7 @@ export async function incrementViewCount(id: string): Promise<void> {
 // 댓글 조회
 export async function getCommentsByCartoonId(cartoonId: string): Promise<Comment[]> {
   console.log('💬 댓글 목록 조회:', cartoonId);
-  
+
   try {
     const supabase = createClient();
     const { data, error } = await supabase
@@ -244,14 +244,16 @@ export async function getCommentsByCartoonId(cartoonId: string): Promise<Comment
 
     if (error) {
       console.error('❌ 댓글 조회 실패:', error);
-      throw error;
+      // 댓글 조회 실패 시 빈 배열 반환 (사용자 경험을 위해)
+      return [];
     }
 
     console.log('✅ 댓글 조회 성공:', data?.length || 0, '개');
     return data || [];
   } catch (error) {
     console.error('❌ 댓글 조회 중 오류:', error);
-    throw error;
+    // 댓글 조회 실패 시 빈 배열 반환 (사용자 경험을 위해)
+    return [];
   }
 }
 

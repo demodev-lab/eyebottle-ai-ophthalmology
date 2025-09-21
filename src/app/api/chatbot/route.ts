@@ -133,7 +133,7 @@ export async function POST(request: NextRequest) {
     }
     
     // 6. 챗봇 응답 생성
-    const chatbot = getChatbotV2();
+    const chatbot = getChatbot();
     const response = provider_preference 
       ? await chatbot.generateResponseWithProvider({ ...chatbotRequest, provider: provider_preference })
       : await chatbot.generateResponse(chatbotRequest);
@@ -219,7 +219,7 @@ export async function GET(request: NextRequest) {
     const { searchParams } = new URL(request.url);
     const action = searchParams.get('action');
     
-    const chatbot = getChatbotV2();
+    const chatbot = getChatbot();
     
     switch (action) {
       case 'status':
