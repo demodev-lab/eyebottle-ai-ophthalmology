@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import {
@@ -70,7 +70,12 @@ export default function CartoonDetailPage() {
   });
   const [isCommentSubmitting, setIsCommentSubmitting] = useState(false);
 
+  // 조회수 증가 중복 방지를 위한 ref
+  const viewCountIncremented = useRef(false);
+
   useEffect(() => {
+    // cartoonId가 변경될 때마다 조회수 증가 플래그 초기화
+    viewCountIncremented.current = false;
     loadCartoonData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cartoonId]);
@@ -107,9 +112,12 @@ export default function CartoonDetailPage() {
       
       setCartoon(cartoonData);
       console.log('✅ 만화 데이터 로드 완료:', cartoonData.title);
-      
-      // 조회수 증가
-      await incrementViewCount(cartoonId);
+
+      // 조회수 증가 (한 번만 실행)
+      if (!viewCountIncremented.current) {
+        await incrementViewCount(cartoonId);
+        viewCountIncremented.current = true;
+      }
       
       // 댓글 로드
       const cartoonComments = await getCommentsByCartoonId(cartoonId);
