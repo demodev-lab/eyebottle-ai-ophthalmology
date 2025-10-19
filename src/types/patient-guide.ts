@@ -6,28 +6,28 @@ export interface PatientGuide {
   id: string; // UUID v4 (Supabase 호환)
   title: string;
   description: string;
-  
+
   // 분류 체계
   category: GuideCategory; // 카테고리 (하나만 선택)
   tags: string[]; // 태그 (질환, 검색용 태그 등 복수 선택)
-  
+
   // 파일 정보
   files: GuideFile[]; // 여러 파일 지원 (PDF, 이미지 등)
 
   // YouTube 링크 (선택적)
   youtubeUrl?: string;
-  
+
   // 메타데이터
   viewCount: number;
   downloadCount: number;
   isPublished: boolean; // 공개/비공개
   order: number; // 정렬 순서
-  
+
   // 타임스탬프 (ISO 문자열로 저장)
   createdAt: string;
   updatedAt: string;
   createdBy?: string; // 관리자 식별용
-  
+
   // Supabase 마이그레이션 대비
   version?: number; // 버전 관리
   previousVersionId?: string; // 이전 버전 참조
@@ -42,6 +42,7 @@ export interface GuideFile {
   size?: number; // bytes
   mimeType?: string;
   thumbnailUrl?: string; // PDF 첫 페이지 썸네일
+  storagePath?: string | null; // Supabase Storage 경로 (bucket/key)
   uploadedAt?: string;
 }
 
@@ -52,7 +53,7 @@ export enum GuideCategory {
   MEDICATION = 'medication', // 약물 사용법
   DISEASE_INFO = 'disease_info', // 질환 정보
   LIFESTYLE = 'lifestyle', // 생활 습관
-  EXAMINATION = 'examination' // 검사 안내
+  EXAMINATION = 'examination', // 검사 안내
 }
 
 // 카테고리 한글 레이블
@@ -149,7 +150,12 @@ export interface FileUploadResponse {
 }
 
 // 관리자 액션 타입
-export type AdminAction = 'create' | 'update' | 'delete' | 'publish' | 'unpublish';
+export type AdminAction =
+  | 'create'
+  | 'update'
+  | 'delete'
+  | 'publish'
+  | 'unpublish';
 
 // 기본 태그 목록 (질환 + 기타 태그)
 export const DEFAULT_GUIDE_TAGS = [

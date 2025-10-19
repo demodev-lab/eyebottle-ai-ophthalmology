@@ -10,11 +10,11 @@ const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY!;
 
 export async function POST(request: Request) {
   console.log('🔧 데이터베이스 설정 시작...');
-  
+
   try {
     // Service Role Key를 사용하여 관리자 권한으로 접근
     const supabase = createClient(supabaseUrl, supabaseServiceKey);
-    
+
     // 기본 테이블 생성 SQL
     const createTablesSQL = `
       -- 안전한 UUID 생성용 (gen_random_uuid)
@@ -39,7 +39,6 @@ export async function POST(request: Request) {
       create table if not exists public.user_chatbot_config (
         id uuid default gen_random_uuid() primary key,
         user_id text not null unique,
-        few_shots jsonb not null default '[]'::jsonb,
         daily_usage_count integer not null default 0 check (daily_usage_count >= 0),
         daily_limit integer not null default 50 check (daily_limit > 0),
         last_reset_at timestamptz not null default now(),
@@ -52,29 +51,33 @@ export async function POST(request: Request) {
     `;
 
     console.log('📊 테이블 생성 중...');
-    const { error: tablesError } = await supabase.rpc('exec_sql', { sql: createTablesSQL });
-    
+    const { error: tablesError } = await supabase.rpc('exec_sql', {
+      sql: createTablesSQL,
+    });
+
     if (tablesError) {
       // RPC가 없다면 직접 실행 시도
       console.log('⚠️ RPC 함수가 없어 직접 실행 시도...');
-      
+
       // 각 테이블을 개별적으로 생성
       const { error: configError } = await supabase
         .from('chatbot_config')
         .select('id')
         .limit(1);
-      
+
       if (configError && configError.code === '42P01') {
         return NextResponse.json({
           success: false,
-          error: 'Database tables do not exist and cannot be created via API. Please run the migration in Supabase dashboard.',
-          suggestion: 'Copy the SQL from supabase/migrations/20250903_create_min_chatbot_config.sql and run it in the Supabase SQL editor.'
+          error:
+            'Database tables do not exist and cannot be created via API. Please run the migration in Supabase dashboard.',
+          suggestion:
+            'Copy the SQL from supabase/migrations/20250903_create_min_chatbot_config.sql and run it in the Supabase SQL editor.',
         });
       }
     }
 
     console.log('🔧 함수 생성 중...');
-    
+
     // 필수 함수들 생성
     const createFunctionsSQL = `
       -- updated_at 자동 갱신 트리거 함수
@@ -147,9 +150,11 @@ export async function POST(request: Request) {
     `;
 
     // 함수가 있는지 확인하고 생성
-    const { data: functions, error: functionsError } = await supabase
-      .rpc('increment_user_chatbot_usage', { p_user_id: 'test' });
-    
+    const { data: functions, error: functionsError } = await supabase.rpc(
+      'increment_user_chatbot_usage',
+      { p_user_id: 'test' },
+    );
+
     if (functionsError) {
       console.log('⚠️ 함수가 없어 생성이 필요함');
     } else {
@@ -170,10 +175,11 @@ export async function POST(request: Request) {
         .from('chatbot_config')
         .insert({
           name: 'default',
-          system_prompt: '당신은 안과 진료 보조 챗봇입니다. 의사의 설명을 명확하고 안전하게 정리합니다.',
+          system_prompt:
+            '당신은 안과 진료 보조 챗봇입니다. 의사의 설명을 명확하고 안전하게 정리합니다.',
           medical_standards: [],
           primary_provider: 'gemini',
-          provider_order: ['gemini', 'openai']
+          provider_order: ['gemini', 'openai'],
         });
 
       if (insertError) {
@@ -186,30 +192,36 @@ export async function POST(request: Request) {
     }
 
     console.log('🎉 데이터베이스 설정 완료!');
-    
+
     return NextResponse.json({
       success: true,
       message: '데이터베이스 설정이 완료되었습니다.',
       tables: ['chatbot_config', 'user_chatbot_config'],
-      functions: ['increment_user_chatbot_usage', 'reset_user_chatbot_usage']
+      functions: ['increment_user_chatbot_usage', 'reset_user_chatbot_usage'],
     });
-
   } catch (error: any) {
     console.error('❌ 데이터베이스 설정 실패:', error);
-    
-    return NextResponse.json({
-      success: false,
-      error: error.message || '데이터베이스 설정에 실패했습니다.',
-      details: process.env.NODE_ENV === 'development' ? error.stack : undefined
-    }, { status: 500 });
+
+    return NextResponse.json(
+      {
+        success: false,
+        error: error.message || '데이터베이스 설정에 실패했습니다.',
+        details:
+          process.env.NODE_ENV === 'development' ? error.stack : undefined,
+      },
+      { status: 500 },
+    );
   }
 }
 
 export async function GET(request: Request) {
   try {
     // Anon key로 기본 연결 테스트
-    const supabase = createClient(supabaseUrl, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!);
-    
+    const supabase = createClient(
+      supabaseUrl,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    );
+
     // 테이블 존재 여부 확인
     const { data: configData, error: configError } = await supabase
       .from('chatbot_config')
@@ -227,20 +239,22 @@ export async function GET(request: Request) {
         chatbot_config: {
           exists: !configError || configError.code !== '42P01',
           error: configError?.message,
-          accessible: !configError
+          accessible: !configError,
         },
         user_chatbot_config: {
           exists: !userConfigError || userConfigError.code !== '42P01',
           error: userConfigError?.message,
-          accessible: !userConfigError
-        }
-      }
+          accessible: !userConfigError,
+        },
+      },
     });
-
   } catch (error: any) {
-    return NextResponse.json({
-      database_status: 'error',
-      error: error.message
-    }, { status: 500 });
+    return NextResponse.json(
+      {
+        database_status: 'error',
+        error: error.message,
+      },
+      { status: 500 },
+    );
   }
 }

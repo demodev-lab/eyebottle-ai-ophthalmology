@@ -9,11 +9,15 @@ import {
   getUserChatbotConfig,
   updateUserFewShots,
   type ChatbotConfig,
-  type UserChatbotConfig
+  type UserChatbotConfig,
+  type UserFewShot,
 } from '../../database/chatbot-supabase';
 
 import { LocalStorageManager } from '../storage/local-storage-manager';
-import type { ChatbotSystemConfig, ChatbotProviderConfig } from '../storage/system-config-storage';
+import type {
+  ChatbotSystemConfig,
+  ChatbotProviderConfig,
+} from '../storage/system-config-storage';
 import type { ChatbotUserExample } from '../storage/examples-storage';
 
 export interface MigrationResult {
@@ -38,23 +42,29 @@ export class DataMigrator {
    */
   private readLocalStorageData(): LocalStorageData {
     const data: LocalStorageData = {
-      userExamples: {}
+      userExamples: {},
     };
 
     try {
       // 시스템 설정 읽기
-      const configManager = new LocalStorageManager<ChatbotSystemConfig>('chatbot_config');
+      const configManager = new LocalStorageManager<ChatbotSystemConfig>(
+        'chatbot_config',
+      );
       data.systemConfig = configManager.get('default') || undefined;
 
       // 제공자 설정 읽기
-      const providerManager = new LocalStorageManager<ChatbotProviderConfig>('chatbot_provider');
+      const providerManager = new LocalStorageManager<ChatbotProviderConfig>(
+        'chatbot_provider',
+      );
       data.providerConfig = providerManager.get('default') || undefined;
 
       // 사용자 예시 읽기 (여러 사용자)
-      const examplesManager = new LocalStorageManager<ChatbotUserExample[]>('chatbot_examples');
+      const examplesManager = new LocalStorageManager<ChatbotUserExample[]>(
+        'chatbot_examples',
+      );
       const allKeys = examplesManager.getAllKeys();
-      
-      allKeys.forEach(key => {
+
+      allKeys.forEach((key) => {
         const examples = examplesManager.get(key);
         if (examples && examples.length > 0) {
           const userId = examples[0]?.user_id || key;
@@ -65,9 +75,8 @@ export class DataMigrator {
       console.log('📖 localStorage 데이터 읽기 완료:', {
         hasSystemConfig: !!data.systemConfig,
         hasProviderConfig: !!data.providerConfig,
-        userCount: Object.keys(data.userExamples).length
+        userCount: Object.keys(data.userExamples).length,
       });
-
     } catch (error) {
       console.error('❌ localStorage 데이터 읽기 실패:', error);
     }
@@ -79,31 +88,31 @@ export class DataMigrator {
    * ChatbotSystemConfig를 Supabase ChatbotConfig로 변환
    */
   private convertSystemConfigToSupabase(
-    systemConfig: ChatbotSystemConfig, 
-    providerConfig?: ChatbotProviderConfig
+    systemConfig: ChatbotSystemConfig,
+    providerConfig?: ChatbotProviderConfig,
   ): Partial<ChatbotConfig> {
     // medical_criteria 객체를 medical_standards JSONB 배열로 변환
     const medicalStandards = [
       {
         title: '시각장애 등급 기준',
         description: systemConfig.medical_criteria.disability,
-        reference_url: ''
+        reference_url: '',
       },
       {
         title: '병역판정 시력 기준',
         description: systemConfig.medical_criteria.military,
-        reference_url: ''
+        reference_url: '',
       },
       {
         title: '운전면허 시력 기준',
         description: systemConfig.medical_criteria.driving,
-        reference_url: ''
+        reference_url: '',
       },
       {
         title: '외상 관련 진단 기준',
         description: systemConfig.medical_criteria.injury,
-        reference_url: ''
-      }
+        reference_url: '',
+      },
     ];
 
     return {
@@ -111,30 +120,33 @@ export class DataMigrator {
       system_prompt: systemConfig.system_prompt,
       medical_standards: medicalStandards,
       primary_provider: providerConfig?.primary_provider || 'gemini',
-      provider_order: ['gemini', 'openai']
+      provider_order: ['gemini', 'openai'],
     };
   }
 
   /**
    * ChatbotUserExample[]을 Supabase few_shots로 변환
    */
-  private convertUserExamplesToFewShots(examples: ChatbotUserExample[]) {
+  private convertUserExamples(examples: ChatbotUserExample[]) {
     return examples
-      .filter(example => example.is_active) // 활성 예시만 마이그레이션
-      .sort((a, b) => a.order_index - b.order_index) // 순서대로 정렬
-      .map(example => ({
+      .filter((example) => example.is_active)
+      .sort((a, b) => a.order_index - b.order_index)
+      .map((example) => ({
+        id: example.id,
         input: example.input_example,
         output: example.output_example,
         category: example.category,
         title: example.title,
-        tags: example.tags || []
+        tags: example.tags || [],
       }));
   }
 
   /**
    * 시스템 설정 마이그레이션
    */
-  private async migrateSystemConfig(localData: LocalStorageData): Promise<boolean> {
+  private async migrateSystemConfig(
+    localData: LocalStorageData,
+  ): Promise<boolean> {
     try {
       if (!localData.systemConfig) {
         console.log('⚠️ 마이그레이션할 시스템 설정이 없음');
@@ -142,12 +154,12 @@ export class DataMigrator {
       }
 
       const supabaseConfig = this.convertSystemConfigToSupabase(
-        localData.systemConfig, 
-        localData.providerConfig
+        localData.systemConfig,
+        localData.providerConfig,
       );
 
       await upsertChatbotConfig(supabaseConfig);
-      
+
       console.log('✅ 시스템 설정 마이그레이션 완료');
       return true;
     } catch (error) {
@@ -159,7 +171,9 @@ export class DataMigrator {
   /**
    * 사용자 예시 마이그레이션
    */
-  private async migrateUserExamples(localData: LocalStorageData): Promise<Record<string, number>> {
+  private async migrateUserExamples(
+    localData: LocalStorageData,
+  ): Promise<Record<string, number>> {
     const results: Record<string, number> = {};
 
     for (const [userId, examples] of Object.entries(localData.userExamples)) {
@@ -169,12 +183,13 @@ export class DataMigrator {
           continue;
         }
 
-        const fewShots = this.convertUserExamplesToFewShots(examples);
-        await updateUserFewShots(userId, fewShots);
-        
-        results[userId] = fewShots.length;
-        console.log(`✅ 사용자 ${userId} 예시 마이그레이션 완료: ${fewShots.length}개`);
-        
+        const converted = this.convertUserExamples(examples);
+        const updatedShots = await updateUserFewShots(userId, converted);
+
+        results[userId] = updatedShots.length;
+        console.log(
+          `✅ 사용자 ${userId} 예시 마이그레이션 완료: ${updatedShots.length}개`,
+        );
       } catch (error) {
         console.error(`❌ 사용자 ${userId} 예시 마이그레이션 실패:`, error);
         results[userId] = 0;
@@ -189,40 +204,51 @@ export class DataMigrator {
    */
   async migrateAll(): Promise<MigrationResult> {
     console.log('🚀 데이터 마이그레이션 시작...');
-    
+
     const result: MigrationResult = {
       success: false,
       migratedItems: {
         systemConfig: false,
-        userExamples: {}
+        userExamples: {},
       },
       errors: [],
-      summary: ''
+      summary: '',
     };
 
     try {
       // 1. localStorage 데이터 읽기
       const localData = this.readLocalStorageData();
-      
-      if (!localData.systemConfig && Object.keys(localData.userExamples).length === 0) {
+
+      if (
+        !localData.systemConfig &&
+        Object.keys(localData.userExamples).length === 0
+      ) {
         result.success = true;
         result.summary = '마이그레이션할 데이터가 없습니다.';
         return result;
       }
 
       // 2. 시스템 설정 마이그레이션
-      result.migratedItems.systemConfig = await this.migrateSystemConfig(localData);
+      result.migratedItems.systemConfig = await this.migrateSystemConfig(
+        localData,
+      );
       if (!result.migratedItems.systemConfig) {
         result.errors.push('시스템 설정 마이그레이션 실패');
       }
 
       // 3. 사용자 예시 마이그레이션
-      result.migratedItems.userExamples = await this.migrateUserExamples(localData);
-      
+      result.migratedItems.userExamples = await this.migrateUserExamples(
+        localData,
+      );
+
       // 4. 결과 정리
       const totalUsers = Object.keys(result.migratedItems.userExamples).length;
-      const totalExamples = Object.values(result.migratedItems.userExamples).reduce((sum, count) => sum + count, 0);
-      const failedUsers = Object.values(result.migratedItems.userExamples).filter(count => count === 0).length;
+      const totalExamples = Object.values(
+        result.migratedItems.userExamples,
+      ).reduce((sum, count) => sum + count, 0);
+      const failedUsers = Object.values(
+        result.migratedItems.userExamples,
+      ).filter((count) => count === 0).length;
 
       result.success = result.migratedItems.systemConfig && failedUsers === 0;
       result.summary = `
@@ -238,7 +264,6 @@ export class DataMigrator {
       } else {
         console.warn('⚠️ 일부 데이터 마이그레이션 실패');
       }
-
     } catch (error) {
       console.error('❌ 데이터 마이그레이션 중 오류:', error);
       result.errors.push(`마이그레이션 오류: ${error}`);
@@ -253,15 +278,15 @@ export class DataMigrator {
    */
   async migrateUser(userId: string): Promise<MigrationResult> {
     console.log(`🚀 사용자 ${userId} 데이터 마이그레이션 시작...`);
-    
+
     const result: MigrationResult = {
       success: false,
       migratedItems: {
         systemConfig: false,
-        userExamples: {}
+        userExamples: {},
       },
       errors: [],
-      summary: ''
+      summary: '',
     };
 
     try {
@@ -274,15 +299,14 @@ export class DataMigrator {
         return result;
       }
 
-      const fewShots = this.convertUserExamplesToFewShots(userExamples);
-      await updateUserFewShots(userId, fewShots);
-      
-      result.migratedItems.userExamples[userId] = fewShots.length;
+      const fewShots = this.convertUserExamples(userExamples);
+      const updatedShots = await updateUserFewShots(userId, fewShots);
+
+      result.migratedItems.userExamples[userId] = updatedShots.length;
       result.success = true;
-      result.summary = `사용자 ${userId} 마이그레이션 완료: ${fewShots.length}개 예시`;
+      result.summary = `사용자 ${userId} 마이그레이션 완료: ${updatedShots.length}개 예시`;
 
       console.log(`✅ 사용자 ${userId} 마이그레이션 완료`);
-
     } catch (error) {
       console.error(`❌ 사용자 ${userId} 마이그레이션 실패:`, error);
       result.errors.push(`사용자 마이그레이션 오류: ${error}`);
@@ -310,30 +334,39 @@ export class DataMigrator {
     try {
       // localStorage 데이터 확인
       const localData = this.readLocalStorageData();
-      const totalExamples = Object.values(localData.userExamples).reduce((sum, examples) => sum + examples.length, 0);
+      const totalExamples = Object.values(localData.userExamples).reduce(
+        (sum, examples) => sum + examples.length,
+        0,
+      );
 
       // Supabase 데이터 확인
-      const supabaseSystemConfig = await getChatbotConfig('default');
+      const supabaseConfig = await getChatbotConfig('default');
 
       return {
-        hasLocalData: !!localData.systemConfig || Object.keys(localData.userExamples).length > 0,
-        hasSupabaseData: !!supabaseSystemConfig,
+        hasLocalData:
+          !!localData.systemConfig ||
+          Object.keys(localData.userExamples).length > 0,
+        hasSupabaseData: !!supabaseConfig,
         localDataSummary: {
           hasSystemConfig: !!localData.systemConfig,
           userCount: Object.keys(localData.userExamples).length,
-          totalExamples
+          totalExamples,
         },
         supabaseDataSummary: {
-          hasSystemConfig: !!supabaseSystemConfig
-        }
+          hasSystemConfig: !!supabaseConfig,
+        },
       };
     } catch (error) {
       console.error('❌ 마이그레이션 상태 확인 실패:', error);
       return {
         hasLocalData: false,
         hasSupabaseData: false,
-        localDataSummary: { hasSystemConfig: false, userCount: 0, totalExamples: 0 },
-        supabaseDataSummary: { hasSystemConfig: false }
+        localDataSummary: {
+          hasSystemConfig: false,
+          userCount: 0,
+          totalExamples: 0,
+        },
+        supabaseDataSummary: { hasSystemConfig: false },
       };
     }
   }
@@ -344,17 +377,17 @@ export class DataMigrator {
   createBackup(): string {
     try {
       const localData = this.readLocalStorageData();
-      
+
       const backup = {
         version: '2.0',
         timestamp: new Date().toISOString(),
         type: 'localStorage_backup',
-        data: localData
+        data: localData,
       };
 
       const backupJson = JSON.stringify(backup, null, 2);
       console.log('📦 localStorage 백업 생성 완료');
-      
+
       return backupJson;
     } catch (error) {
       console.error('❌ 백업 생성 실패:', error);
@@ -368,17 +401,23 @@ export class DataMigrator {
   async cleanupLocalStorage(): Promise<boolean> {
     try {
       console.log('🧹 localStorage 정리 시작...');
-      
+
       // 시스템 설정 제거
-      const configManager = new LocalStorageManager<ChatbotSystemConfig>('chatbot_config');
+      const configManager = new LocalStorageManager<ChatbotSystemConfig>(
+        'chatbot_config',
+      );
       configManager.clear();
 
       // 제공자 설정 제거
-      const providerManager = new LocalStorageManager<ChatbotProviderConfig>('chatbot_provider');
+      const providerManager = new LocalStorageManager<ChatbotProviderConfig>(
+        'chatbot_provider',
+      );
       providerManager.clear();
 
       // 사용자 예시 제거
-      const examplesManager = new LocalStorageManager<ChatbotUserExample[]>('chatbot_examples');
+      const examplesManager = new LocalStorageManager<ChatbotUserExample[]>(
+        'chatbot_examples',
+      );
       examplesManager.clear();
 
       console.log('✅ localStorage 정리 완료');
@@ -400,17 +439,17 @@ export const dataMigrator = new DataMigrator();
  */
 export async function runMigration(): Promise<MigrationResult> {
   console.log('🚀 챗봇 데이터 마이그레이션 실행...');
-  
+
   try {
     // 1. 마이그레이션 상태 확인
     const status = await dataMigrator.checkMigrationStatus();
-    
+
     if (!status.hasLocalData) {
       return {
         success: true,
         migratedItems: { systemConfig: false, userExamples: {} },
         errors: [],
-        summary: '마이그레이션할 localStorage 데이터가 없습니다.'
+        summary: '마이그레이션할 localStorage 데이터가 없습니다.',
       };
     }
 
@@ -423,7 +462,9 @@ export async function runMigration(): Promise<MigrationResult> {
 
     // 4. 성공시 localStorage 정리 (선택적)
     if (result.success) {
-      console.log('✨ 마이그레이션 성공! localStorage 정리를 원하면 dataMigrator.cleanupLocalStorage() 실행');
+      console.log(
+        '✨ 마이그레이션 성공! localStorage 정리를 원하면 dataMigrator.cleanupLocalStorage() 실행',
+      );
     }
 
     return result;
@@ -433,7 +474,7 @@ export async function runMigration(): Promise<MigrationResult> {
       success: false,
       migratedItems: { systemConfig: false, userExamples: {} },
       errors: [`마이그레이션 실행 오류: ${error}`],
-      summary: '마이그레이션 실행 중 오류가 발생했습니다.'
+      summary: '마이그레이션 실행 중 오류가 발생했습니다.',
     };
   }
 }
