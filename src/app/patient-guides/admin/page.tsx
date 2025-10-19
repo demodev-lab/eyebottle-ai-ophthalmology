@@ -14,13 +14,7 @@ import {
   XMarkIcon,
   DocumentIcon,
 } from "@heroicons/react/24/outline";
-import { 
-  getGuides,
-  createGuide,
-  updateGuide,
-  deleteGuide,
-  formatFileSize,
-} from "@/lib/patient-guide-storage";
+import { formatFileSize } from "@/lib/patient-guide-storage";
 import {
   PatientGuide,
   GuideCategory,
@@ -65,9 +59,43 @@ export default function PatientGuidesAdminPage() {
     }
   }, [isLoaded, isAdmin]);
 
-  const loadGuides = () => {
-    const allGuides = getGuides(); // 모든 자료 표시 (비공개 포함)
-    setGuides(allGuides);
+  const loadGuides = async () => {
+    try {
+      const response = await fetch("/api/patient-guides");
+      if (response.ok) {
+        const { data } = await response.json();
+        // Supabase 데이터를 PatientGuide 타입에 맞게 변환
+        const mappedGuides: PatientGuide[] = data.map((item: any) => ({
+          id: item.id,
+          title: item.title,
+          description: item.description,
+          category: item.category,
+          tags: item.tags || [],
+          files: (item.patient_guide_files || []).map((file: any) => ({
+            id: file.id,
+            type: file.file_type,
+            name: file.file_name,
+            url: file.file_url,
+            size: file.file_size,
+            mimeType: file.mime_type,
+            thumbnailUrl: file.thumbnail_url,
+          })),
+          youtubeUrl: item.youtube_url,
+          viewCount: item.view_count || 0,
+          downloadCount: item.download_count || 0,
+          isPublished: item.is_published ?? true,
+          order: item.order_number || 0,
+          createdAt: item.created_at,
+          updatedAt: item.updated_at,
+          createdBy: item.created_by,
+        }));
+        setGuides(mappedGuides);
+      } else {
+        console.error("Failed to fetch guides");
+      }
+    } catch (error) {
+      console.error("Error loading guides:", error);
+    }
   };
 
   const resetForm = () => {
@@ -90,7 +118,7 @@ export default function PatientGuidesAdminPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!formData.title || !formData.category) {
       alert("제목과 카테고리는 필수입니다.");
       return;
@@ -101,58 +129,86 @@ export default function PatientGuidesAdminPage() {
     try {
       if (editingGuide) {
         // 수정
-        updateGuide(editingGuide.id, {
-          ...formData,
-          category: formData.category as GuideCategory,
+        const response = await fetch(`/api/patient-guides/${editingGuide.id}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            title: formData.title,
+            description: formData.description,
+            category: formData.category,
+            tags: formData.tags,
+            youtube_url: formData.youtubeUrl || null,
+            is_published: formData.isPublished,
+            order_number: formData.order || 0,
+          }),
         });
+
+        if (!response.ok) {
+          throw new Error("Failed to update guide");
+        }
       } else {
         // 파일 업로드 처리
         const uploadedFileData: Array<{
-          id: string;
-          type: FileType;
           name: string;
           url: string;
           size: number;
+          type: string;
         }> = [];
-        
+
         for (const file of uploadedFiles) {
-          const formData = new FormData();
-          formData.append('file', file);
-          
+          const fileFormData = new FormData();
+          fileFormData.append('file', file);
+
           try {
             const response = await fetch('/api/upload', {
               method: 'POST',
-              body: formData,
+              body: fileFormData,
             });
-            
+
             if (response.ok) {
               const data = await response.json();
               uploadedFileData.push({
-                id: 'file_' + Date.now() + '_' + uploadedFileData.length,
-                type: FileType.PDF,
                 name: file.name,
                 url: data.url,
                 size: data.size,
+                type: file.type.includes('pdf') ? 'pdf' : 'image',
               });
             }
           } catch (error) {
             console.error('File upload error:', error);
           }
         }
-        
+
         // 생성
-        const newGuide = {
-          ...formData,
-          category: formData.category as GuideCategory,
-          files: uploadedFileData,
-          createdBy: 'admin',
-          order: formData.order || 0,
-        };
-        createGuide(newGuide);
+        const response = await fetch("/api/patient-guides", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            title: formData.title,
+            description: formData.description,
+            category: formData.category,
+            tags: formData.tags,
+            youtube_url: formData.youtubeUrl || null,
+            is_published: formData.isPublished,
+            order_number: formData.order || 0,
+            files: uploadedFileData,
+          }),
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to create guide");
+        }
       }
 
-      loadGuides();
+      await loadGuides();
       resetForm();
+    } catch (error) {
+      console.error("Error submitting form:", error);
+      alert("저장 중 오류가 발생했습니다.");
     } finally {
       setIsUploading(false);
     }
@@ -172,16 +228,52 @@ export default function PatientGuidesAdminPage() {
     setShowForm(true);
   };
 
-  const handleDelete = (id: string) => {
+  const handleDelete = async (id: string) => {
     if (confirm("정말 삭제하시겠습니까?")) {
-      deleteGuide(id);
-      loadGuides();
+      try {
+        const response = await fetch(`/api/patient-guides/${id}`, {
+          method: "DELETE",
+        });
+
+        if (!response.ok) {
+          throw new Error("Failed to delete guide");
+        }
+
+        await loadGuides();
+      } catch (error) {
+        console.error("Error deleting guide:", error);
+        alert("삭제 중 오류가 발생했습니다.");
+      }
     }
   };
 
-  const togglePublished = (guide: PatientGuide) => {
-    updateGuide(guide.id, { isPublished: !guide.isPublished });
-    loadGuides();
+  const togglePublished = async (guide: PatientGuide) => {
+    try {
+      const response = await fetch(`/api/patient-guides/${guide.id}`, {
+        method: "PUT",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          title: guide.title,
+          description: guide.description,
+          category: guide.category,
+          tags: guide.tags,
+          youtube_url: guide.youtubeUrl || null,
+          is_published: !guide.isPublished,
+          order_number: guide.order || 0,
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Failed to toggle published status");
+      }
+
+      await loadGuides();
+    } catch (error) {
+      console.error("Error toggling published status:", error);
+      alert("상태 변경 중 오류가 발생했습니다.");
+    }
   };
 
   // 권한 확인 중

@@ -11,10 +11,7 @@ import {
   PrinterIcon,
   ShareIcon,
 } from "@heroicons/react/24/outline";
-import { 
-  getGuideById, 
-  incrementViewCount, 
-  incrementDownloadCount,
+import {
   formatFileSize,
 } from "@/lib/patient-guide-storage";
 import {
@@ -37,24 +34,59 @@ export default function PatientGuideDetailPage() {
 
   const loadGuide = async () => {
     setLoading(true);
-    const guideData = getGuideById(id);
-    
-    if (!guideData) {
-      router.push("/patient-guides");
-      return;
-    }
+    try {
+      // API에서 데이터 가져오기
+      const response = await fetch(`/api/patient-guides/${id}`);
+      const result = await response.json();
 
-    // 조회수 증가
-    incrementViewCount(id);
-    
-    setGuide(guideData);
-    setLoading(false);
+      if (!response.ok || !result.data) {
+        router.push("/patient-guides");
+        return;
+      }
+
+      const guide = result.data;
+
+      // DB 형식을 클라이언트 형식으로 변환
+      const transformedGuide = {
+        id: guide.id,
+        title: guide.title,
+        description: guide.description || '',
+        category: guide.category,
+        tags: guide.tags || [],
+        files: (guide.patient_guide_files || []).map((file: any) => ({
+          id: file.id,
+          type: file.file_type,
+          name: file.file_name,
+          url: file.file_url,
+          size: file.file_size,
+          mimeType: file.mime_type,
+          thumbnailUrl: file.thumbnail_url,
+        })),
+        youtubeUrl: guide.youtube_url,
+        viewCount: guide.view_count || 0,
+        downloadCount: guide.download_count || 0,
+        isPublished: guide.is_published,
+        order: guide.order_number || 0,
+        createdAt: guide.created_at,
+        updatedAt: guide.updated_at,
+        createdBy: guide.created_by,
+      };
+
+      setGuide(transformedGuide);
+
+      // 조회수 증가 (비동기, 에러 무시)
+      fetch(`/api/patient-guides/${id}/view`, {
+        method: 'PATCH',
+      }).catch(console.error);
+    } catch (error) {
+      console.error('Error loading guide:', error);
+      router.push("/patient-guides");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleDownload = (fileUrl: string, fileName: string) => {
-    // 다운로드 수 증가
-    incrementDownloadCount(id);
-    
     // 파일 다운로드
     const link = document.createElement('a');
     link.href = fileUrl;
@@ -141,13 +173,8 @@ export default function PatientGuideDetailPage() {
             {/* 카테고리 및 태그 */}
             <div className="flex flex-wrap items-center gap-2 mb-4">
               <span className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium">
-                {GuideCategoryLabels[guide.primaryCategory]}
+                {GuideCategoryLabels[guide.category]}
               </span>
-              {guide.secondaryCategories.map((cat) => (
-                <span key={cat} className="px-3 py-1 bg-slate-100 text-slate-700 rounded-full text-sm">
-                  {cat}
-                </span>
-              ))}
               {guide.tags.map((tag) => (
                 <span key={tag} className="px-3 py-1 bg-slate-50 text-slate-600 rounded-full text-sm">
                   #{tag}

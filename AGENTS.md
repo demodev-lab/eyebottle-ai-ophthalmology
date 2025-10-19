@@ -1,260 +1,108 @@
-# Repository Guidelines
+## 프로젝트 개요
 
-## Project Overview
+- **이름**: Eyebottle AI Ophthalmology
+- **목표**: 안과 진료 워크플로우 자동화 플랫폼. 환자 안내, 검사 결과 인쇄, 근시 케어, 챗봇 기반 문서 작성 등 반복 업무를 3배 이상 효율화.
+- **주요 모듈**:
+  - `src/app`: Next.js App Router 기반 페이지 및 API 라우트
+  - `src/components`: 기능별 UI 컴포넌트 (exam-results, myocare, chatbot, eyeshot 등)
+  - `src/lib`: Supabase/Clerk 연동, 챗봇 프로바이더, 데이터 마이그레이션 유틸리티
+  - `src/types`: 도메인 타입 정의 (환자, 차트, 챗봇 등)
+  - `tests`: Playwright E2E 테스트
 
-This is a JavaScript/TypeScript project optimized for modern web development. The project uses industry-standard tools and follows best practices for scalable application development.
+## 핵심 기능 요약
 
-## Development Commands
+- **검진결과 작성** (`src/app/exam-results`)
+  - 당뇨/고혈압/종합 검진 양식 입력 및 실시간 A4 인쇄 미리보기
+  - `src/components/exam-results/**`에 입력 폼·프린트 공용 컴포넌트 존재
+  - 로컬 스토리지 및 Supabase 기반 데이터 저장 (`src/lib/exam-results-storage.ts`)
+- **근시 케어(MyoCare)** (`src/app/myocare`)
+  - 환자 진행 상태, 차트 시각화, 위험도 계산, EMR 템플릿 복사 기능
+  - 주요 로직: `src/hooks/myocare/**`, `src/lib/myocare/**`, `src/components/myocare/**`
+- **환자 안내자료** (`src/app/patient-guides`)
+  - 안내자료 카드/상세/관리자 CRUD, PDF 및 YouTube 연동
+  - Supabase API 기반 데이터 관리: `src/app/api/patient-guides/**`
+  - 스토리지 헬퍼: `src/lib/patient-guide-storage.ts` (formatFileSize 등 유틸리티 함수)
+  - 마이그레이션: `src/app/patient-guides/migrate` (로컬스토리지 → Supabase)
+- **안과 만화 갤러리** (`src/app/cartoons`)
+  - Masonry 레이아웃, 태그 필터, PDF 내보내기, 관리자 업로드
+  - PDF 렌더링 컴포넌트: `src/components/cartoons/CartoonPDFExport.tsx`
+- **AI 챗봇** (`src/app/chatbot`)
+  - Clerk 인증 사용자 대상 문서 자동 작성 보조
+  - 프로바이더 폴백(Gemini → OpenAI) 및 사용량 관리: `src/lib/chatbot/**`
+  - 로컬 설정/예시 저장: `src/lib/chatbot/storage`
+- **Eyeshot (주사·환자 관리)** (`src/app/eyeshot`)
+  - 주사 일정, 환자 타임라인, 문서 관리. Supabase 연동 준비 중 (`src/lib/eyeshot/**`)
+- **관리자/마이그레이션 도구**
+  - `src/app/admin/**`, `src/app/migrate`, `src/app/pending-approval` 등에서 데이터 설정
+  - Supabase 초기화 API: `src/app/api/setup-database/route.ts`
 
-### Package Management
+## 기술 스택
 
-- `npm install` or `yarn install` - Install dependencies
-- `npm ci` or `yarn install --frozen-lockfile` - Install dependencies for CI/CD
-- `npm update` or `yarn upgrade` - Update dependencies
+- **프레임워크**: Next.js 15(App Router) + React 19 + TypeScript 5
+- **스타일**: Tailwind CSS v4, Shadcn UI 컴포넌트, lucide-react, Heroicons
+- **상태/폼**: React Hook Form, Radix UI 기반 컴포넌트
+- **인증/데이터**: Clerk, Supabase(PostgreSQL), 로컬스토리지 폴백
+- **AI 연동**: Google Gemini, OpenAI (supabase MCP 서버 설정 지원)
+- **테스트**: Playwright (`npm run test`, `npm run test:ui`)
+- **기타**: Resend(이메일), node-cron(예약 작업), uuid, date-fns
 
-### Build Commands
+## 실행 & 개발
 
-- `npm run build` - Build the project for production
-- `npm run dev` or `npm start` - Start development server
-- `npm run preview` - Preview production build locally
+- 의존성 설치: `pnpm install`
+- 개발 서버: `pnpm dev` (사용자가 직접 실행)
+- 빌드: `pnpm build`
+- 배포: Vercel (main 브랜치 자동 배포), 도메인 `https://eyebottle.kr`
+- 환경변수: `.env.local` (예시 `.env.local.example`)
+  - Clerk/Supabase/Resend/AI 키 필수, 변경 시 `pnpm run gen:types` 필요
+- Supabase 타입 생성: `pnpm run gen:types`
+- 테스트: `pnpm test`, UI 디버그 `pnpm run test:ui`
+- 코드 품질: `pnpm lint`, 포맷 `pnpm format`
 
-### Testing Commands
-
-- `npm test` or `npm run test` - Run all tests
-- `npm run test:watch` - Run tests in watch mode
-- `npm run test:coverage` - Run tests with coverage report
-- `npm run test:unit` - Run unit tests only
-- `npm run test:integration` - Run integration tests only
-- `npm run test:e2e` - Run end-to-end tests
-
-### Code Quality Commands
-
-- `npm run lint` - Run ESLint for code linting
-- `npm run lint:fix` - Run ESLint with auto-fix
-- `npm run format` - Format code with Prettier
-- `npm run format:check` - Check code formatting
-- `npm run typecheck` - Run TypeScript type checking
-
-### Development Tools
-
-- `npm run storybook` - Start Storybook (if available)
-- `npm run analyze` - Analyze bundle size
-- `npm run clean` - Clean build artifacts
-
-## Technology Stack
-
-### Core Technologies
-
-- **JavaScript/TypeScript** - Primary programming languages
-- **Node.js** - Runtime environment
-- **npm/yarn** - Package management
-
-### Common Frameworks
-
-- **React** - UI library with hooks and functional components
-- **Vue.js** - Progressive framework for building user interfaces
-- **Angular** - Full-featured framework for web applications
-- **Express.js** - Web application framework for Node.js
-- **Next.js** - React framework with SSR/SSG capabilities
-
-### Build Tools
-
-- **Vite** - Fast build tool and development server
-- **Webpack** - Module bundler
-- **Rollup** - Module bundler for libraries
-- **esbuild** - Extremely fast JavaScript bundler
-
-### Testing Framework
-
-- **Jest** - JavaScript testing framework
-- **Vitest** - Fast unit test framework
-- **Testing Library** - Simple and complete testing utilities
-- **Cypress** - End-to-end testing framework
-- **Playwright** - Cross-browser testing
-
-### Code Quality Tools
-
-- **ESLint** - JavaScript/TypeScript linter
-- **Prettier** - Code formatter
-- **TypeScript** - Static type checking
-- **Husky** - Git hooks
-
-## Project Structure Guidelines
-
-### File Organization
+## 폴더 구조 하이라이트
 
 ```
 src/
-├── components/     # Reusable UI components
-├── pages/         # Page components or routes
-├── hooks/         # Custom React hooks
-├── utils/         # Utility functions
-├── services/      # API calls and external services
-├── types/         # TypeScript type definitions
-├── constants/     # Application constants
-├── styles/        # Global styles and themes
-└── tests/         # Test files
+├─ app/                  # Next.js 페이지 & API
+│  ├─ exam-results/      # 검진결과 UI/인쇄 페이지
+│  ├─ myocare/           # 근시케어 대시보드 & 설정
+│  ├─ patient-guides/    # 환자 안내자료 목록/관리자
+│  ├─ cartoons/          # 안과툰 갤러리 및 관리자
+│  ├─ chatbot/           # AI 문서 작성 보조 챗봇
+│  ├─ eyeshot/           # 주사/환자 관리 모듈
+│  └─ api/               # 데이터/마이그레이션 관련 API
+├─ components/           # 기능별 UI 컴포넌트
+├─ hooks/                # 커스텀 훅 (myocare 등)
+├─ lib/                  # 데이터/챗봇/스토리지 유틸
+├─ types/                # TypeScript 타입 정의
+└─ tests/                # Playwright 테스트 스펙
 ```
 
-### Naming Conventions
+## 최근 작업 동향 (2025년 하반기)
 
-- **Files**: Use kebab-case for file names (`user-profile.component.ts`)
-- **Components**: Use PascalCase for component names (`UserProfile`)
-- **Functions**: Use camelCase for function names (`getUserData`)
-- **Constants**: Use UPPER_SNAKE_CASE for constants (`API_BASE_URL`)
-- **Types/Interfaces**: Use PascalCase with descriptive names (`UserData`, `ApiResponse`)
+- Tailwind v4 및 React 19로 마이그레이션 완료, Turbopack 도입
+- 챗봇 V2: 다중 프로바이더, 병원 정보 자동 삽입, 사용량 제한 처리
+- Exam Results 인쇄 레이아웃 개선 및 병원 로고/양식 최신화 (2025.01~)
+- MyoCare 차트 타입 정리 및 EMR 템플릿 자동화, 위험도 계산 강화
+- 환자 안내자료·안과툰 관리자 기능 고도화 및 PDF/모달 UI 통일 (2025.07~12)
+- **환자 안내자료 Supabase 연동 완료** (2025.10.19)
+  - 로컬스토리지 → Supabase 마이그레이션 완료
+  - API 라우트 구현: GET, POST, PUT, DELETE (`/api/patient-guides/**`)
+  - 관리자 페이지 및 일반 사용자 페이지 Supabase API 연동
+  - RLS(Row Level Security) 비활성화 (Service Role Key 사용)
+- Eyeshot 모듈 확장: 주사 스케줄 관리, 환자별 타임라인, 문서 업로드 준비
+- Supabase 마이그레이션 준비: `/api/migrate-data`, `scripts/migrate-data-to-supabase.ts`
 
-## TypeScript Guidelines
+## 협업 가이드
 
-### Type Safety
+- 커밋 컨벤션: `feat:`, `fix:`, `refactor:` 등 Conventional Commits (영어/한국어 모두 허용)
+- PR: 기능 요약, 스크린샷(필요 시), 테스트 결과, 리스크 공유
+- 테스트/빌드 검증 후 PR 생성 (`pnpm lint`, `pnpm test`, `pnpm build` 권장)
+- 민감 정보 커밋 금지. 환경변수 추가 시 `.env.local.example` 업데이트
 
-- Enable strict mode in `tsconfig.json`
-- Use explicit types for function parameters and return values
-- Prefer interfaces over types for object shapes
-- Use union types for multiple possible values
-- Avoid `any` type - use `unknown` when type is truly unknown
+## 참고 문서
 
-### Best Practices
-
-- Use type guards for runtime type checking
-- Leverage utility types (`Partial`, `Pick`, `Omit`, etc.)
-- Create custom types for domain-specific data
-- Use enums for finite sets of values
-- Document complex types with JSDoc comments
-
-## Code Quality Standards
-
-### ESLint Configuration
-
-- Use recommended ESLint rules for JavaScript/TypeScript
-- Enable React-specific rules if using React
-- Configure import/export rules for consistent module usage
-- Set up accessibility rules for inclusive development
-
-### Prettier Configuration
-
-- Use consistent indentation (2 spaces recommended)
-- Set maximum line length (80-100 characters)
-- Use single quotes for strings
-- Add trailing commas for better git diffs
-
-### Testing Standards
-
-- Aim for 80%+ test coverage
-- Write unit tests for utilities and business logic
-- Use integration tests for component interactions
-- Implement e2e tests for critical user flows
-- Follow AAA pattern (Arrange, Act, Assert)
-
-## Performance Optimization
-
-### Bundle Optimization
-
-- Use code splitting for large applications
-- Implement lazy loading for routes and components
-- Optimize images and assets
-- Use tree shaking to eliminate dead code
-- Analyze bundle size regularly
-
-### Runtime Performance
-
-- Implement proper memoization (React.memo, useMemo, useCallback)
-- Use virtualization for large lists
-- Optimize re-renders in React applications
-- Implement proper error boundaries
-- Use web workers for heavy computations
-
-## Security Guidelines
-
-### Dependencies
-
-- Regularly audit dependencies with `npm audit`
-- Keep dependencies updated
-- Use lock files (`package-lock.json`, `yarn.lock`)
-- Avoid dependencies with known vulnerabilities
-
-### Code Security
-
-- Sanitize user inputs
-- Use HTTPS for API calls
-- Implement proper authentication and authorization
-- Store sensitive data securely (environment variables)
-- Use Content Security Policy (CSP) headers
-
-## Development Workflow
-
-### Before Starting
-
-1. Check Node.js version compatibility
-2. Install dependencies with `npm install`
-3. Copy environment variables from `.env.example`
-4. Run type checking with `npm run typecheck`
-
-### During Development
-
-1. Use TypeScript for type safety
-2. Run linter frequently to catch issues early
-3. Write tests for new features
-4. Use meaningful commit messages
-5. Review code changes before committing
-
-### Before Committing
-
-1. Run full test suite: `npm test`
-2. Check linting: `npm run lint`
-3. Verify formatting: `npm run format:check`
-4. Run type checking: `npm run typecheck`
-5. Test production build: `npm run build`
-
-## Important Development Notes
-
-### 🚫 Background Process Management
-
-- **NEVER start background bash processes** unless explicitly requested by user
-- Always kill any running background processes when switching tasks
-- Use single-command operations instead of persistent background tasks
-
-## Project Structure & Module Organization
-
-- `src/app/` Next.js App Router (routes, layouts, API routes under `src/app/api`).
-- `src/components/` Reusable UI; prefer small, composable components.
-- `src/lib/` Client/server utilities (Supabase, Clerk, helpers), `src/types/` shared types, `src/utils/` helpers.
-- `tests/` Playwright end-to-end specs (`*.spec.ts`).
-- `public/` static assets; `docs/` supplemental docs; `supabase/` config; `database.types.ts` generated.
-
-## Build, Test, and Development Commands
-
-- `npm run dev` Start local dev server (Turbopack).
-- `npm run build` Production build.
-- `npm start` Serve production build.
-- `npm run lint` ESLint (Next + TypeScript rules).
-- `npm test` Run Playwright tests headless.
-- `npm run test:ui` Playwright UI runner.
-- `npm run test:debug` Playwright with debugger.
-- `npm run gen:types` Regenerate Supabase types → `database.types.ts`.
-
-## Coding Style & Naming Conventions
-
-- TypeScript-first; prefer explicit types on public APIs.
-- Formatting: 2-space indent, single quotes, semicolons; keep files under ~300 lines.
-- Components: PascalCase files (`PatientTable.tsx`), hooks `useXxx.ts`, utility functions camelCase.
-- Pages/routes: folder and file names kebab-case in `src/app/` to match URLs.
-- Prefer named exports; default only for pages and singletons.
-
-## Testing Guidelines
-
-- Framework: Playwright (`tests/*.spec.ts`). Use stable selectors (data-testid) and avoid brittle text selectors.
-- Run locally via `npm test` (spins dev server via Playwright config). Use `test:ui` to debug.
-- Cover critical user flows (auth, chatbot v2, printing); add happy-path and one failure case.
-- Place test fixtures under `tests/` and keep specs independent/parallel-safe.
-
-## Commit & Pull Request Guidelines
-
-- Commits follow Conventional Commits used here: `feat:`, `fix:`, `refactor:`, optional scope (`feat(chatbot): ...`). English or Korean is acceptable.
-- PRs: concise description, linked issues, before/after screenshots for UI, test plan, and risk notes.
-- CI hygiene: run `npm run lint` and `npm test` locally; ensure no `test.only` or console noise.
-
-## Security & Configuration Tips
-
-- Secrets live in `.env.local` / `.env.production`; never commit them. Update `.env.example` when adding vars.
-- After DB schema changes, run `npm run gen:types` and update usages.
+- `README.md`: 전체 기능, 개발 설정, 로드맵
+- `AGENT_BASELINE.md`: 요약 정보 및 챗봇/인쇄 주의 사항
+- `docs/`: PRD, 가이드, 업데이트 로그, Supabase 문서 등
+- `docs/database/supabase.md`: 데이터베이스 환경 셋업 메모
+- `CLAUDE.md`: 에이전트 협업 수칙

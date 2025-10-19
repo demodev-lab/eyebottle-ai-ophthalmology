@@ -36,10 +36,8 @@ import {
   TrendingUp,
   ChevronDown as ChevronDownIcon
 } from "lucide-react";
-import { 
-  getGuides, 
-  sortGuides, 
-  createSampleGuides,
+import {
+  sortGuides,
 } from "@/lib/patient-guide-storage";
 import {
   PatientGuide,
@@ -71,11 +69,6 @@ export default function PatientGuidesPage() {
   const { isAdmin, isLoaded } = useAdmin();
 
   useEffect(() => {
-    // 샘플 데이터 생성
-    createSampleGuides();
-  }, []);
-  
-  useEffect(() => {
     // Clerk 로드 완료 후 안내자료 로드
     if (isLoaded) {
       loadGuides();
@@ -88,16 +81,52 @@ export default function PatientGuidesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [guides, selectedCategory, selectedTag, searchQuery, sortOption]);
 
-  const loadGuides = () => {
+  const loadGuides = async () => {
     setLoading(true);
-    // 실제로는 비동기 호출이 없으므로 setTimeout으로 시뮬레이션
-    setTimeout(() => {
-      // 공개된 자료만 표시 (관리자는 모두 표시)
-      const filter = isAdmin ? {} : { isPublished: true };
-      const allGuides = getGuides(filter);
-      setGuides(allGuides);
+    try {
+      // API에서 데이터 가져오기
+      const params = new URLSearchParams();
+      if (!isAdmin) {
+        params.append('isPublished', 'true');
+      }
+
+      const response = await fetch(`/api/patient-guides?${params.toString()}`);
+      const result = await response.json();
+
+      if (response.ok && result.data) {
+        // DB 형식을 클라이언트 형식으로 변환
+        const transformedGuides = result.data.map((guide: any) => ({
+          id: guide.id,
+          title: guide.title,
+          description: guide.description || '',
+          category: guide.category,
+          tags: guide.tags || [],
+          files: (guide.patient_guide_files || []).map((file: any) => ({
+            id: file.id,
+            type: file.file_type,
+            name: file.file_name,
+            url: file.file_url,
+            size: file.file_size,
+            mimeType: file.mime_type,
+            thumbnailUrl: file.thumbnail_url,
+          })),
+          youtubeUrl: guide.youtube_url,
+          viewCount: guide.view_count || 0,
+          downloadCount: guide.download_count || 0,
+          isPublished: guide.is_published,
+          order: guide.order_number || 0,
+          createdAt: guide.created_at,
+          updatedAt: guide.updated_at,
+          createdBy: guide.created_by,
+        }));
+
+        setGuides(transformedGuides);
+      }
+    } catch (error) {
+      console.error('Error loading guides:', error);
+    } finally {
       setLoading(false);
-    }, 500);
+    }
   };
 
   const filterAndSortGuides = () => {
