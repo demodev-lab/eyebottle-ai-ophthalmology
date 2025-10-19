@@ -22,6 +22,7 @@ export interface ChatbotConfig {
   }>;
   primary_provider: 'openai' | 'gemini';
   provider_order: string[];
+  fallback_enabled: boolean;
   created_at: string;
   updated_at: string;
 }

@@ -64,17 +64,33 @@ export async function POST(request: NextRequest) {
       );
     }
     
-    // 3. 요청 데이터 파싱
+    // 3. Supabase에서 최신 설정 가져오기 (클라이언트 설정보다 우선)
+    const { getChatbotConfig } = await import('@/lib/database/chatbot-supabase');
+    const supabaseConfig = await getChatbotConfig('default');
+
+    // 4. 요청 데이터 파싱
     const body = await request.json();
-    const { 
-      message, 
-      conversation_history = [], 
+    const {
+      message,
+      conversation_history = [],
       provider_preference,
-      provider_settings,  // 추가: 클라이언트에서 전달한 제공자 설정
-      systemConfig,  // 추가: 클라이언트에서 전달한 시스템 설정 (관리자 설정)
+      provider_settings,  // 추가: 클라이언트에서 전달한 제공자 설정 (fallback으로 사용)
+      systemConfig,  // 추가: 클라이언트에서 전달한 시스템 설정 (fallback으로 사용)
       user_examples,  // 추가: 클라이언트에서 전달한 활성 사용자 예시
       hospitalProfile  // 추가: 클라이언트에서 전달한 병원/의사 정보
     } = body;
+
+    // Supabase 설정이 있으면 우선 사용, 없으면 클라이언트 설정 사용
+    const effectiveProviderSettings = supabaseConfig ? {
+      primary_provider: supabaseConfig.primary_provider,
+      fallback_enabled: supabaseConfig.fallback_enabled
+    } : provider_settings;
+
+    console.log('⚙️ 제공자 설정:', {
+      source: supabaseConfig ? 'Supabase' : 'Client',
+      primary: effectiveProviderSettings?.primary_provider,
+      fallback: effectiveProviderSettings?.fallback_enabled
+    });
     
     // 4. 요청 유효성 검사
     if (!message || typeof message !== 'string' || message.trim().length === 0) {
@@ -96,8 +112,8 @@ export async function POST(request: NextRequest) {
       message: message.trim(),
       user_id: finalUserId,
       conversation_history: Array.isArray(conversation_history) ? conversation_history : [],
-      provider_preference: provider_preference || provider_settings?.primary_provider,
-      provider_settings,  // 전체 설정 전달
+      provider_preference: provider_preference || effectiveProviderSettings?.primary_provider,
+      provider_settings: effectiveProviderSettings,  // Supabase 우선 설정 전달
       systemConfig,  // 시스템 설정 전달 (관리자가 설정한 프롬프트와 의료 기준)
       user_examples,  // 사용자 예시 전달 (localStorage에서 읽은 활성 예시)
       hospitalProfile  // 병원 프로필 전달 (Supabase에서 읽은 병원/의사 정보)

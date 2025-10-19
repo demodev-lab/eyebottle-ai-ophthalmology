@@ -39,20 +39,29 @@ export default function ChatbotPage() {
   
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // 초기 설정 로드
+  // 초기 설정 로드 (Supabase에서)
   useEffect(() => {
-    try {
-      const config = chatbotStorage.system.getSystemConfig();
-      const provider = chatbotStorage.system.getProviderConfig();
-      
-      setSystemConfig(config);
-      setProviderConfig(provider);
-      
-      console.log('📋 아이보틀 챗봇 설정 로드 완료:', { config: config.name, provider: provider.primary_provider });
-    } catch (err) {
-      console.error('❌ 설정 로드 실패:', err);
-      setError('설정을 불러오는데 실패했습니다');
-    }
+    const loadConfig = async () => {
+      try {
+        console.log('📋 Supabase에서 챗봇 설정 로드 시작...');
+        const config = await chatbotStorage.system.getSystemConfigAsync();
+        const provider = await chatbotStorage.system.getProviderConfigAsync();
+
+        setSystemConfig(config);
+        setProviderConfig(provider);
+
+        console.log('✅ 아이보틀 챗봇 설정 로드 완료 (Supabase):', {
+          config: config.name,
+          provider: provider.primary_provider,
+          fallback: provider.fallback_enabled
+        });
+      } catch (err) {
+        console.error('❌ 설정 로드 실패:', err);
+        setError('설정을 불러오는데 실패했습니다');
+      }
+    };
+
+    loadConfig();
   }, []);
 
   // 사용량 정보 로드

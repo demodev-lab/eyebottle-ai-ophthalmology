@@ -393,15 +393,16 @@ export class SystemConfigStorage {
     try {
       const supabaseConfig = await getChatbotConfig('default');
       const defaultConfig = this.createDefaultProviderConfig();
-      
+
       if (!supabaseConfig) {
         return defaultConfig;
       }
-      
-      // Supabase에서 primary_provider와 provider_order 가져와서 기본 설정과 병합
+
+      // Supabase에서 primary_provider, fallback_enabled 가져와서 기본 설정과 병합
       return {
         ...defaultConfig,
         primary_provider: supabaseConfig.primary_provider,
+        fallback_enabled: supabaseConfig.fallback_enabled,
         updated_at: supabaseConfig.updated_at
       };
     } catch (error) {
@@ -434,19 +435,20 @@ export class SystemConfigStorage {
     try {
       const current = await this.getProviderConfigAsync();
       const updated = { ...current, ...updates, updated_at: new Date().toISOString() };
-      
-      // primary_provider만 Supabase에 저장 (나머지는 메모리에서 관리)
-      if (updates.primary_provider) {
+
+      // primary_provider와 fallback_enabled를 Supabase에 저장
+      if (updates.primary_provider !== undefined || updates.fallback_enabled !== undefined) {
         const currentSupabaseConfig = await getChatbotConfig('default');
         if (currentSupabaseConfig) {
           await upsertChatbotConfig({
             ...currentSupabaseConfig,
-            primary_provider: updates.primary_provider
+            primary_provider: updates.primary_provider || currentSupabaseConfig.primary_provider,
+            fallback_enabled: updates.fallback_enabled !== undefined ? updates.fallback_enabled : currentSupabaseConfig.fallback_enabled
           });
         }
       }
-      
-      console.log('⚙️ 제공자 설정 업데이트 완료');
+
+      console.log('⚙️ 제공자 설정 업데이트 완료 (Supabase 저장 포함)');
       return updated;
     } catch (error) {
       console.error('❌ 제공자 설정 업데이트 실패:', error);

@@ -613,7 +613,7 @@ export default function ChatbotAdminPage() {
                         type="radio"
                         value="gemini"
                         checked={primaryProvider === 'gemini'}
-                        onChange={(e) => setPrimaryProvider(e.target.value as 'gemini')}
+                        onChange={(e) => setPrimaryProvider(e.target.value as 'gemini' | 'openai')}
                         className="text-blue-600 focus:ring-blue-500"
                       />
                       <span className="ml-2 text-sm">🤖 Google Gemini (빠름, 무료)</span>
@@ -623,7 +623,7 @@ export default function ChatbotAdminPage() {
                         type="radio"
                         value="openai"
                         checked={primaryProvider === 'openai'}
-                        onChange={(e) => setPrimaryProvider(e.target.value as 'openai')}
+                        onChange={(e) => setPrimaryProvider(e.target.value as 'gemini' | 'openai')}
                         className="text-blue-600 focus:ring-blue-500"
                       />
                       <span className="ml-2 text-sm">🧠 OpenAI GPT (고품질, 유료)</span>
