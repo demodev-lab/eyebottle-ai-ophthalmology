@@ -46,6 +46,14 @@ export default function ChatbotAdminPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
 
+  // 시스템 상태
+  const [systemStatus, setSystemStatus] = useState<{
+    storage_type: string;
+    system_config: { id: string; name: string; is_active: boolean; updated_at: string };
+    provider_config: { primary: string; fallback_enabled: boolean; gemini_available: boolean; openai_available: boolean };
+    timestamp: string;
+  } | null>(null);
+
   // API 상태 체크 함수
   const checkProviderHealth = async () => {
     setIsCheckingHealth(true);
@@ -69,32 +77,40 @@ export default function ChatbotAdminPage() {
   // 초기 데이터 로드
   useEffect(() => {
     if (!isAdmin) return;
-    
-    try {
-      const config = chatbotStorage.system.getSystemConfig();
-      const provider = chatbotStorage.system.getProviderConfig();
-      
-      setSystemConfig(config);
-      setSystemPrompt(config.system_prompt);
-      setMedicalCriteria(config.medical_criteria || {
-        disability: '',
-        military: '',
-        driving: '',
-        injury: ''
-      });
 
-      setProviderConfig(provider);
-      setPrimaryProvider(provider.primary_provider);
-      setFallbackEnabled(provider.fallback_enabled);
-      
-      console.log('📋 관리자 설정 로드 완료');
-      
-      // 페이지 로드 시 자동으로 상태 체크
-      checkProviderHealth();
-    } catch (error) {
-      console.error('❌ 설정 로드 실패:', error);
-      showMessage('error', '설정을 불러오는데 실패했습니다');
-    }
+    const loadData = async () => {
+      try {
+        const config = await chatbotStorage.system.getSystemConfigAsync();
+        const provider = await chatbotStorage.system.getProviderConfigAsync();
+
+        setSystemConfig(config);
+        setSystemPrompt(config.system_prompt);
+        setMedicalCriteria(config.medical_criteria || {
+          disability: '',
+          military: '',
+          driving: '',
+          injury: ''
+        });
+
+        setProviderConfig(provider);
+        setPrimaryProvider(provider.primary_provider);
+        setFallbackEnabled(provider.fallback_enabled);
+
+        // 시스템 상태 로드
+        const status = await chatbotStorage.getSystemStatus();
+        setSystemStatus(status);
+
+        console.log('📋 관리자 설정 로드 완료');
+
+        // 페이지 로드 시 자동으로 상태 체크
+        checkProviderHealth();
+      } catch (error) {
+        console.error('❌ 설정 로드 실패:', error);
+        showMessage('error', '설정을 불러오는데 실패했습니다');
+      }
+    };
+
+    loadData();
   }, [isAdmin]);
 
   const showMessage = (type: 'success' | 'error', text: string) => {
@@ -111,9 +127,14 @@ export default function ChatbotAdminPage() {
 
     setIsLoading(true);
     try {
-      const updated = chatbotStorage.system.updateSystemPrompt(systemPrompt);
+      const updated = await chatbotStorage.system.updateSystemPrompt(systemPrompt);
       setSystemConfig(updated);
       setIsEditingPrompt(false);
+
+      // 시스템 상태 업데이트
+      const status = await chatbotStorage.getSystemStatus();
+      setSystemStatus(status);
+
       showMessage('success', '시스템 프롬프트가 저장되었습니다');
     } catch (error) {
       console.error('❌ 시스템 프롬프트 저장 실패:', error);
@@ -127,9 +148,14 @@ export default function ChatbotAdminPage() {
   const saveMedicalCriteria = async () => {
     setIsLoading(true);
     try {
-      const updated = chatbotStorage.system.updateMedicalCriteria(medicalCriteria);
+      const updated = await chatbotStorage.system.updateMedicalCriteria(medicalCriteria);
       setSystemConfig(updated);
       setIsEditingMedical(false);
+
+      // 시스템 상태 업데이트
+      const status = await chatbotStorage.getSystemStatus();
+      setSystemStatus(status);
+
       showMessage('success', '의료 기준이 저장되었습니다');
     } catch (error) {
       console.error('❌ 의료 기준 저장 실패:', error);
@@ -143,12 +169,16 @@ export default function ChatbotAdminPage() {
   const saveProviderConfig = async () => {
     setIsLoading(true);
     try {
-      const updated = chatbotStorage.system.updateProviderConfig({
+      const updated = await chatbotStorage.system.updateProviderConfig({
         primary_provider: primaryProvider,
         fallback_enabled: fallbackEnabled
       });
       setProviderConfig(updated);
-      
+
+      // 시스템 상태 업데이트
+      const status = await chatbotStorage.getSystemStatus();
+      setSystemStatus(status);
+
       // 모델 설정 로그
       console.log('🔧 제공자 설정 업데이트:', {
         primary_provider: primaryProvider,
@@ -156,11 +186,11 @@ export default function ChatbotAdminPage() {
         openai_primary: openaiPrimaryModel,
         openai_fallback: openaiFallbackModel
       });
-      
+
       // 제공자에 따른 메시지 표시
       const providerName = primaryProvider === 'gemini' ? '🤖 Google Gemini' : `🧠 OpenAI (${openaiPrimaryModel})`;
       const fallbackStatus = fallbackEnabled ? '✅ 활성화' : '❌ 비활성화';
-      
+
       showMessage('success', `제공자 설정이 저장되었습니다. 주 제공자: ${providerName}, 폴백: ${fallbackStatus}`);
     } catch (error) {
       console.error('❌ 제공자 설정 저장 실패:', error);
@@ -221,15 +251,15 @@ export default function ChatbotAdminPage() {
   // 설정 초기화
   const resetToDefaults = async () => {
     if (!confirm('모든 설정을 초기값으로 되돌리시겠습니까?')) return;
-    
+
     setIsLoading(true);
     try {
-      chatbotStorage.system.resetToDefaults();
-      
+      await chatbotStorage.system.resetToDefaults();
+
       // 새로 로드
-      const config = chatbotStorage.system.getSystemConfig();
-      const provider = chatbotStorage.system.getProviderConfig();
-      
+      const config = await chatbotStorage.system.getSystemConfigAsync();
+      const provider = await chatbotStorage.system.getProviderConfigAsync();
+
       setSystemConfig(config);
       setSystemPrompt(config.system_prompt);
       setMedicalCriteria(config.medical_criteria || {
@@ -241,7 +271,11 @@ export default function ChatbotAdminPage() {
       setProviderConfig(provider);
       setPrimaryProvider(provider.primary_provider);
       setFallbackEnabled(provider.fallback_enabled);
-      
+
+      // 시스템 상태 업데이트
+      const status = await chatbotStorage.getSystemStatus();
+      setSystemStatus(status);
+
       showMessage('success', '설정이 초기화되었습니다');
     } catch (error) {
       console.error('❌ 설정 초기화 실패:', error);
@@ -252,9 +286,9 @@ export default function ChatbotAdminPage() {
   };
 
   // 백업 생성
-  const createBackup = () => {
+  const createBackup = async () => {
     try {
-      const backup = chatbotStorage.system.createBackup();
+      const backup = await chatbotStorage.system.createBackup();
       const blob = new Blob([backup], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -262,7 +296,7 @@ export default function ChatbotAdminPage() {
       a.download = `chatbot-backup-${new Date().toISOString().split('T')[0]}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      
+
       showMessage('success', '백업 파일이 다운로드되었습니다');
     } catch (error) {
       console.error('❌ 백업 생성 실패:', error);
@@ -758,31 +792,28 @@ export default function ChatbotAdminPage() {
             {/* 시스템 정보 */}
             <div className="bg-gray-50 rounded-lg p-4">
               <h4 className="font-medium text-gray-900 mb-3">시스템 정보</h4>
-              {(() => {
-                const status = chatbotStorage.getSystemStatus();
-                return status ? (
-                  <div className="space-y-2 text-sm">
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-600">스토리지 타입</span>
-                      <span className="font-medium">{status.storage_type}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-600">주 제공자</span>
-                      <span className="font-medium">{status.provider_config.primary}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-600">폴백 활성화</span>
-                      <span className="font-medium">{status.provider_config.fallback_enabled ? '예' : '아니오'}</span>
-                    </div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-gray-600">마지막 업데이트</span>
-                      <span className="font-medium">{new Date(status.system_config.updated_at).toLocaleString()}</span>
-                    </div>
+              {systemStatus ? (
+                <div className="space-y-2 text-sm">
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600">스토리지 타입</span>
+                    <span className="font-medium">{systemStatus.storage_type}</span>
                   </div>
-                ) : (
-                  <p className="text-sm text-gray-500">시스템 정보를 불러올 수 없습니다.</p>
-                );
-              })()}
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600">주 제공자</span>
+                    <span className="font-medium">{systemStatus.provider_config.primary}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600">폴백 활성화</span>
+                    <span className="font-medium">{systemStatus.provider_config.fallback_enabled ? '예' : '아니오'}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-gray-600">마지막 업데이트</span>
+                    <span className="font-medium">{new Date(systemStatus.system_config.updated_at).toLocaleString()}</span>
+                  </div>
+                </div>
+              ) : (
+                <p className="text-sm text-gray-500">시스템 정보를 불러오는 중...</p>
+              )}
             </div>
           </div>
         )}

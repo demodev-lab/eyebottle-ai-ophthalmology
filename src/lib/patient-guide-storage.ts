@@ -8,7 +8,6 @@ import {
   GuideStats,
   GUIDE_STORAGE_KEYS,
   GuideCategory,
-  ContentType,
   FileType,
 } from '@/types/patient-guide';
 import { getFromStorage, setToStorage } from './storage-helpers';
@@ -37,19 +36,10 @@ export const getGuides = (filter?: GuideSearchFilter): PatientGuide[] => {
   }
   
   // 카테고리 필터
-  if (filter?.primaryCategory) {
-    filtered = filtered.filter(g => g.primaryCategory === filter.primaryCategory);
+  if (filter?.category) {
+    filtered = filtered.filter(g => g.category === filter.category);
   }
-  
-  // 질환별 필터
-  if (filter?.secondaryCategories && filter.secondaryCategories.length > 0) {
-    filtered = filtered.filter(guide =>
-      guide.secondaryCategories.some(cat =>
-        filter.secondaryCategories!.includes(cat)
-      )
-    );
-  }
-  
+
   // 태그 필터
   if (filter?.tags && filter.tags.length > 0) {
     filtered = filtered.filter(guide =>
@@ -58,9 +48,7 @@ export const getGuides = (filter?: GuideSearchFilter): PatientGuide[] => {
   }
   
   // 콘텐츠 타입 필터
-  if (filter?.contentType) {
-    filtered = filtered.filter(g => g.contentType === filter.contentType);
-  }
+  // contentType 필터는 제거됨
   
   return filtered;
 };
@@ -203,8 +191,8 @@ const updateStats = (): void => {
   
   // 카테고리별 통계
   Object.values(GuideCategory).forEach(category => {
-    stats.categoryStats[category as GuideCategory] = 
-      guides.filter(g => g.primaryCategory === category).length;
+    stats.categoryStats[category as GuideCategory] =
+      guides.filter(g => g.category === category).length;
   });
   
   setToStorage(GUIDE_STORAGE_KEYS.VIEW_STATS, stats);
@@ -231,10 +219,8 @@ export const createSampleGuides = (): void => {
     {
       title: '백내장 수술 전 안내사항',
       description: '백내장 수술을 앞두신 환자분들을 위한 준비사항과 주의사항을 안내합니다.',
-      primaryCategory: GuideCategory.PRE_SURGERY,
-      secondaryCategories: ['백내장'],
-      tags: ['필독', '수술전', '중요'],
-      contentType: ContentType.PDF,
+      category: GuideCategory.PRE_SURGERY,
+      tags: ['백내장', '필독', '수술전', '중요'],
       files: [{
         id: 'file_1',
         type: FileType.PDF,
@@ -248,10 +234,8 @@ export const createSampleGuides = (): void => {
     {
       title: '녹내장 안약 사용법',
       description: '녹내장 치료를 위한 안약의 올바른 사용법과 보관 방법을 설명합니다.',
-      primaryCategory: GuideCategory.MEDICATION,
-      secondaryCategories: ['녹내장'],
-      tags: ['안약', '사용법', '동영상포함'],
-      contentType: ContentType.VIDEO,
+      category: GuideCategory.MEDICATION,
+      tags: ['녹내장', '안약', '사용법', '동영상포함'],
       youtubeUrl: 'https://www.youtube.com/watch?v=example1',
       files: [],
       isPublished: true,
@@ -260,10 +244,8 @@ export const createSampleGuides = (): void => {
     {
       title: '라식/라섹 수술 후 관리',
       description: '라식, 라섹 수술 후 빠른 회복을 위한 생활 가이드와 주의사항입니다.',
-      primaryCategory: GuideCategory.POST_SURGERY,
-      secondaryCategories: ['굴절이상'],
-      tags: ['수술후', '관리', '중요'],
-      contentType: ContentType.MIXED,
+      category: GuideCategory.POST_SURGERY,
+      tags: ['굴절이상', '수술후', '관리', '중요'],
       files: [{
         id: 'file_2',
         type: FileType.PDF,
@@ -278,10 +260,8 @@ export const createSampleGuides = (): void => {
     {
       title: '당뇨망막병증의 이해',
       description: '당뇨병 환자에게 발생할 수 있는 망막 합병증에 대한 상세한 설명입니다.',
-      primaryCategory: GuideCategory.DISEASE_INFO,
-      secondaryCategories: ['망막질환', '당뇨망막병증'],
-      tags: ['질환정보', '당뇨', '망막'],
-      contentType: ContentType.PDF,
+      category: GuideCategory.DISEASE_INFO,
+      tags: ['망막질환', '당뇨망막병증', '질환정보', '당뇨', '망막'],
       files: [{
         id: 'file_3',
         type: FileType.PDF,
@@ -295,10 +275,8 @@ export const createSampleGuides = (): void => {
     {
       title: '시력검사 준비사항',
       description: '정확한 시력검사를 위한 준비사항과 검사 과정을 안내합니다.',
-      primaryCategory: GuideCategory.EXAMINATION,
-      secondaryCategories: [],
+      category: GuideCategory.EXAMINATION,
       tags: ['검사', '준비사항'],
-      contentType: ContentType.PDF,
       files: [{
         id: 'file_4',
         type: FileType.PDF,

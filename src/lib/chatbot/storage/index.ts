@@ -38,15 +38,15 @@ export class ChatbotStorage {
   public readonly examples = examplesStorage;
 
   /**
-   * 전체 시스템 상태 확인
+   * 전체 시스템 상태 확인 (비동기)
    */
-  getSystemStatus() {
+  async getSystemStatus() {
     try {
-      const systemConfig = this.system.getSystemConfig();
-      const providerConfig = this.system.getProviderConfig();
-      
+      const systemConfig = await this.system.getSystemConfigAsync();
+      const providerConfig = await this.system.getProviderConfigAsync();
+
       return {
-        storage_type: 'localStorage',
+        storage_type: 'supabase',
         system_config: {
           id: systemConfig.id,
           name: systemConfig.name,

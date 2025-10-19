@@ -538,6 +538,139 @@ export type Database = {
           },
         ]
       }
+      patient_guide_files: {
+        Row: {
+          created_at: string | null
+          file_name: string
+          file_size: number | null
+          file_type: string
+          file_url: string
+          guide_id: string
+          id: string
+          is_primary: boolean | null
+          mime_type: string | null
+          thumbnail_url: string | null
+          uploaded_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          file_name: string
+          file_size?: number | null
+          file_type: string
+          file_url: string
+          guide_id: string
+          id?: string
+          is_primary?: boolean | null
+          mime_type?: string | null
+          thumbnail_url?: string | null
+          uploaded_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_type?: string
+          file_url?: string
+          guide_id?: string
+          id?: string
+          is_primary?: boolean | null
+          mime_type?: string | null
+          thumbnail_url?: string | null
+          uploaded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_guide_files_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "patient_guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      patient_guide_views: {
+        Row: {
+          guide_id: string
+          id: string
+          ip_address: unknown | null
+          user_id: string | null
+          viewed_at: string | null
+        }
+        Insert: {
+          guide_id: string
+          id?: string
+          ip_address?: unknown | null
+          user_id?: string | null
+          viewed_at?: string | null
+        }
+        Update: {
+          guide_id?: string
+          id?: string
+          ip_address?: unknown | null
+          user_id?: string | null
+          viewed_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_guide_views_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "patient_guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      patient_guides: {
+        Row: {
+          category: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          download_count: number | null
+          id: string
+          is_featured: boolean | null
+          is_published: boolean | null
+          order_number: number | null
+          tags: string[] | null
+          title: string
+          updated_at: string | null
+          view_count: number | null
+          youtube_url: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          download_count?: number | null
+          id?: string
+          is_featured?: boolean | null
+          is_published?: boolean | null
+          order_number?: number | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string | null
+          view_count?: number | null
+          youtube_url?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          download_count?: number | null
+          id?: string
+          is_featured?: boolean | null
+          is_published?: boolean | null
+          order_number?: number | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string | null
+          view_count?: number | null
+          youtube_url?: string | null
+        }
+        Relationships: []
+      }
       patients: {
         Row: {
           birth_date: string
@@ -767,6 +900,10 @@ export type Database = {
           updated_at: string
           user_id: string
         }[]
+      }
+      increment_cartoon_view_count: {
+        Args: { cartoon_id: string }
+        Returns: undefined
       }
       increment_user_chatbot_usage: {
         Args: { p_clerk_user_id: string }

@@ -41,13 +41,12 @@ import {
   sortGuides, 
   createSampleGuides,
 } from "@/lib/patient-guide-storage";
-import { 
-  PatientGuide, 
-  GuideCategory, 
+import {
+  PatientGuide,
+  GuideCategory,
   GuideCategoryLabels,
   GuideSortOption,
-  ContentType,
-  DiseaseCategories,
+  DEFAULT_GUIDE_TAGS,
 } from "@/types/patient-guide";
 import { StickyAppHeader } from "@/components/common/app-header";
 import { useAdmin } from "@/hooks/use-admin";
@@ -61,12 +60,11 @@ export default function PatientGuidesPage() {
   const [guides, setGuides] = useState<PatientGuide[]>([]);
   const [filteredGuides, setFilteredGuides] = useState<PatientGuide[]>([]);
   const [selectedCategory, setSelectedCategory] = useState<GuideCategory | "">("");
-  const [selectedDisease, setSelectedDisease] = useState<string>("");
+  const [selectedTag, setSelectedTag] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState("");
   const [sortOption, setSortOption] = useState<GuideSortOption>(GuideSortOption.CUSTOM_ORDER);
   const [showFilters, setShowFilters] = useState(true);
-  const [activeFilterTab, setActiveFilterTab] = useState<'category' | 'disease' | 'type'>('category');
-  const [selectedContentTypes, setSelectedContentTypes] = useState<ContentType[]>([]);
+  const [activeFilterTab, setActiveFilterTab] = useState<'category' | 'tag'>('category');
   const [loading, setLoading] = useState(true);
   
   // Clerk 관리자 권한 확인
@@ -88,7 +86,7 @@ export default function PatientGuidesPage() {
   useEffect(() => {
     filterAndSortGuides();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [guides, selectedCategory, selectedDisease, selectedContentTypes, searchQuery, sortOption]);
+  }, [guides, selectedCategory, selectedTag, searchQuery, sortOption]);
 
   const loadGuides = () => {
     setLoading(true);
@@ -107,17 +105,12 @@ export default function PatientGuidesPage() {
 
     // 카테고리 필터
     if (selectedCategory) {
-      filtered = filtered.filter(g => g.primaryCategory === selectedCategory);
+      filtered = filtered.filter(g => g.category === selectedCategory);
     }
 
-    // 질환 필터
-    if (selectedDisease) {
-      filtered = filtered.filter(g => g.secondaryCategories.includes(selectedDisease));
-    }
-
-    // 콘텐츠 타입 필터
-    if (selectedContentTypes.length > 0) {
-      filtered = filtered.filter(g => selectedContentTypes.includes(g.contentType));
+    // 태그 필터
+    if (selectedTag) {
+      filtered = filtered.filter(g => g.tags.includes(selectedTag));
     }
 
     // 검색어 필터
@@ -132,30 +125,43 @@ export default function PatientGuidesPage() {
 
     // 정렬
     filtered = sortGuides(filtered, sortOption);
-    
+
     setFilteredGuides(filtered);
   };
 
-  const getContentIcon = (contentType: ContentType) => {
-    switch (contentType) {
-      case ContentType.PDF:
-        return <FileText className="w-5 h-5 text-red-500" />;
-      case ContentType.VIDEO:
-        return <Video className="w-5 h-5 text-blue-500" />;
-      case ContentType.MIXED:
-        return <FileIcon className="w-5 h-5 text-purple-500" />;
+  const getFileIcon = (guide: PatientGuide) => {
+    if (guide.youtubeUrl) {
+      return <Video className="w-5 h-5 text-red-500" />;
     }
+    // 파일 타입에 따라 아이콘 결정
+    if (guide.files.length > 0) {
+      const firstFile = guide.files[0];
+      if (firstFile.type === 'pdf') {
+        return <FileText className="w-5 h-5 text-red-500" />;
+      } else if (firstFile.type === 'image') {
+        return <FileIcon className="w-5 h-5 text-green-500" />;
+      }
+    }
+    return <FileText className="w-5 h-5 text-gray-500" />;
   };
 
-  const getContentTypeLabel = (contentType: ContentType) => {
-    switch (contentType) {
-      case ContentType.PDF:
+  const getFileTypeLabel = (guide: PatientGuide) => {
+    const hasVideo = !!guide.youtubeUrl;
+    const hasFiles = guide.files.length > 0;
+
+    if (hasVideo && hasFiles) {
+      return "동영상+파일";
+    } else if (hasVideo) {
+      return "동영상";
+    } else if (hasFiles) {
+      const fileTypes = [...new Set(guide.files.map(f => f.type))];
+      if (fileTypes.includes('pdf')) {
         return "PDF";
-      case ContentType.VIDEO:
-        return "동영상";
-      case ContentType.MIXED:
-        return "PDF+동영상";
+      } else if (fileTypes.includes('image')) {
+        return "이미지";
+      }
     }
+    return "자료";
   };
 
   const getCategoryIcon = (category: GuideCategory) => {
@@ -194,13 +200,6 @@ export default function PatientGuidesPage() {
     }
   };
 
-  const toggleContentType = (type: ContentType) => {
-    setSelectedContentTypes(prev =>
-      prev.includes(type)
-        ? prev.filter(t => t !== type)
-        : [...prev, type]
-    );
-  };
 
   const formatCount = (count: number): string => {
     if (count >= 1000) {
@@ -283,26 +282,15 @@ export default function PatientGuidesPage() {
                 <span className="truncate">카테고리</span>
               </button>
               <button
-                onClick={() => setActiveFilterTab('disease')}
+                onClick={() => setActiveFilterTab('tag')}
                 className={`flex-1 px-3 py-2 text-sm font-medium transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap ${
-                  activeFilterTab === 'disease'
+                  activeFilterTab === 'tag'
                     ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
                     : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
                 }`}
               >
                 <Stethoscope className="w-4 h-4" />
-                <span className="truncate">질환별</span>
-              </button>
-              <button
-                onClick={() => setActiveFilterTab('type')}
-                className={`flex-1 px-3 py-2 text-sm font-medium transition-all inline-flex items-center justify-center gap-1 whitespace-nowrap ${
-                  activeFilterTab === 'type'
-                    ? 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
-                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50'
-                }`}
-              >
-                <FileIcon className="w-4 h-4" />
-                <span className="truncate">타입별</span>
+                <span className="truncate">태그별</span>
               </button>
             </div>
 
@@ -369,34 +357,34 @@ export default function PatientGuidesPage() {
                     </div>
                   </div>
                 </div>
-              ) : activeFilterTab === 'disease' ? (
+              ) : (
                 <div className="space-y-6">
                   <div>
-                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">질환 분류</h3>
+                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">태그 분류</h3>
                     <div className="grid grid-cols-2 gap-2">
                       <button
-                        onClick={() => setSelectedDisease("")}
+                        onClick={() => setSelectedTag("")}
                         className={`col-span-2 w-full text-left px-4 py-3 rounded-lg transition-all ${
-                          selectedDisease === ""
+                          selectedTag === ""
                             ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md'
                             : 'bg-white border border-slate-200 text-slate-700 hover:border-green-300 hover:bg-green-50'
                         }`}
                       >
-                        모든 질환
+                        모든 태그
                       </button>
-                      {Object.values(DiseaseCategories).map((disease) => (
+                      {DEFAULT_GUIDE_TAGS.map((tag) => (
                         <button
-                          key={disease}
-                          onClick={() => setSelectedDisease(disease)}
+                          key={tag}
+                          onClick={() => setSelectedTag(tag)}
                           className={`w-full text-left px-3 py-2.5 rounded-lg transition-all ${
-                            selectedDisease === disease
+                            selectedTag === tag
                               ? 'bg-gradient-to-r from-green-500 to-green-600 text-white shadow-md'
                               : 'bg-white border border-slate-200 text-slate-700 hover:border-green-300 hover:bg-green-50'
                           }`}
                         >
                           <div className="flex items-center justify-between min-w-0">
-                            <span className="font-medium truncate pr-2">{disease}</span>
-                            {selectedDisease === disease && (
+                            <span className="font-medium truncate pr-2 text-sm">{tag}</span>
+                            {selectedTag === tag && (
                               <div className="w-5 h-5 bg-white/30 rounded-full flex items-center justify-center">
                                 <div className="w-2 h-2 bg-white rounded-full" />
                               </div>
@@ -407,47 +395,17 @@ export default function PatientGuidesPage() {
                     </div>
                   </div>
                 </div>
-              ) : (
-                <div className="space-y-6">
-                  <div>
-                    <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">콘텐츠 타입</h3>
-                    <div className="space-y-2">
-                      {[
-                        { type: ContentType.PDF, label: 'PDF 문서', icon: FileText, color: 'from-red-500 to-red-600' },
-                        { type: ContentType.VIDEO, label: '동영상', icon: Video, color: 'from-blue-500 to-blue-600' },
-                        { type: ContentType.MIXED, label: 'PDF + 동영상', icon: FileIcon, color: 'from-purple-500 to-purple-600' }
-                      ].map(item => (
-                        <button
-                          key={item.type}
-                          onClick={() => toggleContentType(item.type)}
-                          className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all ${
-                            selectedContentTypes.includes(item.type)
-                              ? `bg-gradient-to-r ${item.color} text-white shadow-md`
-                              : 'bg-white border border-slate-200 text-slate-700 hover:border-blue-300 hover:bg-blue-50'
-                          }`}
-                        >
-                          <item.icon className="w-5 h-5" />
-                          <span className="font-medium flex-1 min-w-0 truncate">{item.label}</span>
-                          {selectedContentTypes.includes(item.type) && (
-                            <CheckCircle className="w-5 h-5 ml-auto" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
               )}
             </div>
 
             {/* 필터 초기화 버튼 */}
-            {(selectedCategory || selectedDisease || selectedContentTypes.length > 0) && (
+            {(selectedCategory || selectedTag) && (
               <div className="p-4 border-t border-slate-200 bg-white">
                 <Button
                   variant="outline"
                   onClick={() => {
                     setSelectedCategory("");
-                    setSelectedDisease("");
-                    setSelectedContentTypes([]);
+                    setSelectedTag("");
                   }}
                   className="w-full h-11 bg-slate-50 hover:bg-slate-100"
                 >
@@ -515,7 +473,7 @@ export default function PatientGuidesPage() {
                               {formatCount(guide.viewCount)}
                             </p>
                           </div>
-                          {getContentIcon(guide.contentType)}
+                          {getFileIcon(guide)}
                         </div>
                       </Link>
                     ))}
@@ -548,7 +506,7 @@ export default function PatientGuidesPage() {
                               })}
                             </p>
                           </div>
-                          {getContentIcon(guide.contentType)}
+                          {getFileIcon(guide)}
                         </div>
                       </Link>
                     ))}
@@ -615,20 +573,21 @@ export default function PatientGuidesPage() {
                           <td className="px-4 py-4">
                             <div className="text-sm">
                               <div className="font-medium text-slate-700">
-                                {GuideCategoryLabels[guide.primaryCategory]}
+                                {GuideCategoryLabels[guide.category]}
                               </div>
-                              {guide.secondaryCategories.length > 0 && (
+                              {guide.tags.length > 0 && (
                                 <div className="text-slate-500 text-xs mt-1">
-                                  {guide.secondaryCategories.join(', ')}
+                                  {guide.tags.slice(0, 2).join(', ')}
+                                  {guide.tags.length > 2 && '...'}
                                 </div>
                               )}
                             </div>
                           </td>
                           <td className="px-4 py-4 text-center">
                             <div className="flex justify-center items-center gap-1">
-                              {getContentIcon(guide.contentType)}
+                              {getFileIcon(guide)}
                               <span className="text-sm text-slate-600">
-                                {getContentTypeLabel(guide.contentType)}
+                                {getFileTypeLabel(guide)}
                               </span>
                             </div>
                           </td>
@@ -732,57 +691,29 @@ export default function PatientGuidesPage() {
                 </select>
               </div>
               
-              {/* 질환 */}
+              {/* 태그 */}
               <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700 mb-2 block">질환별</label>
+                <label className="text-sm font-medium text-slate-700 mb-2 block">태그별</label>
                 <select
-                  value={selectedDisease}
-                  onChange={(e) => setSelectedDisease(e.target.value)}
+                  value={selectedTag}
+                  onChange={(e) => setSelectedTag(e.target.value)}
                   className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="">모든 질환</option>
-                  {Object.values(DiseaseCategories).map(disease => (
-                    <option key={disease} value={disease}>{disease}</option>
+                  <option value="">모든 태그</option>
+                  {DEFAULT_GUIDE_TAGS.map(tag => (
+                    <option key={tag} value={tag}>{tag}</option>
                   ))}
                 </select>
               </div>
               
-              {/* 콘텐츠 타입 */}
-              <div className="mb-4">
-                <label className="text-sm font-medium text-slate-700 mb-2 block">콘텐츠 타입</label>
-                <div className="space-y-2">
-                  {[
-                    { type: ContentType.PDF, label: 'PDF 문서', icon: FileText },
-                    { type: ContentType.VIDEO, label: '동영상', icon: Video },
-                    { type: ContentType.MIXED, label: 'PDF + 동영상', icon: FileIcon }
-                  ].map(item => (
-                    <button
-                      key={item.type}
-                      onClick={() => toggleContentType(item.type)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-all border ${
-                        selectedContentTypes.includes(item.type)
-                          ? 'bg-blue-50 border-blue-300 text-blue-700'
-                          : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-50'
-                      }`}
-                    >
-                      <item.icon className="w-5 h-5" />
-                      <span className="font-medium flex-1 min-w-0 truncate">{item.label}</span>
-                      {selectedContentTypes.includes(item.type) && (
-                        <CheckCircle className="w-5 h-5 ml-auto text-blue-600" />
-                      )}
-                    </button>
-                  ))}
-                </div>
-              </div>
               
               {/* 필터 초기화 버튼 */}
-              {(selectedCategory || selectedDisease || selectedContentTypes.length > 0) && (
+              {(selectedCategory || selectedTag) && (
                 <Button
                   variant="outline"
                   onClick={() => {
                     setSelectedCategory("");
-                    setSelectedDisease("");
-                    setSelectedContentTypes([]);
+                    setSelectedTag("");
                   }}
                   className="w-full"
                 >

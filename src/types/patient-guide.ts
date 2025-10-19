@@ -8,15 +8,13 @@ export interface PatientGuide {
   description: string;
   
   // 분류 체계
-  primaryCategory: GuideCategory; // 용도별 (상위)
-  secondaryCategories: string[]; // 질환별 (하위, 복수 선택 가능)
-  tags: string[]; // 검색용 태그
+  category: GuideCategory; // 카테고리 (하나만 선택)
+  tags: string[]; // 태그 (질환, 검색용 태그 등 복수 선택)
   
   // 파일 정보
-  contentType: ContentType; // 콘텐츠 타입
-  files: GuideFile[]; // 여러 파일 지원
-  
-  // YouTube 링크 (contentType이 'video'인 경우)
+  files: GuideFile[]; // 여러 파일 지원 (PDF, 이미지 등)
+
+  // YouTube 링크 (선택적)
   youtubeUrl?: string;
   
   // 메타데이터
@@ -81,18 +79,12 @@ export const DiseaseCategories = {
   MACULAR_DEGENERATION: '황반변성',
 } as const;
 
-// 콘텐츠 타입
-export enum ContentType {
-  PDF = 'pdf',
-  VIDEO = 'video',
-  MIXED = 'mixed', // PDF + 비디오 혼합
-}
+// 더 이상 사용하지 않는 ContentType (제거 예정)
 
-// 파일 타입
+// 파일 타입 (인쇄 가능한 파일들)
 export enum FileType {
   PDF = 'pdf',
   IMAGE = 'image',
-  VIDEO = 'video',
 }
 
 // LocalStorage 키 구조 (Supabase 테이블명과 동일하게)
@@ -105,10 +97,8 @@ export const GUIDE_STORAGE_KEYS = {
 // 검색 필터 옵션
 export interface GuideSearchFilter {
   query?: string;
-  primaryCategory?: GuideCategory;
-  secondaryCategories?: string[];
+  category?: GuideCategory;
   tags?: string[];
-  contentType?: ContentType;
   isPublished?: boolean;
 }
 
@@ -144,10 +134,8 @@ export interface UploadStatus {
 export interface GuideFormData {
   title: string;
   description: string;
-  primaryCategory: GuideCategory | '';
-  secondaryCategories: string[];
+  category: GuideCategory | '';
   tags: string[];
-  contentType: ContentType;
   youtubeUrl?: string;
   isPublished: boolean;
   order?: number;
@@ -163,8 +151,20 @@ export interface FileUploadResponse {
 // 관리자 액션 타입
 export type AdminAction = 'create' | 'update' | 'delete' | 'publish' | 'unpublish';
 
-// 기본 태그 목록
+// 기본 태그 목록 (질환 + 기타 태그)
 export const DEFAULT_GUIDE_TAGS = [
+  // 질환 태그
+  '백내장',
+  '녹내장',
+  '망막질환',
+  '각막질환',
+  '굴절이상',
+  '소아안과',
+  '안구건조증',
+  '노안',
+  '당뇨망막병증',
+  '황반변성',
+  // 기타 태그
   '필독',
   '중요',
   '신규',

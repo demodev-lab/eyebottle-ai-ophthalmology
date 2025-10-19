@@ -17,10 +17,9 @@ import {
   incrementDownloadCount,
   formatFileSize,
 } from "@/lib/patient-guide-storage";
-import { 
-  PatientGuide, 
+import {
+  PatientGuide,
   GuideCategoryLabels,
-  ContentType,
 } from "@/types/patient-guide";
 
 export default function PatientGuideDetailPage() {
@@ -172,15 +171,30 @@ export default function PatientGuideDetailPage() {
             </div>
           </div>
 
+          {/* YouTube 비디오 (상단 우선 표시) */}
+          {guide.youtubeUrl && (
+            <div className="mb-8">
+              <div className="aspect-w-16 aspect-h-9 bg-slate-100 rounded-lg overflow-hidden">
+                <iframe
+                  src={guide.youtubeUrl.replace('youtube.com/watch?v=', 'youtube.com/embed/').replace('youtu.be/', 'youtube.com/embed/')}
+                  title={guide.title}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                  className="w-full h-[500px] rounded-lg"
+                />
+              </div>
+            </div>
+          )}
+
           {/* 콘텐츠 섹션 */}
           <div className="border-t border-slate-200 pt-8">
-            {/* PDF 파일 */}
+            {/* 첨부 파일 */}
             {guide.files.length > 0 && (
               <div className="mb-8">
                 <h2 className="text-xl font-semibold text-slate-800 mb-4">첨부 파일</h2>
                 <div className="space-y-3">
                   {guide.files.map((file) => (
-                    <div 
+                    <div
                       key={file.id}
                       className="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors"
                     >
@@ -206,29 +220,13 @@ export default function PatientGuideDetailPage() {
               </div>
             )}
 
-            {/* YouTube 비디오 */}
-            {guide.youtubeUrl && (
-              <div className="mb-8">
-                <h2 className="text-xl font-semibold text-slate-800 mb-4">동영상 자료</h2>
-                <div className="aspect-w-16 aspect-h-9 bg-slate-100 rounded-lg overflow-hidden">
-                  <iframe
-                    src={guide.youtubeUrl.replace('youtube.com/watch?v=', 'youtube.com/embed/').replace('youtu.be/', 'youtube.com/embed/')}
-                    title={guide.title}
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                    allowFullScreen
-                    className="w-full h-[500px] rounded-lg"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* PDF 미리보기 (간단한 iframe 사용) */}
-            {guide.contentType === ContentType.PDF && guide.files[0]?.url && (
+            {/* 문서 미리보기 (PDF 파일만) */}
+            {guide.files.length > 0 && guide.files.some(f => f.type === 'pdf') && (
               <div className="mb-8">
                 <h2 className="text-xl font-semibold text-slate-800 mb-4">문서 미리보기</h2>
                 <div className="border border-slate-200 rounded-lg overflow-hidden">
                   <iframe
-                    src={guide.files[0].url}
+                    src={guide.files.find(f => f.type === 'pdf')?.url}
                     className="w-full h-[600px]"
                     title="PDF 미리보기"
                   />

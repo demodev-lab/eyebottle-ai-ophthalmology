@@ -21,12 +21,10 @@ import {
   deleteGuide,
   formatFileSize,
 } from "@/lib/patient-guide-storage";
-import { 
+import {
   PatientGuide,
   GuideCategory,
   GuideCategoryLabels,
-  ContentType,
-  DiseaseCategories,
   GuideFormData,
   DEFAULT_GUIDE_TAGS,
   FileType,
@@ -44,10 +42,8 @@ export default function PatientGuidesAdminPage() {
   const [formData, setFormData] = useState<GuideFormData>({
     title: "",
     description: "",
-    primaryCategory: "",
-    secondaryCategories: [],
+    category: "",
     tags: [],
-    contentType: ContentType.PDF,
     youtubeUrl: "",
     isPublished: true,
     order: 0,
@@ -78,10 +74,8 @@ export default function PatientGuidesAdminPage() {
     setFormData({
       title: "",
       description: "",
-      primaryCategory: "",
-      secondaryCategories: [],
+      category: "",
       tags: [],
-      contentType: ContentType.PDF,
       youtubeUrl: "",
       isPublished: true,
       order: 0,
@@ -97,7 +91,7 @@ export default function PatientGuidesAdminPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!formData.title || !formData.primaryCategory) {
+    if (!formData.title || !formData.category) {
       alert("제목과 카테고리는 필수입니다.");
       return;
     }
@@ -109,7 +103,7 @@ export default function PatientGuidesAdminPage() {
         // 수정
         updateGuide(editingGuide.id, {
           ...formData,
-          primaryCategory: formData.primaryCategory as GuideCategory,
+          category: formData.category as GuideCategory,
         });
       } else {
         // 파일 업로드 처리
@@ -149,8 +143,8 @@ export default function PatientGuidesAdminPage() {
         // 생성
         const newGuide = {
           ...formData,
-          primaryCategory: formData.primaryCategory as GuideCategory,
-          files: formData.contentType !== ContentType.VIDEO ? uploadedFileData : [],
+          category: formData.category as GuideCategory,
+          files: uploadedFileData,
           createdBy: 'admin',
           order: formData.order || 0,
         };
@@ -169,10 +163,8 @@ export default function PatientGuidesAdminPage() {
     setFormData({
       title: guide.title,
       description: guide.description,
-      primaryCategory: guide.primaryCategory,
-      secondaryCategories: guide.secondaryCategories,
+      category: guide.category,
       tags: guide.tags,
-      contentType: guide.contentType,
       youtubeUrl: guide.youtubeUrl || "",
       isPublished: guide.isPublished,
       order: guide.order,
@@ -282,11 +274,11 @@ export default function PatientGuidesAdminPage() {
                   <td className="px-4 py-4">
                     <div className="text-sm">
                       <div className="font-medium text-slate-700">
-                        {GuideCategoryLabels[guide.primaryCategory]}
+                        {GuideCategoryLabels[guide.category]}
                       </div>
-                      {guide.secondaryCategories.length > 0 && (
-                        <div className="text-slate-500">
-                          {guide.secondaryCategories.join(', ')}
+                      {guide.tags.length > 0 && (
+                        <div className="text-slate-500 text-xs mt-1">
+                          {guide.tags.slice(0, 3).join(', ')}{guide.tags.length > 3 ? '...' : ''}
                         </div>
                       )}
                     </div>
@@ -389,78 +381,29 @@ export default function PatientGuidesAdminPage() {
                 </div>
 
                 {/* 카테고리 */}
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      주 카테고리 *
-                    </label>
-                    <select
-                      value={formData.primaryCategory}
-                      onChange={(e) => setFormData({ ...formData, primaryCategory: e.target.value as GuideCategory })}
-                      className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      required
-                    >
-                      <option value="">선택하세요</option>
-                      {Object.entries(GuideCategoryLabels).map(([key, label]) => (
-                        <option key={key} value={key}>{label}</option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      콘텐츠 타입
-                    </label>
-                    <select
-                      value={formData.contentType}
-                      onChange={(e) => setFormData({ ...formData, contentType: e.target.value as ContentType })}
-                      className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                    >
-                      <option value={ContentType.PDF}>PDF</option>
-                      <option value={ContentType.VIDEO}>동영상</option>
-                      <option value={ContentType.MIXED}>PDF+동영상</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* 질환 카테고리 */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">
-                    질환 카테고리 (복수 선택)
+                    카테고리 *
                   </label>
-                  <div className="flex flex-wrap gap-2">
-                    {Object.entries(DiseaseCategories).map(([key, label]) => (
-                      <label key={key} className="flex items-center gap-2">
-                        <input
-                          type="checkbox"
-                          checked={formData.secondaryCategories.includes(label)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setFormData({
-                                ...formData,
-                                secondaryCategories: [...formData.secondaryCategories, label]
-                              });
-                            } else {
-                              setFormData({
-                                ...formData,
-                                secondaryCategories: formData.secondaryCategories.filter(c => c !== label)
-                              });
-                            }
-                          }}
-                          className="rounded border-slate-300"
-                        />
-                        <span className="text-sm">{label}</span>
-                      </label>
+                  <select
+                    value={formData.category}
+                    onChange={(e) => setFormData({ ...formData, category: e.target.value as GuideCategory })}
+                    className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    required
+                  >
+                    <option value="">선택하세요</option>
+                    {Object.entries(GuideCategoryLabels).map(([key, label]) => (
+                      <option key={key} value={key}>{label}</option>
                     ))}
-                  </div>
+                  </select>
                 </div>
 
-                {/* 태그 */}
+                {/* 태그 (질환 + 기타 태그) */}
                 <div>
                   <label className="block text-sm font-medium text-slate-700 mb-1">
-                    태그
+                    태그 (복수 선택)
                   </label>
-                  <div className="flex flex-wrap gap-2 mb-2">
+                  <div className="grid grid-cols-3 gap-2">
                     {DEFAULT_GUIDE_TAGS.map((tag) => (
                       <label key={tag} className="flex items-center gap-2">
                         <input
@@ -487,69 +430,69 @@ export default function PatientGuidesAdminPage() {
                   </div>
                 </div>
 
-                {/* YouTube URL (동영상 타입인 경우) */}
-                {(formData.contentType === ContentType.VIDEO || formData.contentType === ContentType.MIXED) && (
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      YouTube URL
-                    </label>
-                    <input
-                      type="url"
-                      value={formData.youtubeUrl}
-                      onChange={(e) => setFormData({ ...formData, youtubeUrl: e.target.value })}
-                      className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
-                      placeholder="https://www.youtube.com/watch?v=..."
-                    />
-                  </div>
-                )}
+                {/* YouTube URL (선택적) */}
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    YouTube URL (선택적)
+                  </label>
+                  <input
+                    type="url"
+                    value={formData.youtubeUrl}
+                    onChange={(e) => setFormData({ ...formData, youtubeUrl: e.target.value })}
+                    className="w-full px-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    placeholder="https://www.youtube.com/watch?v=... (선택사항)"
+                  />
+                  <p className="text-xs text-slate-500 mt-1">
+                    YouTube 링크를 입력하면 상세 페이지 상단에 동영상이 표시됩니다.
+                  </p>
+                </div>
 
                 {/* 파일 업로드 */}
-                {formData.contentType !== ContentType.VIDEO && (
-                  <div>
-                    <label className="block text-sm font-medium text-slate-700 mb-1">
-                      파일 업로드
-                    </label>
-                    <div 
-                      className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-slate-400 transition-colors cursor-pointer"
-                      onClick={() => fileInputRef.current?.click()}
-                      onDragOver={(e) => {
-                        e.preventDefault();
-                        e.currentTarget.classList.add('border-blue-500', 'bg-blue-50');
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-1">
+                    파일 업로드 (인쇄용)
+                  </label>
+                  <div
+                    className="border-2 border-dashed border-slate-300 rounded-lg p-6 text-center hover:border-slate-400 transition-colors cursor-pointer"
+                    onClick={() => fileInputRef.current?.click()}
+                    onDragOver={(e) => {
+                      e.preventDefault();
+                      e.currentTarget.classList.add('border-blue-500', 'bg-blue-50');
+                    }}
+                    onDragLeave={(e) => {
+                      e.preventDefault();
+                      e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
+                    }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
+                      const files = Array.from(e.dataTransfer.files).filter(
+                        file => file.type === 'application/pdf' || file.type.startsWith('image/')
+                      );
+                      if (files.length > 0) {
+                        setUploadedFiles(prev => [...prev, ...files]);
+                      }
+                    }}
+                  >
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept=".pdf,.jpg,.jpeg,.png,.gif"
+                      multiple
+                      className="hidden"
+                      onChange={(e) => {
+                        const files = Array.from(e.target.files || []);
+                        setUploadedFiles(prev => [...prev, ...files]);
                       }}
-                      onDragLeave={(e) => {
-                        e.preventDefault();
-                        e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
-                      }}
-                      onDrop={(e) => {
-                        e.preventDefault();
-                        e.currentTarget.classList.remove('border-blue-500', 'bg-blue-50');
-                        const files = Array.from(e.dataTransfer.files).filter(
-                          file => file.type === 'application/pdf'
-                        );
-                        if (files.length > 0) {
-                          setUploadedFiles(prev => [...prev, ...files]);
-                        }
-                      }}
-                    >
-                      <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept=".pdf"
-                        multiple
-                        className="hidden"
-                        onChange={(e) => {
-                          const files = Array.from(e.target.files || []);
-                          setUploadedFiles(prev => [...prev, ...files]);
-                        }}
-                      />
-                      <DocumentArrowUpIcon className="w-12 h-12 text-slate-400 mx-auto mb-2" />
-                      <p className="text-sm text-slate-600 mb-1">
-                        PDF 파일을 클릭하거나 드래그하여 업로드
-                      </p>
-                      <p className="text-xs text-slate-500">
-                        최대 10MB, PDF 형식만 가능
-                      </p>
-                    </div>
+                    />
+                    <DocumentArrowUpIcon className="w-12 h-12 text-slate-400 mx-auto mb-2" />
+                    <p className="text-sm text-slate-600 mb-1">
+                      PDF나 이미지 파일을 클릭하거나 드래그하여 업로드
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      최대 10MB, PDF 및 이미지 형식 (JPG, PNG, GIF) 가능
+                    </p>
+                  </div>
                     
                     {/* 업로드된 파일 목록 */}
                     {uploadedFiles.length > 0 && (
@@ -576,8 +519,7 @@ export default function PatientGuidesAdminPage() {
                         ))}
                       </div>
                     )}
-                  </div>
-                )}
+                </div>
 
                 {/* 추가 설정 */}
                 <div className="grid grid-cols-2 gap-4">
@@ -601,7 +543,7 @@ export default function PatientGuidesAdminPage() {
                         onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })}
                         className="rounded border-slate-300"
                       />
-                      <span className="text-sm font-medium text-slate-700">즉시 공개</span>
+                      <span className="text-sm font-medium text-slate-700">공개 여부</span>
                     </label>
                   </div>
                 </div>
