@@ -14,6 +14,7 @@ import {
   getInsuranceSummary,
   formatTodayInjection
 } from './emr-helpers';
+import { calculateAge } from './utils';
 
 // 보험 타입 한글명 매핑
 export const INSURANCE_KOREAN_NAMES = {
@@ -26,25 +27,9 @@ export const INSURANCE_KOREAN_NAMES = {
 // 눈 한글명 매핑
 export const EYE_KOREAN_NAMES = {
   OD: '우안',
-  OS: '좌안', 
+  OS: '좌안',
   BOTH: '양안'
 };
-
-/**
- * 환자 나이 계산
- */
-export function calculateAge(birthDate: string): number {
-  const today = new Date();
-  const birth = new Date(birthDate);
-  let age = today.getFullYear() - birth.getFullYear();
-  const monthDiff = today.getMonth() - birth.getMonth();
-  
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-    age--;
-  }
-  
-  return age;
-}
 
 /**
  * 날짜 포맷팅

@@ -2,6 +2,7 @@ import { EyeShotPatient, EyeShotInjection } from '@/types/eyeshot-database';
 import { injectionStorage } from './injection-storage';
 import { STORAGE_KEYS } from './constants';
 import { getCurrentUser } from './storage';
+import { calculateAge, formatDate } from './utils';
 
 export interface ReferralLetterData {
   patient: EyeShotPatient;
@@ -172,26 +173,6 @@ function generateInjectionSummary(injections: EyeShotInjection[]): string {
 - 치료 기간: ${formatDate(firstDate.toISOString())} ~ ${formatDate(lastDate.toISOString())}
 - 사용 약물: ${Object.entries(drugCounts).map(([drug, count]) => `${drug} ${count}회`).join(', ')}
 `;
-}
-
-function calculateAge(birthDate: string): number {
-  const today = new Date();
-  const birth = new Date(birthDate);
-  let age = today.getFullYear() - birth.getFullYear();
-  const monthDiff = today.getMonth() - birth.getMonth();
-  
-  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-    age--;
-  }
-  return age;
-}
-
-function formatDate(dateString: string): string {
-  const date = new Date(dateString);
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
 }
 
 // 의뢰서 템플릿 저장/불러오기

@@ -36,9 +36,7 @@ import {
   TrendingUp,
   ChevronDown as ChevronDownIcon
 } from "lucide-react";
-import {
-  sortGuides,
-} from "@/lib/patient-guide-storage";
+import { sortGuides } from "@/lib/utils";
 import {
   PatientGuide,
   GuideCategory,

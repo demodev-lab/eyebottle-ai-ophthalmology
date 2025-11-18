@@ -11,9 +11,7 @@ import {
   PrinterIcon,
   ShareIcon,
 } from "@heroicons/react/24/outline";
-import {
-  formatFileSize,
-} from "@/lib/patient-guide-storage";
+import { formatFileSize } from "@/lib/utils";
 import {
   PatientGuide,
   GuideCategoryLabels,

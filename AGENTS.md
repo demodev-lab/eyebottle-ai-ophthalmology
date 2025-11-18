@@ -21,8 +21,8 @@
 - **환자 안내자료** (`src/app/patient-guides`)
   - 안내자료 카드/상세/관리자 CRUD, PDF 및 YouTube 연동
   - Supabase API 기반 데이터 관리: `src/app/api/patient-guides/**`
-  - 스토리지 헬퍼: `src/lib/patient-guide-storage.ts` (formatFileSize 등 유틸리티 함수)
-  - 마이그레이션: `src/app/patient-guides/migrate` (로컬스토리지 → Supabase)
+  - 유틸리티 함수: `src/lib/utils.ts` (formatFileSize 등)
+  - 마이그레이션 완료: 로컬스토리지 → Supabase (2025.10.19)
 - **안과 만화 갤러리** (`src/app/cartoons`)
   - Masonry 레이아웃, 태그 필터, PDF 내보내기, 관리자 업로드
   - PDF 렌더링 컴포넌트: `src/components/cartoons/CartoonPDFExport.tsx`
@@ -91,6 +91,15 @@ src/
   - RLS(Row Level Security) 비활성화 (Service Role Key 사용)
 - Eyeshot 모듈 확장: 주사 스케줄 관리, 환자별 타임라인, 문서 업로드 준비
 - Supabase 마이그레이션 준비: `/api/migrate-data`, `scripts/migrate-data-to-supabase.ts`
+- **대규모 코드베이스 리팩토링** (2025.11.19)
+  - TypeScript 설정 강화: `noImplicitAny: true`, `strict: true`, 빌드 에러 체크 활성화
+  - Next.js 15 호환: API 라우트 params를 Promise로 변경
+  - 중복 코드 제거: 컴포넌트 파일, calculateAge 함수, formatFileSize 유틸리티 통합
+  - Deprecated 파일 삭제: `patient-guide-storage.ts` → Supabase API만 사용
+  - 사용되지 않는 의존성 제거: @notionhq/client, svix
+  - 에러 처리 표준화: `src/lib/error-handler.ts` 통합 유틸리티 생성
+  - 에러 바운더리 추가: `src/components/common/error-boundary.tsx`
+  - Supabase 타입 재생성: 최신 데이터베이스 스키마 반영
 
 ## 협업 가이드
 

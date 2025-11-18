@@ -4,7 +4,7 @@ import { auth } from '@clerk/nextjs/server';
 
 export async function GET(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     // 인증 확인
@@ -14,7 +14,7 @@ export async function GET(
     }
 
     const supabase = createAdminClient();
-    const { id } = params;
+    const { id } = await params;
 
     const { data, error } = await supabase
       .from('patient_guides')
@@ -61,7 +61,7 @@ export async function GET(
 
 export async function PUT(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     // Clerk 인증 확인
@@ -71,7 +71,7 @@ export async function PUT(
     }
 
     const supabase = createAdminClient();
-    const { id } = params;
+    const { id } = await params;
     const body = await request.json();
 
     const {
@@ -189,7 +189,7 @@ export async function PUT(
 
 export async function DELETE(
   request: Request,
-  { params }: { params: { id: string } },
+  { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     // Clerk 인증 확인
@@ -199,7 +199,7 @@ export async function DELETE(
     }
 
     const supabase = createAdminClient();
-    const { id } = params;
+    const { id } = await params;
 
     // 관련 파일 먼저 삭제 (외래 키 제약 조건)
     const { error: filesError } = await supabase
