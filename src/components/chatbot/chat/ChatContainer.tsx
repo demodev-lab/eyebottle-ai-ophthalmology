@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useEffect, ReactNode } from "react";
+import { useRef, useEffect, useCallback, ReactNode } from "react";
 import { semanticColors } from "@/lib/design-system/colors";
 
 export interface ChatContainerProps {
@@ -23,31 +23,31 @@ export function ChatContainer({
   backgroundColor = semanticColors.background.primary,
 }: ChatContainerProps) {
   const scrollRef = useRef<HTMLDivElement>(null);
-  
-  // 자동 스크롤 (새 메시지 추가 시)
-  useEffect(() => {
-    if (scrollRef.current) {
-      const observer = new MutationObserver(() => {
-        scrollToBottom();
-      });
-      
-      observer.observe(scrollRef.current, {
-        childList: true,
-        subtree: true,
-      });
-      
-      return () => observer.disconnect();
-    }
-  }, []);
-  
-  const scrollToBottom = () => {
+
+  const scrollToBottom = useCallback(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTo({
         top: scrollRef.current.scrollHeight,
         behavior: "smooth",
       });
     }
-  };
+  }, []);
+
+  // 자동 스크롤 (새 메시지 추가 시)
+  useEffect(() => {
+    if (scrollRef.current) {
+      const observer = new MutationObserver(() => {
+        scrollToBottom();
+      });
+
+      observer.observe(scrollRef.current, {
+        childList: true,
+        subtree: true,
+      });
+
+      return () => observer.disconnect();
+    }
+  }, [scrollToBottom]);
   
   return (
     <div 

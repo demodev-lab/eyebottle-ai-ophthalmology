@@ -76,14 +76,14 @@ function DiabeticPrintContent() {
 
   return (
     <PrintLayout
-      type="diabetic"
+      type="diabetes"
       title="당뇨망막병증 검진 결과"
       examDate={data.examDate}
     >
       {/* Executive Summary */}
       <div className="print:mt-2">
         <PrintSummary
-        type="diabetic"
+        type="diabetes"
         title="당뇨망막병증 검진 결과"
         items={[
           { text: examInfo.message, highlight: true },

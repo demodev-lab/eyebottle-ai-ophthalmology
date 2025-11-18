@@ -41,7 +41,7 @@ import {
   updateCartoon,
   deleteCartoon,
 } from "@/lib/supabase/cartoons";
-import type { Tables } from "@/database.types";
+import type { Tables } from "@/types/supabase";
 
 type EyeCartoon = Tables<'eye_cartoons'>;
 

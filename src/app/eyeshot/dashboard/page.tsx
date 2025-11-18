@@ -180,7 +180,7 @@ export default function EyeShotDashboardPage() {
 
         {/* Overview Tab */}
         <TabsContent value="overview" className="space-y-6">
-          <StatisticsCards period={selectedPeriod} userId={userId} />
+          <StatisticsCards period={selectedPeriod as 'week' | 'month' | 'quarter' | 'year' | 'all'} userId={userId} />
           
           <RecentInjectionsList 
             limit={5} 

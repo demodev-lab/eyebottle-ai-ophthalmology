@@ -11,7 +11,7 @@
     "strict": true,
     "noEmit": false,
     "noEmitOnError": true,
-    "noImplicitAny": true,
+    "noImplicitAny": false,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",

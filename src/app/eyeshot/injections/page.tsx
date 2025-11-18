@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useUser } from '@clerk/nextjs';
 import { 
@@ -46,33 +46,17 @@ function InjectionsPageContent() {
 
   const preselectedPatientId = searchParams.get('patientId');
 
-  useEffect(() => {
-    if (user?.id) {
-      loadData();
-    }
-  }, [user?.id]);
-
-  useEffect(() => {
-    if (preselectedPatientId && preselectedPatientId !== 'all') {
-      setSelectedPatient(preselectedPatientId);
-    }
-  }, [preselectedPatientId]);
-
-  useEffect(() => {
-    filterInjections();
-  }, [injections, searchTerm, selectedPatient, selectedDrug, selectedEye]);
-
-  const loadData = () => {
+  const loadData = useCallback(() => {
     if (!user?.id) return;
-    
+
     const allInjections = injectionStorage.getAll();
     const allPatients = patientStorage.getAll();
-    
+
     setInjections(allInjections);
     setPatients(allPatients);
-  };
+  }, [user?.id]);
 
-  const filterInjections = () => {
+  const filterInjections = useCallback(() => {
     let filtered = [...injections];
 
     // 환자별 필터링
@@ -82,12 +66,12 @@ function InjectionsPageContent() {
 
     // 약물별 필터링
     if (selectedDrug !== 'all') {
-      filtered = filtered.filter(inj => inj.drug === selectedDrug);
+      filtered = filtered.filter(inj => inj.drug_type === selectedDrug);
     }
 
     // 눈별 필터링
     if (selectedEye !== 'all') {
-      filtered = filtered.filter(inj => inj.eye === selectedEye);
+      filtered = filtered.filter(inj => inj.injection_eye === selectedEye);
     }
 
     // 검색어 필터링
@@ -97,8 +81,8 @@ function InjectionsPageContent() {
         const patient = patients.find(p => p.id === inj.patient_id);
         return (
           patient?.name.toLowerCase().includes(term) ||
-          patient?.patient_number.toLowerCase().includes(term) ||
-          inj.drug.toLowerCase().includes(term)
+          patient?.chart_number?.toLowerCase().includes(term) ||
+          inj.drug_type.toLowerCase().includes(term)
         );
       });
     }
@@ -107,7 +91,23 @@ function InjectionsPageContent() {
     filtered.sort((a, b) => new Date(b.injection_date).getTime() - new Date(a.injection_date).getTime());
 
     setFilteredInjections(filtered);
-  };
+  }, [injections, searchTerm, selectedPatient, selectedDrug, selectedEye, patients]);
+
+  useEffect(() => {
+    if (user?.id) {
+      loadData();
+    }
+  }, [user?.id, loadData]);
+
+  useEffect(() => {
+    if (preselectedPatientId && preselectedPatientId !== 'all') {
+      setSelectedPatient(preselectedPatientId);
+    }
+  }, [preselectedPatientId]);
+
+  useEffect(() => {
+    filterInjections();
+  }, [filterInjections]);
 
   const handleAddInjection = () => {
     setEditingInjection(null);
@@ -134,7 +134,7 @@ function InjectionsPageContent() {
 
   const getPatientName = (patientId: string) => {
     const patient = patients.find(p => p.id === patientId);
-    return patient ? `${patient.name} (${patient.patient_number})` : '알 수 없는 환자';
+    return patient ? `${patient.name} (${patient.chart_number})` : '알 수 없는 환자';
   };
 
   const getDrugDisplayName = (drug: DrugType) => {
@@ -241,7 +241,7 @@ function InjectionsPageContent() {
                   <SelectItem value="all">전체 환자</SelectItem>
                   {patients.map(patient => (
                     <SelectItem key={patient.id} value={patient.id}>
-                      {patient.name} ({patient.patient_number})
+                      {patient.name} ({patient.chart_number})
                     </SelectItem>
                   ))}
                 </SelectContent>

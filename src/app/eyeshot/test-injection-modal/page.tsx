@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { InjectionModalV2 } from '@/components/eyeshot/injections/injection-modal-v2';
@@ -15,23 +15,23 @@ export default function TestInjectionModalPage() {
   const [patients, setPatients] = useState<EyeShotPatient[]>([]);
   const [injectionCount, setInjectionCount] = useState(0);
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  const loadData = () => {
+  const loadData = useCallback(() => {
     const userId = localStorage.getItem('eyeshot_current_user');
     const allPatients = patientStorage.getAll(userId || undefined);
     setPatients(allPatients);
-    
+
     const allInjections = injectionStorage.getAll();
     setInjectionCount(allInjections.length);
-    
+
     // Select first patient by default
     if (allPatients.length > 0 && !selectedPatient) {
       setSelectedPatient(allPatients[0]);
     }
-  };
+  }, [selectedPatient]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const handleTestModal = () => {
     if (!selectedPatient) {

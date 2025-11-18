@@ -12,7 +12,7 @@
     "test": "playwright test",
     "test:ui": "playwright test --ui",
     "test:debug": "playwright test --debug",
-    "gen:types": "npx -y supabase gen types typescript --project-id qcwczjxopjlbaeufcatn --schema public > database.types.ts",
+    "gen:types": "npx -y supabase gen types typescript --project-id qcwczjxopjlbaeufcatn --schema public > src/types/supabase.ts",
     "mcp:check": "node scripts/mcp-supabase-check.mjs"
   },
   "dependencies": {

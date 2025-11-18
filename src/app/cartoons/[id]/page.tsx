@@ -36,7 +36,7 @@ import {
   deleteComment,
   getPublicCartoons,
 } from "@/lib/supabase/cartoons";
-import type { Tables } from "@/database.types";
+import type { Tables } from "@/types/supabase";
 import { useAdmin } from "@/hooks/use-admin";
 import { CartoonDetailSkeleton } from "@/components/cartoons/cartoon-skeleton";
 
@@ -194,7 +194,6 @@ export default function CartoonDetailPage() {
     if (viewMode === 'page') {
       // 스크롤 모드로 전환 시 전체 화면 권장
       setIsFullscreen(true);
-      setShowSidebar(false);
     }
   };
 

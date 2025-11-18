@@ -34,7 +34,7 @@ import { useAuth } from '@clerk/nextjs'
 // import type { Tables } from '@/types/supabase'
 
 // 검진 타입 정의
-type ExamType = 'diabetic' | 'hypertension' | 'comprehensive' | null
+type ExamType = 'diabetes' | 'hypertension' | 'comprehensive' | null
 
 // 공통 환자 정보 타입
 interface PatientInfo {
@@ -238,7 +238,7 @@ export default function ExamResultsPage() {
     let data;
     let patientId = '';
     switch (type) {
-      case 'diabetic':
+      case 'diabetes':
         data = diabeticData;
         break;
       case 'hypertension':
@@ -279,7 +279,7 @@ export default function ExamResultsPage() {
 
       // 검사 타입별 특화 데이터 추가
       switch (type) {
-        case 'diabetic':
+        case 'diabetes':
           examData.specific_data = {
             od_stage: (data as DiabeticData).fundus.od.stage,
             os_stage: (data as DiabeticData).fundus.os.stage,
@@ -496,7 +496,7 @@ export default function ExamResultsPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* 당뇨망막병증 */}
         <button
-          onClick={() => setSelectedType('diabetic')}
+          onClick={() => setSelectedType('diabetes')}
           className="group relative p-6 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-red-50 to-orange-50 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
@@ -561,7 +561,7 @@ export default function ExamResultsPage() {
         {/* 우측: 실시간 미리보기 (3/5) */}
         <div className="lg:col-span-3">
           <PrintPreviewWrapper 
-            onPrint={() => handlePrint('diabetic')} 
+            onPrint={() => handlePrint('diabetes')} 
             previewId="diabetic-preview"
           >
             {renderDiabeticPreview()}
@@ -1363,7 +1363,7 @@ export default function ExamResultsPage() {
       <main className="container mx-auto px-6 lg:px-8 py-8">
         {!selectedType && renderTemplateSelector()}
         
-        {selectedType === 'diabetic' && renderDiabeticForm()}
+        {selectedType === 'diabetes' && renderDiabeticForm()}
         {selectedType === 'hypertension' && renderHypertensionForm()}
         {selectedType === 'comprehensive' && renderComprehensiveForm()}
       </main>

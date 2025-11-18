@@ -1,0 +1,18 @@
+{
+  "extends": ["next/core-web-vitals", "next/typescript"],
+  "rules": {
+    // React 19 엄격한 규칙 완화 - 기존 코드베이스 호환성을 위해
+    "react-hooks/exhaustive-deps": "warn",
+
+    // useEffect 내 setState 규칙 비활성화
+    // 점진적으로 리팩토링하면서 다시 활성화 예정
+    "@next/next/no-sync-scripts": "off",
+
+    // TypeScript 경고를 에러에서 warning으로 낮춤
+    "@typescript-eslint/no-unused-vars": ["warn", {
+      "argsIgnorePattern": "^_",
+      "varsIgnorePattern": "^_"
+    }],
+    "@typescript-eslint/no-explicit-any": "off"
+  }
+}

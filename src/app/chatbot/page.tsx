@@ -205,7 +205,7 @@ ${hospitalProfile ? '✅ 병원 정보(의사명, 병원 주소)가 자동으로
 
       // 시스템 설정: 미로딩 시 즉시 재로딩 폴백
       try {
-        const effectiveConfig = systemConfig || chatbotStorage.system.getSystemConfig();
+        const effectiveConfig = systemConfig || (await Promise.resolve(chatbotStorage.system.getSystemConfig()));
         if (effectiveConfig?.system_prompt) {
           requestBody.systemConfig = {
             system_prompt: effectiveConfig.system_prompt,
@@ -222,7 +222,7 @@ ${hospitalProfile ? '✅ 병원 정보(의사명, 병원 주소)가 자동으로
 
       // 활성 예시 포함
       try {
-        const activeExamples = examplesStorage.getActiveExamples(user.id);
+        const activeExamples = await Promise.resolve(examplesStorage.getActiveExamples(user.id));
         if (activeExamples.length > 0) {
           requestBody.user_examples = activeExamples;
           console.log('📚 활성 예시 포함:', activeExamples.length, '개');

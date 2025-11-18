@@ -28,7 +28,7 @@ import {
   getPublicCartoons,
   CartoonSortOption,
 } from "@/lib/supabase/cartoons";
-import type { Tables } from "@/database.types";
+import type { Tables } from "@/types/supabase";
 import { StickyAppHeader } from "@/components/common/app-header";
 import { useAdmin } from "@/hooks/use-admin";
 import { CartoonCardSkeleton } from "@/components/cartoons/cartoon-skeleton";

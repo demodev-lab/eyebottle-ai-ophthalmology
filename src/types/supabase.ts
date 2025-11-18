@@ -7,13 +7,78 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instanciate createClient with right options
+  // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
     PostgrestVersion: "12.2.12 (cd3cf9e)"
   }
   public: {
     Tables: {
+      chatbot_config: {
+        Row: {
+          created_at: string
+          id: string
+          medical_standards: Json
+          name: string
+          primary_provider: string
+          provider_order: string[]
+          system_prompt: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          medical_standards?: Json
+          name?: string
+          primary_provider: string
+          provider_order?: string[]
+          system_prompt: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          medical_standards?: Json
+          name?: string
+          primary_provider?: string
+          provider_order?: string[]
+          system_prompt?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      comments: {
+        Row: {
+          cartoon_id: string | null
+          content: string | null
+          created_at: string
+          id: number
+          nickname: string | null
+        }
+        Insert: {
+          cartoon_id?: string | null
+          content?: string | null
+          created_at?: string
+          id?: number
+          nickname?: string | null
+        }
+        Update: {
+          cartoon_id?: string | null
+          content?: string | null
+          created_at?: string
+          id?: number
+          nickname?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comments_cartoon_id_fkey"
+            columns: ["cartoon_id"]
+            isOneToOne: false
+            referencedRelation: "eye_cartoons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       comprehensive_eye_exam: {
         Row: {
           additional_tests: Json | null
@@ -190,38 +255,41 @@ export type Database = {
       }
       eye_cartoons: {
         Row: {
+          cartoons_url: string[] | null
           created_at: string
           created_by: string
+          description: string
           id: string
           is_public: boolean
-          panels: Json
-          tags: string[] | null
+          sub_specialty: string[] | null
+          symptom: string[] | null
           title: string
-          topic: string
           updated_at: string
           view_count: number | null
         }
         Insert: {
+          cartoons_url?: string[] | null
           created_at?: string
           created_by: string
+          description?: string
           id?: string
           is_public?: boolean
-          panels: Json
-          tags?: string[] | null
+          sub_specialty?: string[] | null
+          symptom?: string[] | null
           title: string
-          topic: string
           updated_at?: string
           view_count?: number | null
         }
         Update: {
+          cartoons_url?: string[] | null
           created_at?: string
           created_by?: string
+          description?: string
           id?: string
           is_public?: boolean
-          panels?: Json
-          tags?: string[] | null
+          sub_specialty?: string[] | null
+          symptom?: string[] | null
           title?: string
-          topic?: string
           updated_at?: string
           view_count?: number | null
         }
@@ -231,7 +299,7 @@ export type Database = {
             columns: ["created_by"]
             isOneToOne: false
             referencedRelation: "users"
-            referencedColumns: ["id"]
+            referencedColumns: ["clerk_user_id"]
           },
         ]
       }
@@ -470,18 +538,122 @@ export type Database = {
           },
         ]
       }
+      patient_guide_files: {
+        Row: {
+          created_at: string | null
+          file_name: string
+          file_size: number | null
+          file_type: string
+          file_url: string
+          guide_id: string
+          id: string
+          is_primary: boolean | null
+          mime_type: string | null
+          storage_path: string | null
+          thumbnail_url: string | null
+          uploaded_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          file_name: string
+          file_size?: number | null
+          file_type: string
+          file_url: string
+          guide_id: string
+          id?: string
+          is_primary?: boolean | null
+          mime_type?: string | null
+          storage_path?: string | null
+          thumbnail_url?: string | null
+          uploaded_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          file_name?: string
+          file_size?: number | null
+          file_type?: string
+          file_url?: string
+          guide_id?: string
+          id?: string
+          is_primary?: boolean | null
+          mime_type?: string | null
+          storage_path?: string | null
+          thumbnail_url?: string | null
+          uploaded_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "patient_guide_files_guide_id_fkey"
+            columns: ["guide_id"]
+            isOneToOne: false
+            referencedRelation: "patient_guides"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      patient_guides: {
+        Row: {
+          category: string
+          created_at: string | null
+          created_by: string | null
+          description: string | null
+          download_count: number | null
+          id: string
+          is_featured: boolean | null
+          is_published: boolean | null
+          order_number: number | null
+          tags: string[] | null
+          title: string
+          updated_at: string | null
+          view_count: number | null
+          youtube_url: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          download_count?: number | null
+          id?: string
+          is_featured?: boolean | null
+          is_published?: boolean | null
+          order_number?: number | null
+          tags?: string[] | null
+          title: string
+          updated_at?: string | null
+          view_count?: number | null
+          youtube_url?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          created_by?: string | null
+          description?: string | null
+          download_count?: number | null
+          id?: string
+          is_featured?: boolean | null
+          is_published?: boolean | null
+          order_number?: number | null
+          tags?: string[] | null
+          title?: string
+          updated_at?: string | null
+          view_count?: number | null
+          youtube_url?: string | null
+        }
+        Relationships: []
+      }
       patients: {
         Row: {
-          name: string
           birth_date: string
           chart_number: string | null
           created_at: string
           gender: string
           guardian_name: string | null
-          memo: string | null
           id: string
+          memo: string | null
           patient_name: string
           phone: string | null
+          type: Database["public"]["Enums"]["환자 타입"]
           updated_at: string
           user_id: string
         }
@@ -491,10 +663,11 @@ export type Database = {
           created_at?: string
           gender: string
           guardian_name?: string | null
-          memo?: string | null
           id?: string
+          memo?: string | null
           patient_name: string
           phone?: string | null
+          type?: Database["public"]["Enums"]["환자 타입"]
           updated_at?: string
           user_id: string
         }
@@ -504,10 +677,11 @@ export type Database = {
           created_at?: string
           gender?: string
           guardian_name?: string | null
-          memo?: string | null
           id?: string
+          memo?: string | null
           patient_name?: string
           phone?: string | null
+          type?: Database["public"]["Enums"]["환자 타입"]
           updated_at?: string
           user_id?: string
         }
@@ -521,56 +695,84 @@ export type Database = {
           },
         ]
       }
-      treatment_records: {
+      user_chatbot_config: {
         Row: {
           created_at: string
-          created_by: string
+          daily_limit: number
+          daily_usage_count: number
           id: string
-          insurance_code: string | null
-          notes: string | null
-          patient_id: string
-          treatment_date: string
-          treatment_details: Json | null
-          treatment_type: string
+          last_reset_at: string
           updated_at: string
+          user_id: string
         }
         Insert: {
           created_at?: string
-          created_by: string
+          daily_limit?: number
+          daily_usage_count?: number
           id?: string
-          insurance_code?: string | null
-          notes?: string | null
-          patient_id: string
-          treatment_date: string
-          treatment_details?: Json | null
-          treatment_type: string
+          last_reset_at?: string
           updated_at?: string
+          user_id: string
         }
         Update: {
           created_at?: string
-          created_by?: string
+          daily_limit?: number
+          daily_usage_count?: number
           id?: string
-          insurance_code?: string | null
-          notes?: string | null
-          patient_id?: string
-          treatment_date?: string
-          treatment_details?: Json | null
-          treatment_type?: string
+          last_reset_at?: string
           updated_at?: string
+          user_id?: string
         }
         Relationships: [
           {
-            foreignKeyName: "treatment_records_created_by_fkey"
-            columns: ["created_by"]
-            isOneToOne: false
+            foreignKeyName: "user_chatbot_config_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "users"
             referencedColumns: ["id"]
           },
+        ]
+      }
+      user_chatbot_few_shots: {
+        Row: {
+          category: string | null
+          created_at: string
+          id: string
+          input: string
+          output: string
+          tags: string[] | null
+          title: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          input: string
+          output: string
+          tags?: string[] | null
+          title?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          id?: string
+          input?: string
+          output?: string
+          tags?: string[] | null
+          title?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
           {
-            foreignKeyName: "treatment_records_patient_id_fkey"
-            columns: ["patient_id"]
+            foreignKeyName: "user_chatbot_few_shots_user_id_fkey"
+            columns: ["user_id"]
             isOneToOne: false
-            referencedRelation: "patients"
+            referencedRelation: "users"
             referencedColumns: ["id"]
           },
         ]
@@ -579,60 +781,60 @@ export type Database = {
         Row: {
           created_at: string
           doctor_name: string
-          show_hospital_name: boolean
-          show_hospital_logo: boolean
-          show_hospital_address: boolean
-          show_hospital_phone: boolean
-          show_doctor_name: boolean
-          show_license_number: boolean
-          show_print_date: boolean
-          show_copyright: boolean
           hospital_address: string
           hospital_name: string
           hospital_phone: string
           id: string
           license_number: string
           logo_url: string | null
+          show_copyright: boolean
+          show_doctor_name: boolean
+          show_hospital_address: boolean
+          show_hospital_logo: boolean
+          show_hospital_name: boolean
+          show_hospital_phone: boolean
+          show_license_number: boolean
+          show_print_date: boolean
           updated_at: string
           user_id: string
         }
         Insert: {
           created_at?: string
           doctor_name: string
-          show_hospital_name?: boolean
-          show_hospital_logo?: boolean
-          show_hospital_address?: boolean
-          show_hospital_phone?: boolean
-          show_doctor_name?: boolean
-          show_license_number?: boolean
-          show_print_date?: boolean
-          show_copyright?: boolean
           hospital_address: string
           hospital_name: string
           hospital_phone: string
           id?: string
           license_number: string
           logo_url?: string | null
+          show_copyright?: boolean
+          show_doctor_name?: boolean
+          show_hospital_address?: boolean
+          show_hospital_logo?: boolean
+          show_hospital_name?: boolean
+          show_hospital_phone?: boolean
+          show_license_number?: boolean
+          show_print_date?: boolean
           updated_at?: string
           user_id: string
         }
         Update: {
           created_at?: string
           doctor_name?: string
-          show_hospital_name?: boolean
-          show_hospital_logo?: boolean
-          show_hospital_address?: boolean
-          show_hospital_phone?: boolean
-          show_doctor_name?: boolean
-          show_license_number?: boolean
-          show_print_date?: boolean
-          show_copyright?: boolean
           hospital_address?: string
           hospital_name?: string
           hospital_phone?: string
           id?: string
           license_number?: string
           logo_url?: string | null
+          show_copyright?: boolean
+          show_doctor_name?: boolean
+          show_hospital_address?: boolean
+          show_hospital_logo?: boolean
+          show_hospital_name?: boolean
+          show_hospital_phone?: boolean
+          show_license_number?: boolean
+          show_print_date?: boolean
           updated_at?: string
           user_id?: string
         }
@@ -681,10 +883,148 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      add_user_few_shot_by_clerk_id:
+        | {
+            Args: { p_clerk_user_id: string; p_few_shot: Json }
+            Returns: {
+              created_at: string
+              daily_limit: number
+              daily_usage_count: number
+              few_shots: Json
+              id: string
+              last_reset_at: string
+              updated_at: string
+              user_id: string
+            }[]
+          }
+        | {
+            Args: {
+              p_category?: string
+              p_clerk_user_id: string
+              p_input: string
+              p_output: string
+              p_tags?: string[]
+              p_title?: string
+            }
+            Returns: {
+              category: string
+              created_at: string
+              id: string
+              input: string
+              output: string
+              tags: string[]
+              title: string
+              updated_at: string
+              user_id: string
+            }[]
+          }
+      delete_user_few_shot: {
+        Args: { p_clerk_user_id: string; p_few_shot_id: string }
+        Returns: boolean
+      }
+      get_internal_user_id: {
+        Args: { p_clerk_user_id: string }
+        Returns: string
+      }
+      get_user_chatbot_config_by_clerk_id: {
+        Args: { p_clerk_user_id: string }
+        Returns: {
+          created_at: string
+          daily_limit: number
+          daily_usage_count: number
+          id: string
+          last_reset_at: string
+          updated_at: string
+          user_id: string
+        }[]
+      }
+      get_user_few_shots_by_clerk_id: {
+        Args: { p_clerk_user_id: string }
+        Returns: {
+          category: string
+          created_at: string
+          id: string
+          input: string
+          output: string
+          tags: string[]
+          title: string
+          updated_at: string
+          user_id: string
+        }[]
+      }
+      increment_cartoon_view_count: {
+        Args: { cartoon_id: string }
+        Returns: undefined
+      }
+      increment_user_chatbot_usage: {
+        Args: { p_clerk_user_id: string }
+        Returns: {
+          allowed: boolean
+          daily_limit: number
+          usage_count: number
+        }[]
+      }
+      reset_user_chatbot_usage: { Args: never; Returns: number }
+      update_user_few_shot: {
+        Args: {
+          p_category?: string
+          p_clerk_user_id: string
+          p_few_shot_id: string
+          p_input?: string
+          p_output?: string
+          p_tags?: string[]
+          p_title?: string
+        }
+        Returns: {
+          category: string
+          created_at: string
+          id: string
+          input: string
+          output: string
+          tags: string[]
+          title: string
+          updated_at: string
+          user_id: string
+        }[]
+      }
+      upsert_user_chatbot_config_by_clerk_id:
+        | {
+            Args: {
+              p_clerk_user_id: string
+              p_daily_limit?: number
+              p_daily_usage_count?: number
+            }
+            Returns: {
+              created_at: string
+              daily_limit: number
+              daily_usage_count: number
+              id: string
+              last_reset_at: string
+              updated_at: string
+              user_id: string
+            }[]
+          }
+        | {
+            Args: {
+              p_clerk_user_id: string
+              p_daily_limit?: number
+              p_daily_usage_count?: number
+              p_few_shots?: Json
+            }
+            Returns: {
+              created_at: string
+              daily_limit: number
+              daily_usage_count: number
+              few_shots: Json
+              id: string
+              last_reset_at: string
+              updated_at: string
+              user_id: string
+            }[]
+          }
     }
     Enums: {
-      [_ in never]: never
+      "환자 타입": "MYOCARE" | "EXAM_RESULTS"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -811,6 +1151,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      "환자 타입": ["MYOCARE", "EXAM_RESULTS"],
+    },
   },
 } as const

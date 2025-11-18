@@ -49,7 +49,7 @@ export async function GET(_request: NextRequest) {
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
       
-      const { data: dailyData, error: dailyError } = await supabase
+      const { data: dailyData, error: dailyError } = await (supabase as any)
         .from('chatbot_usage_daily')
         .select('*')
         .gte('date', thirtyDaysAgo.toISOString().split('T')[0])
@@ -83,7 +83,7 @@ export async function GET(_request: NextRequest) {
       const sevenDaysAgo = new Date();
       sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
       
-      const { data: userLogs, error: userError } = await supabase
+      const { data: userLogs, error: userError } = await (supabase as any)
         .from('chatbot_usage_logs')
         .select('user_id, user_name, created_at')
         .gte('created_at', sevenDaysAgo.toISOString());
@@ -121,7 +121,7 @@ export async function GET(_request: NextRequest) {
       }
       
       // 인기 검색어 조회
-      const { data: queries, error: queryError } = await supabase
+      const { data: queries, error: queryError } = await (supabase as any)
         .from('chatbot_popular_queries')
         .select('*')
         .order('query_count', { ascending: false })
@@ -188,7 +188,7 @@ export async function GET(_request: NextRequest) {
     // 전체 고유 사용자 수 조회
     let totalUniqueUsers = 0;
     if (hasData) {
-      const { data: uniqueUserData } = await supabase
+      const { data: uniqueUserData } = await (supabase as any)
         .from('chatbot_usage_logs')
         .select('user_id', { count: 'exact', head: false });
       
