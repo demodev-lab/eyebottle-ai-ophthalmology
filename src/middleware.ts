@@ -62,8 +62,8 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
       
       if (error) {
         console.error('[Middleware] Error checking user approval:', error);
-        // 에러 발생 시 일단 통과 (데이터베이스 연결 문제 등)
-        return NextResponse.next();
+        // 에러 발생 시 안전하게 대기 페이지로 리다이렉트 (보안 우선)
+        return NextResponse.redirect(new URL('/pending-approval', req.url));
       }
       
       // 사용자 데이터가 없거나 승인되지 않은 경우

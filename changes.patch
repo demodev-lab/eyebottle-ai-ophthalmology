@@ -1,0 +1,2689 @@
+diff --git a/database.types.ts b/database.types.ts
+index fc5b6b6..5e95c05 100644
+--- a/database.types.ts
++++ b/database.types.ts
+@@ -4,1128 +4,1155 @@ export type Json =
+   | boolean
+   | null
+   | { [key: string]: Json | undefined }
+-  | Json[];
++  | Json[]
+ 
+ export type Database = {
+   // Allows to automatically instantiate createClient with right options
+   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+   __InternalSupabase: {
+-    PostgrestVersion: '12.2.12 (cd3cf9e)';
+-  };
++    PostgrestVersion: "12.2.12 (cd3cf9e)"
++  }
+   public: {
+     Tables: {
+       chatbot_config: {
+         Row: {
+-          created_at: string;
+-          id: string;
+-          medical_standards: Json;
+-          name: string;
+-          primary_provider: string;
+-          provider_order: string[];
+-          system_prompt: string;
+-          updated_at: string;
+-        };
++          created_at: string
++          id: string
++          medical_standards: Json
++          name: string
++          primary_provider: string
++          provider_order: string[]
++          system_prompt: string
++          updated_at: string
++        }
+         Insert: {
+-          created_at?: string;
+-          id?: string;
+-          medical_standards?: Json;
+-          name?: string;
+-          primary_provider: string;
+-          provider_order?: string[];
+-          system_prompt: string;
+-          updated_at?: string;
+-        };
++          created_at?: string
++          id?: string
++          medical_standards?: Json
++          name?: string
++          primary_provider: string
++          provider_order?: string[]
++          system_prompt: string
++          updated_at?: string
++        }
+         Update: {
+-          created_at?: string;
+-          id?: string;
+-          medical_standards?: Json;
+-          name?: string;
+-          primary_provider?: string;
+-          provider_order?: string[];
+-          system_prompt?: string;
+-          updated_at?: string;
+-        };
+-        Relationships: [];
+-      };
++          created_at?: string
++          id?: string
++          medical_standards?: Json
++          name?: string
++          primary_provider?: string
++          provider_order?: string[]
++          system_prompt?: string
++          updated_at?: string
++        }
++        Relationships: []
++      }
+       comments: {
+         Row: {
+-          cartoon_id: string | null;
+-          content: string | null;
+-          created_at: string;
+-          id: number;
+-          nickname: string | null;
+-        };
++          cartoon_id: string | null
++          content: string | null
++          created_at: string
++          id: number
++          nickname: string | null
++        }
+         Insert: {
+-          cartoon_id?: string | null;
+-          content?: string | null;
+-          created_at?: string;
+-          id?: number;
+-          nickname?: string | null;
+-        };
++          cartoon_id?: string | null
++          content?: string | null
++          created_at?: string
++          id?: number
++          nickname?: string | null
++        }
+         Update: {
+-          cartoon_id?: string | null;
+-          content?: string | null;
+-          created_at?: string;
+-          id?: number;
+-          nickname?: string | null;
+-        };
++          cartoon_id?: string | null
++          content?: string | null
++          created_at?: string
++          id?: number
++          nickname?: string | null
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'comments_cartoon_id_fkey';
+-            columns: ['cartoon_id'];
+-            isOneToOne: false;
+-            referencedRelation: 'eye_cartoons';
+-            referencedColumns: ['id'];
++            foreignKeyName: "comments_cartoon_id_fkey"
++            columns: ["cartoon_id"]
++            isOneToOne: false
++            referencedRelation: "eye_cartoons"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       comprehensive_eye_exam: {
+         Row: {
+-          additional_tests: Json | null;
+-          exam_common_id: string;
+-          id: string;
+-          risk_level: string;
+-        };
++          additional_tests: Json | null
++          exam_common_id: string
++          id: string
++          risk_level: string
++        }
+         Insert: {
+-          additional_tests?: Json | null;
+-          exam_common_id: string;
+-          id?: string;
+-          risk_level: string;
+-        };
++          additional_tests?: Json | null
++          exam_common_id: string
++          id?: string
++          risk_level: string
++        }
+         Update: {
+-          additional_tests?: Json | null;
+-          exam_common_id?: string;
+-          id?: string;
+-          risk_level?: string;
+-        };
++          additional_tests?: Json | null
++          exam_common_id?: string
++          id?: string
++          risk_level?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'comprehensive_eye_exam_exam_common_id_fkey';
+-            columns: ['exam_common_id'];
+-            isOneToOne: true;
+-            referencedRelation: 'exam_common';
+-            referencedColumns: ['id'];
++            foreignKeyName: "comprehensive_eye_exam_exam_common_id_fkey"
++            columns: ["exam_common_id"]
++            isOneToOne: true
++            referencedRelation: "exam_common"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       diabetic_retinopathy_exam: {
+         Row: {
+-          exam_common_id: string;
+-          id: string;
+-          od_macular_edema: boolean;
+-          od_stage: string;
+-          os_macular_edema: boolean;
+-          os_stage: string;
+-        };
++          exam_common_id: string
++          id: string
++          od_macular_edema: boolean
++          od_stage: string
++          os_macular_edema: boolean
++          os_stage: string
++        }
+         Insert: {
+-          exam_common_id: string;
+-          id?: string;
+-          od_macular_edema?: boolean;
+-          od_stage: string;
+-          os_macular_edema?: boolean;
+-          os_stage: string;
+-        };
++          exam_common_id: string
++          id?: string
++          od_macular_edema?: boolean
++          od_stage: string
++          os_macular_edema?: boolean
++          os_stage: string
++        }
+         Update: {
+-          exam_common_id?: string;
+-          id?: string;
+-          od_macular_edema?: boolean;
+-          od_stage?: string;
+-          os_macular_edema?: boolean;
+-          os_stage?: string;
+-        };
++          exam_common_id?: string
++          id?: string
++          od_macular_edema?: boolean
++          od_stage?: string
++          os_macular_edema?: boolean
++          os_stage?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'diabetic_retinopathy_exam_exam_common_id_fkey';
+-            columns: ['exam_common_id'];
+-            isOneToOne: true;
+-            referencedRelation: 'exam_common';
+-            referencedColumns: ['id'];
++            foreignKeyName: "diabetic_retinopathy_exam_exam_common_id_fkey"
++            columns: ["exam_common_id"]
++            isOneToOne: true
++            referencedRelation: "exam_common"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       emr_template_settings: {
+         Row: {
+-          created_at: string;
+-          custom_comment: string | null;
+-          id: string;
+-          template_format: Json | null;
+-          template_variables: Json | null;
+-          updated_at: string;
+-          user_id: string;
+-        };
++          created_at: string
++          custom_comment: string | null
++          id: string
++          template_format: Json | null
++          template_variables: Json | null
++          updated_at: string
++          user_id: string
++        }
+         Insert: {
+-          created_at?: string;
+-          custom_comment?: string | null;
+-          id?: string;
+-          template_format?: Json | null;
+-          template_variables?: Json | null;
+-          updated_at?: string;
+-          user_id: string;
+-        };
++          created_at?: string
++          custom_comment?: string | null
++          id?: string
++          template_format?: Json | null
++          template_variables?: Json | null
++          updated_at?: string
++          user_id: string
++        }
+         Update: {
+-          created_at?: string;
+-          custom_comment?: string | null;
+-          id?: string;
+-          template_format?: Json | null;
+-          template_variables?: Json | null;
+-          updated_at?: string;
+-          user_id?: string;
+-        };
++          created_at?: string
++          custom_comment?: string | null
++          id?: string
++          template_format?: Json | null
++          template_variables?: Json | null
++          updated_at?: string
++          user_id?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'emr_template_settings_user_id_fkey';
+-            columns: ['user_id'];
+-            isOneToOne: true;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "emr_template_settings_user_id_fkey"
++            columns: ["user_id"]
++            isOneToOne: true
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       exam_common: {
+         Row: {
+-          comment: string | null;
+-          created_at: string;
+-          created_by: string;
+-          exam_date: string;
+-          exam_type: string;
+-          id: string;
+-          od_corrected_visual: string | null;
+-          od_iop: number | null;
+-          od_visual_acuity: string | null;
+-          os_corrected_visual: string | null;
+-          os_iop: number | null;
+-          os_visual_acuity: string | null;
+-          patient_id: string;
+-          recommendation: string | null;
+-          status: string;
+-          updated_at: string;
+-        };
++          comment: string | null
++          created_at: string
++          created_by: string
++          exam_date: string
++          exam_type: string
++          id: string
++          od_corrected_visual: string | null
++          od_iop: number | null
++          od_visual_acuity: string | null
++          os_corrected_visual: string | null
++          os_iop: number | null
++          os_visual_acuity: string | null
++          patient_id: string
++          recommendation: string | null
++          status: string
++          updated_at: string
++        }
+         Insert: {
+-          comment?: string | null;
+-          created_at?: string;
+-          created_by: string;
+-          exam_date: string;
+-          exam_type: string;
+-          id?: string;
+-          od_corrected_visual?: string | null;
+-          od_iop?: number | null;
+-          od_visual_acuity?: string | null;
+-          os_corrected_visual?: string | null;
+-          os_iop?: number | null;
+-          os_visual_acuity?: string | null;
+-          patient_id: string;
+-          recommendation?: string | null;
+-          status?: string;
+-          updated_at?: string;
+-        };
++          comment?: string | null
++          created_at?: string
++          created_by: string
++          exam_date: string
++          exam_type: string
++          id?: string
++          od_corrected_visual?: string | null
++          od_iop?: number | null
++          od_visual_acuity?: string | null
++          os_corrected_visual?: string | null
++          os_iop?: number | null
++          os_visual_acuity?: string | null
++          patient_id: string
++          recommendation?: string | null
++          status?: string
++          updated_at?: string
++        }
+         Update: {
+-          comment?: string | null;
+-          created_at?: string;
+-          created_by?: string;
+-          exam_date?: string;
+-          exam_type?: string;
+-          id?: string;
+-          od_corrected_visual?: string | null;
+-          od_iop?: number | null;
+-          od_visual_acuity?: string | null;
+-          os_corrected_visual?: string | null;
+-          os_iop?: number | null;
+-          os_visual_acuity?: string | null;
+-          patient_id?: string;
+-          recommendation?: string | null;
+-          status?: string;
+-          updated_at?: string;
+-        };
++          comment?: string | null
++          created_at?: string
++          created_by?: string
++          exam_date?: string
++          exam_type?: string
++          id?: string
++          od_corrected_visual?: string | null
++          od_iop?: number | null
++          od_visual_acuity?: string | null
++          os_corrected_visual?: string | null
++          os_iop?: number | null
++          os_visual_acuity?: string | null
++          patient_id?: string
++          recommendation?: string | null
++          status?: string
++          updated_at?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'exam_common_created_by_fkey';
+-            columns: ['created_by'];
+-            isOneToOne: false;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "exam_common_created_by_fkey"
++            columns: ["created_by"]
++            isOneToOne: false
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+           {
+-            foreignKeyName: 'exam_common_patient_id_fkey';
+-            columns: ['patient_id'];
+-            isOneToOne: false;
+-            referencedRelation: 'patients';
+-            referencedColumns: ['id'];
++            foreignKeyName: "exam_common_patient_id_fkey"
++            columns: ["patient_id"]
++            isOneToOne: false
++            referencedRelation: "patients"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       eye_cartoons: {
+         Row: {
+-          cartoons_url: string[] | null;
+-          created_at: string;
+-          created_by: string;
+-          description: string;
+-          id: string;
+-          is_public: boolean;
+-          sub_specialty: string[] | null;
+-          symptom: string[] | null;
+-          title: string;
+-          updated_at: string;
+-          view_count: number | null;
+-        };
++          cartoons_url: string[] | null
++          created_at: string
++          created_by: string
++          description: string
++          id: string
++          is_public: boolean
++          sub_specialty: string[] | null
++          symptom: string[] | null
++          title: string
++          updated_at: string
++          view_count: number | null
++        }
+         Insert: {
+-          cartoons_url?: string[] | null;
+-          created_at?: string;
+-          created_by: string;
+-          description?: string;
+-          id?: string;
+-          is_public?: boolean;
+-          sub_specialty?: string[] | null;
+-          symptom?: string[] | null;
+-          title: string;
+-          updated_at?: string;
+-          view_count?: number | null;
+-        };
++          cartoons_url?: string[] | null
++          created_at?: string
++          created_by: string
++          description?: string
++          id?: string
++          is_public?: boolean
++          sub_specialty?: string[] | null
++          symptom?: string[] | null
++          title: string
++          updated_at?: string
++          view_count?: number | null
++        }
+         Update: {
+-          cartoons_url?: string[] | null;
+-          created_at?: string;
+-          created_by?: string;
+-          description?: string;
+-          id?: string;
+-          is_public?: boolean;
+-          sub_specialty?: string[] | null;
+-          symptom?: string[] | null;
+-          title?: string;
+-          updated_at?: string;
+-          view_count?: number | null;
+-        };
++          cartoons_url?: string[] | null
++          created_at?: string
++          created_by?: string
++          description?: string
++          id?: string
++          is_public?: boolean
++          sub_specialty?: string[] | null
++          symptom?: string[] | null
++          title?: string
++          updated_at?: string
++          view_count?: number | null
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'eye_cartoons_created_by_fkey';
+-            columns: ['created_by'];
+-            isOneToOne: false;
+-            referencedRelation: 'users';
+-            referencedColumns: ['clerk_user_id'];
++            foreignKeyName: "eye_cartoons_created_by_fkey"
++            columns: ["created_by"]
++            isOneToOne: false
++            referencedRelation: "users"
++            referencedColumns: ["clerk_user_id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       hypertension_retinopathy_exam: {
+         Row: {
+-          exam_common_id: string;
+-          id: string;
+-          od_stage: string;
+-          os_stage: string;
+-        };
++          exam_common_id: string
++          id: string
++          od_stage: string
++          os_stage: string
++        }
+         Insert: {
+-          exam_common_id: string;
+-          id?: string;
+-          od_stage: string;
+-          os_stage: string;
+-        };
++          exam_common_id: string
++          id?: string
++          od_stage: string
++          os_stage: string
++        }
+         Update: {
+-          exam_common_id?: string;
+-          id?: string;
+-          od_stage?: string;
+-          os_stage?: string;
+-        };
++          exam_common_id?: string
++          id?: string
++          od_stage?: string
++          os_stage?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'hypertension_retinopathy_exam_exam_common_id_fkey';
+-            columns: ['exam_common_id'];
+-            isOneToOne: true;
+-            referencedRelation: 'exam_common';
+-            referencedColumns: ['id'];
++            foreignKeyName: "hypertension_retinopathy_exam_exam_common_id_fkey"
++            columns: ["exam_common_id"]
++            isOneToOne: true
++            referencedRelation: "exam_common"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       myopia_display_settings: {
+         Row: {
+-          chart_display_options: Json | null;
+-          created_at: string;
+-          dashboard_layout: Json | null;
+-          id: string;
+-          treatment_colors: Json | null;
+-          updated_at: string;
+-          user_id: string;
+-        };
++          chart_display_options: Json | null
++          created_at: string
++          dashboard_layout: Json | null
++          id: string
++          treatment_colors: Json | null
++          updated_at: string
++          user_id: string
++        }
+         Insert: {
+-          chart_display_options?: Json | null;
+-          created_at?: string;
+-          dashboard_layout?: Json | null;
+-          id?: string;
+-          treatment_colors?: Json | null;
+-          updated_at?: string;
+-          user_id: string;
+-        };
++          chart_display_options?: Json | null
++          created_at?: string
++          dashboard_layout?: Json | null
++          id?: string
++          treatment_colors?: Json | null
++          updated_at?: string
++          user_id: string
++        }
+         Update: {
+-          chart_display_options?: Json | null;
+-          created_at?: string;
+-          dashboard_layout?: Json | null;
+-          id?: string;
+-          treatment_colors?: Json | null;
+-          updated_at?: string;
+-          user_id?: string;
+-        };
++          chart_display_options?: Json | null
++          created_at?: string
++          dashboard_layout?: Json | null
++          id?: string
++          treatment_colors?: Json | null
++          updated_at?: string
++          user_id?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'myopia_display_settings_user_id_fkey';
+-            columns: ['user_id'];
+-            isOneToOne: true;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "myopia_display_settings_user_id_fkey"
++            columns: ["user_id"]
++            isOneToOne: true
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       myopia_eye_data: {
+         Row: {
+-          axial_length: number | null;
+-          created_at: string;
+-          cylinder: number | null;
+-          exam_id: string;
+-          eye_type: string;
+-          id: string;
+-          se: number | null;
+-          sphere: number | null;
+-          updated_at: string;
+-        };
++          axial_length: number | null
++          created_at: string
++          cylinder: number | null
++          exam_id: string
++          eye_type: string
++          id: string
++          se: number | null
++          sphere: number | null
++          updated_at: string
++        }
+         Insert: {
+-          axial_length?: number | null;
+-          created_at?: string;
+-          cylinder?: number | null;
+-          exam_id: string;
+-          eye_type: string;
+-          id?: string;
+-          se?: number | null;
+-          sphere?: number | null;
+-          updated_at?: string;
+-        };
++          axial_length?: number | null
++          created_at?: string
++          cylinder?: number | null
++          exam_id: string
++          eye_type: string
++          id?: string
++          se?: number | null
++          sphere?: number | null
++          updated_at?: string
++        }
+         Update: {
+-          axial_length?: number | null;
+-          created_at?: string;
+-          cylinder?: number | null;
+-          exam_id?: string;
+-          eye_type?: string;
+-          id?: string;
+-          se?: number | null;
+-          sphere?: number | null;
+-          updated_at?: string;
+-        };
++          axial_length?: number | null
++          created_at?: string
++          cylinder?: number | null
++          exam_id?: string
++          eye_type?: string
++          id?: string
++          se?: number | null
++          sphere?: number | null
++          updated_at?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'myopia_eye_data_exam_id_fkey';
+-            columns: ['exam_id'];
+-            isOneToOne: false;
+-            referencedRelation: 'myopia_records';
+-            referencedColumns: ['id'];
++            foreignKeyName: "myopia_eye_data_exam_id_fkey"
++            columns: ["exam_id"]
++            isOneToOne: false
++            referencedRelation: "myopia_records"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       myopia_records: {
+         Row: {
+-          created_at: string;
+-          created_by: string;
+-          exam_date: string;
+-          id: string;
+-          patient_id: string;
+-          updated_at: string;
+-        };
++          created_at: string
++          created_by: string
++          exam_date: string
++          id: string
++          patient_id: string
++          updated_at: string
++        }
+         Insert: {
+-          created_at?: string;
+-          created_by: string;
+-          exam_date: string;
+-          id?: string;
+-          patient_id: string;
+-          updated_at?: string;
+-        };
++          created_at?: string
++          created_by: string
++          exam_date: string
++          id?: string
++          patient_id: string
++          updated_at?: string
++        }
+         Update: {
+-          created_at?: string;
+-          created_by?: string;
+-          exam_date?: string;
+-          id?: string;
+-          patient_id?: string;
+-          updated_at?: string;
+-        };
++          created_at?: string
++          created_by?: string
++          exam_date?: string
++          id?: string
++          patient_id?: string
++          updated_at?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'myopia_records_created_by_fkey';
+-            columns: ['created_by'];
+-            isOneToOne: false;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "myopia_records_created_by_fkey"
++            columns: ["created_by"]
++            isOneToOne: false
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+           {
+-            foreignKeyName: 'myopia_records_patient_id_fkey';
+-            columns: ['patient_id'];
+-            isOneToOne: false;
+-            referencedRelation: 'patients';
+-            referencedColumns: ['id'];
++            foreignKeyName: "myopia_records_patient_id_fkey"
++            columns: ["patient_id"]
++            isOneToOne: false
++            referencedRelation: "patients"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       myopia_threshold_settings: {
+         Row: {
+-          al_red_threshold: number | null;
+-          al_yellow_threshold: number | null;
+-          created_at: string;
+-          id: string;
+-          se_red_threshold: number | null;
+-          se_yellow_threshold: number | null;
+-          updated_at: string;
+-          user_id: string;
+-        };
++          al_red_threshold: number | null
++          al_yellow_threshold: number | null
++          created_at: string
++          id: string
++          se_red_threshold: number | null
++          se_yellow_threshold: number | null
++          updated_at: string
++          user_id: string
++        }
+         Insert: {
+-          al_red_threshold?: number | null;
+-          al_yellow_threshold?: number | null;
+-          created_at?: string;
+-          id?: string;
+-          se_red_threshold?: number | null;
+-          se_yellow_threshold?: number | null;
+-          updated_at?: string;
+-          user_id: string;
+-        };
++          al_red_threshold?: number | null
++          al_yellow_threshold?: number | null
++          created_at?: string
++          id?: string
++          se_red_threshold?: number | null
++          se_yellow_threshold?: number | null
++          updated_at?: string
++          user_id: string
++        }
+         Update: {
+-          al_red_threshold?: number | null;
+-          al_yellow_threshold?: number | null;
+-          created_at?: string;
+-          id?: string;
+-          se_red_threshold?: number | null;
+-          se_yellow_threshold?: number | null;
+-          updated_at?: string;
+-          user_id?: string;
+-        };
++          al_red_threshold?: number | null
++          al_yellow_threshold?: number | null
++          created_at?: string
++          id?: string
++          se_red_threshold?: number | null
++          se_yellow_threshold?: number | null
++          updated_at?: string
++          user_id?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'myopia_threshold_settings_user_id_fkey';
+-            columns: ['user_id'];
+-            isOneToOne: true;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "myopia_threshold_settings_user_id_fkey"
++            columns: ["user_id"]
++            isOneToOne: true
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       myopia_treatments: {
+         Row: {
+-          created_at: string;
+-          exam_id: string;
+-          id: string;
+-          new_prescription: boolean;
+-          notes: string | null;
+-          prescription_details: string | null;
+-          treatment_method: string;
+-          updated_at: string;
+-        };
++          created_at: string
++          exam_id: string
++          id: string
++          new_prescription: boolean
++          notes: string | null
++          prescription_details: string | null
++          treatment_method: string
++          updated_at: string
++        }
+         Insert: {
+-          created_at?: string;
+-          exam_id: string;
+-          id?: string;
+-          new_prescription?: boolean;
+-          notes?: string | null;
+-          prescription_details?: string | null;
+-          treatment_method: string;
+-          updated_at?: string;
+-        };
++          created_at?: string
++          exam_id: string
++          id?: string
++          new_prescription?: boolean
++          notes?: string | null
++          prescription_details?: string | null
++          treatment_method: string
++          updated_at?: string
++        }
+         Update: {
+-          created_at?: string;
+-          exam_id?: string;
+-          id?: string;
+-          new_prescription?: boolean;
+-          notes?: string | null;
+-          prescription_details?: string | null;
+-          treatment_method?: string;
+-          updated_at?: string;
+-        };
++          created_at?: string
++          exam_id?: string
++          id?: string
++          new_prescription?: boolean
++          notes?: string | null
++          prescription_details?: string | null
++          treatment_method?: string
++          updated_at?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'myopia_treatments_exam_id_fkey';
+-            columns: ['exam_id'];
+-            isOneToOne: false;
+-            referencedRelation: 'myopia_records';
+-            referencedColumns: ['id'];
++            foreignKeyName: "myopia_treatments_exam_id_fkey"
++            columns: ["exam_id"]
++            isOneToOne: false
++            referencedRelation: "myopia_records"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       patient_guide_files: {
+         Row: {
+-          created_at: string | null;
+-          file_name: string;
+-          file_size: number | null;
+-          file_type: string;
+-          file_url: string;
+-          guide_id: string;
+-          id: string;
+-          is_primary: boolean | null;
+-          mime_type: string | null;
+-          storage_path: string | null;
+-          thumbnail_url: string | null;
+-          uploaded_at: string | null;
+-        };
++          created_at: string | null
++          file_name: string
++          file_size: number | null
++          file_type: string
++          file_url: string
++          guide_id: string
++          id: string
++          is_primary: boolean | null
++          mime_type: string | null
++          storage_path: string | null
++          thumbnail_url: string | null
++          uploaded_at: string | null
++        }
+         Insert: {
+-          created_at?: string | null;
+-          file_name: string;
+-          file_size?: number | null;
+-          file_type: string;
+-          file_url: string;
+-          guide_id: string;
+-          id?: string;
+-          is_primary?: boolean | null;
+-          mime_type?: string | null;
+-          storage_path?: string | null;
+-          thumbnail_url?: string | null;
+-          uploaded_at?: string | null;
+-        };
++          created_at?: string | null
++          file_name: string
++          file_size?: number | null
++          file_type: string
++          file_url: string
++          guide_id: string
++          id?: string
++          is_primary?: boolean | null
++          mime_type?: string | null
++          storage_path?: string | null
++          thumbnail_url?: string | null
++          uploaded_at?: string | null
++        }
+         Update: {
+-          created_at?: string | null;
+-          file_name?: string;
+-          file_size?: number | null;
+-          file_type?: string;
+-          file_url?: string;
+-          guide_id?: string;
+-          id?: string;
+-          is_primary?: boolean | null;
+-          mime_type?: string | null;
+-          storage_path?: string | null;
+-          thumbnail_url?: string | null;
+-          uploaded_at?: string | null;
+-        };
++          created_at?: string | null
++          file_name?: string
++          file_size?: number | null
++          file_type?: string
++          file_url?: string
++          guide_id?: string
++          id?: string
++          is_primary?: boolean | null
++          mime_type?: string | null
++          storage_path?: string | null
++          thumbnail_url?: string | null
++          uploaded_at?: string | null
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'patient_guide_files_guide_id_fkey';
+-            columns: ['guide_id'];
+-            isOneToOne: false;
+-            referencedRelation: 'patient_guides';
+-            referencedColumns: ['id'];
++            foreignKeyName: "patient_guide_files_guide_id_fkey"
++            columns: ["guide_id"]
++            isOneToOne: false
++            referencedRelation: "patient_guides"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       patient_guides: {
+         Row: {
+-          category: string;
+-          created_at: string | null;
+-          created_by: string | null;
+-          description: string | null;
+-          download_count: number | null;
+-          id: string;
+-          is_featured: boolean | null;
+-          is_published: boolean | null;
+-          order_number: number | null;
+-          tags: string[] | null;
+-          title: string;
+-          updated_at: string | null;
+-          view_count: number | null;
+-          youtube_url: string | null;
+-        };
++          category: string
++          created_at: string | null
++          created_by: string | null
++          description: string | null
++          download_count: number | null
++          id: string
++          is_featured: boolean | null
++          is_published: boolean | null
++          order_number: number | null
++          tags: string[] | null
++          title: string
++          updated_at: string | null
++          view_count: number | null
++          youtube_url: string | null
++        }
+         Insert: {
+-          category: string;
+-          created_at?: string | null;
+-          created_by?: string | null;
+-          description?: string | null;
+-          download_count?: number | null;
+-          id?: string;
+-          is_featured?: boolean | null;
+-          is_published?: boolean | null;
+-          order_number?: number | null;
+-          tags?: string[] | null;
+-          title: string;
+-          updated_at?: string | null;
+-          view_count?: number | null;
+-          youtube_url?: string | null;
+-        };
++          category: string
++          created_at?: string | null
++          created_by?: string | null
++          description?: string | null
++          download_count?: number | null
++          id?: string
++          is_featured?: boolean | null
++          is_published?: boolean | null
++          order_number?: number | null
++          tags?: string[] | null
++          title: string
++          updated_at?: string | null
++          view_count?: number | null
++          youtube_url?: string | null
++        }
+         Update: {
+-          category?: string;
+-          created_at?: string | null;
+-          created_by?: string | null;
+-          description?: string | null;
+-          download_count?: number | null;
+-          id?: string;
+-          is_featured?: boolean | null;
+-          is_published?: boolean | null;
+-          order_number?: number | null;
+-          tags?: string[] | null;
+-          title?: string;
+-          updated_at?: string | null;
+-          view_count?: number | null;
+-          youtube_url?: string | null;
+-        };
+-        Relationships: [];  J
+-      };
++          category?: string
++          created_at?: string | null
++          created_by?: string | null
++          description?: string | null
++          download_count?: number | null
++          id?: string
++          is_featured?: boolean | null
++          is_published?: boolean | null
++          order_number?: number | null
++          tags?: string[] | null
++          title?: string
++          updated_at?: string | null
++          view_count?: number | null
++          youtube_url?: string | null
++        }
++        Relationships: []
++      }
+       patients: {
+         Row: {
+-          birth_date: string;
+-          chart_number: string | null;
+-          created_at: string;
+-          gender: string;
+-          guardian_name: string | null;
+-          id: string;
+-          memo: string | null;
+-          patient_name: string;
+-          phone: string | null;
+-          type: Database['public']['Enums']['환자 타입'];
+-          updated_at: string;
+-          user_id: string;
+-        };
++          birth_date: string
++          chart_number: string | null
++          created_at: string
++          gender: string
++          guardian_name: string | null
++          id: string
++          memo: string | null
++          patient_name: string
++          phone: string | null
++          type: Database["public"]["Enums"]["환자 타입"]
++          updated_at: string
++          user_id: string
++        }
+         Insert: {
+-          birth_date: string;
+-          chart_number?: string | null;
+-          created_at?: string;
+-          gender: string;
+-          guardian_name?: string | null;
+-          id?: string;
+-          memo?: string | null;
+-          patient_name: string;
+-          phone?: string | null;
+-          type?: Database['public']['Enums']['환자 타입'];
+-          updated_at?: string;
+-          user_id: string;
+-        };
++          birth_date: string
++          chart_number?: string | null
++          created_at?: string
++          gender: string
++          guardian_name?: string | null
++          id?: string
++          memo?: string | null
++          patient_name: string
++          phone?: string | null
++          type?: Database["public"]["Enums"]["환자 타입"]
++          updated_at?: string
++          user_id: string
++        }
+         Update: {
+-          birth_date?: string;
+-          chart_number?: string | null;
+-          created_at?: string;
+-          gender?: string;
+-          guardian_name?: string | null;
+-          id?: string;
+-          memo?: string | null;
+-          patient_name?: string;
+-          phone?: string | null;
+-          type?: Database['public']['Enums']['환자 타입'];
+-          updated_at?: string;
+-          user_id?: string;
+-        };
++          birth_date?: string
++          chart_number?: string | null
++          created_at?: string
++          gender?: string
++          guardian_name?: string | null
++          id?: string
++          memo?: string | null
++          patient_name?: string
++          phone?: string | null
++          type?: Database["public"]["Enums"]["환자 타입"]
++          updated_at?: string
++          user_id?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'patients_user_id_fkey';
+-            columns: ['user_id'];
+-            isOneToOne: false;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "patients_user_id_fkey"
++            columns: ["user_id"]
++            isOneToOne: false
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       user_chatbot_config: {
+         Row: {
+-          created_at: string;
+-          daily_limit: number;
+-          daily_usage_count: number;
+-          id: string;
+-          last_reset_at: string;
+-          updated_at: string;
+-          user_id: string;
+-        };
++          created_at: string
++          daily_limit: number
++          daily_usage_count: number
++          id: string
++          last_reset_at: string
++          updated_at: string
++          user_id: string
++        }
+         Insert: {
+-          created_at?: string;
+-          daily_limit?: number;
+-          daily_usage_count?: number;
+-          id?: string;
+-          last_reset_at?: string;
+-          updated_at?: string;
+-          user_id: string;
+-        };
++          created_at?: string
++          daily_limit?: number
++          daily_usage_count?: number
++          id?: string
++          last_reset_at?: string
++          updated_at?: string
++          user_id: string
++        }
+         Update: {
+-          created_at?: string;
+-          daily_limit?: number;
+-          daily_usage_count?: number;
+-          id?: string;
+-          last_reset_at?: string;
+-          updated_at?: string;
+-          user_id?: string;
+-        };
++          created_at?: string
++          daily_limit?: number
++          daily_usage_count?: number
++          id?: string
++          last_reset_at?: string
++          updated_at?: string
++          user_id?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'user_chatbot_config_user_id_fkey';
+-            columns: ['user_id'];
+-            isOneToOne: true;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "user_chatbot_config_user_id_fkey"
++            columns: ["user_id"]
++            isOneToOne: true
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       user_chatbot_few_shots: {
+         Row: {
+-          category: string | null;
+-          created_at: string;
+-          id: string;
+-          input: string;
+-          output: string;
+-          tags: string[] | null;
+-          title: string | null;
+-          updated_at: string;
+-          user_id: string;
+-        };
++          category: string | null
++          created_at: string
++          id: string
++          input: string
++          output: string
++          tags: string[] | null
++          title: string | null
++          updated_at: string
++          user_id: string
++        }
+         Insert: {
+-          category?: string | null;
+-          created_at?: string;
+-          id?: string;
+-          input: string;
+-          output: string;
+-          tags?: string[] | null;
+-          title?: string | null;
+-          updated_at?: string;
+-          user_id: string;
+-        };
++          category?: string | null
++          created_at?: string
++          id?: string
++          input: string
++          output: string
++          tags?: string[] | null
++          title?: string | null
++          updated_at?: string
++          user_id: string
++        }
+         Update: {
+-          category?: string | null;
+-          created_at?: string;
+-          id?: string;
+-          input?: string;
+-          output?: string;
+-          tags?: string[] | null;
+-          title?: string | null;
+-          updated_at?: string;
+-          user_id?: string;
+-        };
++          category?: string | null
++          created_at?: string
++          id?: string
++          input?: string
++          output?: string
++          tags?: string[] | null
++          title?: string | null
++          updated_at?: string
++          user_id?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'user_chatbot_few_shots_user_id_fkey';
+-            columns: ['user_id'];
+-            isOneToOne: false;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "user_chatbot_few_shots_user_id_fkey"
++            columns: ["user_id"]
++            isOneToOne: false
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       user_profiles: {
+         Row: {
+-          created_at: string;
+-          doctor_name: string;
+-          hospital_address: string;
+-          hospital_name: string;
+-          hospital_phone: string;
+-          id: string;
+-          license_number: string;
+-          logo_url: string | null;
+-          show_copyright: boolean;
+-          show_doctor_name: boolean;
+-          show_hospital_address: boolean;
+-          show_hospital_logo: boolean;
+-          show_hospital_name: boolean;
+-          show_hospital_phone: boolean;
+-          show_license_number: boolean;
+-          show_print_date: boolean;
+-          updated_at: string;
+-          user_id: string;
+-        };
++          created_at: string
++          doctor_name: string
++          hospital_address: string
++          hospital_name: string
++          hospital_phone: string
++          id: string
++          license_number: string
++          logo_url: string | null
++          show_copyright: boolean
++          show_doctor_name: boolean
++          show_hospital_address: boolean
++          show_hospital_logo: boolean
++          show_hospital_name: boolean
++          show_hospital_phone: boolean
++          show_license_number: boolean
++          show_print_date: boolean
++          updated_at: string
++          user_id: string
++        }
+         Insert: {
+-          created_at?: string;
+-          doctor_name: string;
+-          hospital_address: string;
+-          hospital_name: string;
+-          hospital_phone: string;
+-          id?: string;
+-          license_number: string;
+-          logo_url?: string | null;
+-          show_copyright?: boolean;
+-          show_doctor_name?: boolean;
+-          show_hospital_address?: boolean;
+-          show_hospital_logo?: boolean;
+-          show_hospital_name?: boolean;
+-          show_hospital_phone?: boolean;
+-          show_license_number?: boolean;
+-          show_print_date?: boolean;
+-          updated_at?: string;
+-          user_id: string;
+-        };
++          created_at?: string
++          doctor_name: string
++          hospital_address: string
++          hospital_name: string
++          hospital_phone: string
++          id?: string
++          license_number: string
++          logo_url?: string | null
++          show_copyright?: boolean
++          show_doctor_name?: boolean
++          show_hospital_address?: boolean
++          show_hospital_logo?: boolean
++          show_hospital_name?: boolean
++          show_hospital_phone?: boolean
++          show_license_number?: boolean
++          show_print_date?: boolean
++          updated_at?: string
++          user_id: string
++        }
+         Update: {
+-          created_at?: string;
+-          doctor_name?: string;
+-          hospital_address?: string;
+-          hospital_name?: string;
+-          hospital_phone?: string;
+-          id?: string;
+-          license_number?: string;
+-          logo_url?: string | null;
+-          show_copyright?: boolean;
+-          show_doctor_name?: boolean;
+-          show_hospital_address?: boolean;
+-          show_hospital_logo?: boolean;
+-          show_hospital_name?: boolean;
+-          show_hospital_phone?: boolean;
+-          show_license_number?: boolean;
+-          show_print_date?: boolean;
+-          updated_at?: string;
+-          user_id?: string;
+-        };
++          created_at?: string
++          doctor_name?: string
++          hospital_address?: string
++          hospital_name?: string
++          hospital_phone?: string
++          id?: string
++          license_number?: string
++          logo_url?: string | null
++          show_copyright?: boolean
++          show_doctor_name?: boolean
++          show_hospital_address?: boolean
++          show_hospital_logo?: boolean
++          show_hospital_name?: boolean
++          show_hospital_phone?: boolean
++          show_license_number?: boolean
++          show_print_date?: boolean
++          updated_at?: string
++          user_id?: string
++        }
+         Relationships: [
+           {
+-            foreignKeyName: 'user_profiles_user_id_fkey';
+-            columns: ['user_id'];
+-            isOneToOne: true;
+-            referencedRelation: 'users';
+-            referencedColumns: ['id'];
++            foreignKeyName: "user_profiles_user_id_fkey"
++            columns: ["user_id"]
++            isOneToOne: true
++            referencedRelation: "users"
++            referencedColumns: ["id"]
+           },
+-        ];
+-      };
++        ]
++      }
+       users: {
+         Row: {
+-          clerk_user_id: string;
+-          created_at: string;
+-          email: string | null;
+-          id: string;
+-          is_approved: boolean;
+-          updated_at: string;
+-          user_name: string;
+-        };
++          clerk_user_id: string
++          created_at: string
++          email: string | null
++          id: string
++          is_approved: boolean
++          updated_at: string
++          user_name: string
++        }
+         Insert: {
+-          clerk_user_id: string;
+-          created_at?: string;
+-          email?: string | null;
+-          id?: string;
+-          is_approved?: boolean;
+-          updated_at?: string;
+-          user_name: string;
+-        };
++          clerk_user_id: string
++          created_at?: string
++          email?: string | null
++          id?: string
++          is_approved?: boolean
++          updated_at?: string
++          user_name: string
++        }
+         Update: {
+-          clerk_user_id?: string;
+-          created_at?: string;
+-          email?: string | null;
+-          id?: string;
+-          is_approved?: boolean;
+-          updated_at?: string;
+-          user_name?: string;
+-        };
+-        Relationships: [];
+-      };
+-    };
++          clerk_user_id?: string
++          created_at?: string
++          email?: string | null
++          id?: string
++          is_approved?: boolean
++          updated_at?: string
++          user_name?: string
++        }
++        Relationships: []
++      }
++    }
+     Views: {
+-      [_ in never]: never;
+-    };
++      [_ in never]: never
++    }
+     Functions: {
+-      add_user_few_shot_by_clerk_id: {
+-        Args: {
+-          p_category?: string;
+-          p_clerk_user_id: string;
+-          p_input: string;
+-          p_output: string;
+-          p_tags?: string[];
+-          p_title?: string;
+-        };
+-        Returns: {
+-          category: string | null;
+-          created_at: string;
+-          id: string;
+-          input: string;
+-          output: string;
+-          tags: string[] | null;
+-          title: string | null;
+-          updated_at: string;
+-          user_id: string;
+-        }[];
+-      };
++      add_user_few_shot_by_clerk_id:
++        | {
++            Args: { p_clerk_user_id: string; p_few_shot: Json }
++            Returns: {
++              created_at: string
++              daily_limit: number
++              daily_usage_count: number
++              few_shots: Json
++              id: string
++              last_reset_at: string
++              updated_at: string
++              user_id: string
++            }[]
++          }
++        | {
++            Args: {
++              p_category?: string
++              p_clerk_user_id: string
++              p_input: string
++              p_output: string
++              p_tags?: string[]
++              p_title?: string
++            }
++            Returns: {
++              category: string
++              created_at: string
++              id: string
++              input: string
++              output: string
++              tags: string[]
++              title: string
++              updated_at: string
++              user_id: string
++            }[]
++          }
+       delete_user_few_shot: {
+-        Args: { p_clerk_user_id: string; p_few_shot_id: string };
+-        Returns: boolean;
+-      };
++        Args: { p_clerk_user_id: string; p_few_shot_id: string }
++        Returns: boolean
++      }
+       get_internal_user_id: {
+-        Args: { p_clerk_user_id: string };
+-        Returns: string;
+-      };
++        Args: { p_clerk_user_id: string }
++        Returns: string
++      }
+       get_user_chatbot_config_by_clerk_id: {
+-        Args: { p_clerk_user_id: string };
++        Args: { p_clerk_user_id: string }
+         Returns: {
+-          created_at: string;
+-          daily_limit: number;
+-          daily_usage_count: number;
+-          id: string;
+-          last_reset_at: string;
+-          updated_at: string;
+-          user_id: string;
+-        }[];
+-      };
++          created_at: string
++          daily_limit: number
++          daily_usage_count: number
++          id: string
++          last_reset_at: string
++          updated_at: string
++          user_id: string
++        }[]
++      }
+       get_user_few_shots_by_clerk_id: {
+-        Args: { p_clerk_user_id: string };
++        Args: { p_clerk_user_id: string }
+         Returns: {
+-          category: string | null;
+-          created_at: string;
+-          id: string;
+-          input: string;
+-          output: string;
+-          tags: string[] | null;
+-          title: string | null;
+-          updated_at: string;
+-          user_id: string;
+-        }[];
+-      };
++          category: string
++          created_at: string
++          id: string
++          input: string
++          output: string
++          tags: string[]
++          title: string
++          updated_at: string
++          user_id: string
++        }[]
++      }
+       increment_cartoon_view_count: {
+-        Args: { cartoon_id: string };
+-        Returns: undefined;
+-      };
++        Args: { cartoon_id: string }
++        Returns: undefined
++      }
+       increment_user_chatbot_usage: {
+-        Args: { p_clerk_user_id: string };
++        Args: { p_clerk_user_id: string }
+         Returns: {
+-          allowed: boolean;
+-          daily_limit: number;
+-          usage_count: number;
+-        }[];
+-      };
+-      reset_user_chatbot_usage: {
+-        Args: Record<PropertyKey, never>;
+-        Returns: number;
+-      };
++          allowed: boolean
++          daily_limit: number
++          usage_count: number
++        }[]
++      }
++      reset_user_chatbot_usage: { Args: never; Returns: number }
+       update_user_few_shot: {
+         Args: {
+-          p_category?: string;
+-          p_clerk_user_id: string;
+-          p_few_shot_id: string;
+-          p_input?: string;
+-          p_output?: string;
+-          p_tags?: string[];
+-          p_title?: string;
+-        };
++          p_category?: string
++          p_clerk_user_id: string
++          p_few_shot_id: string
++          p_input?: string
++          p_output?: string
++          p_tags?: string[]
++          p_title?: string
++        }
+         Returns: {
+-          category: string | null;
+-          created_at: string;
+-          id: string;
+-          input: string;
+-          output: string;
+-          tags: string[] | null;
+-          title: string | null;
+-          updated_at: string;
+-          user_id: string;
+-        }[];
+-      };
+-      upsert_user_chatbot_config_by_clerk_id: {
+-        Args: {
+-          p_clerk_user_id: string;
+-          p_daily_limit?: number;
+-          p_daily_usage_count?: number;
+-        };
+-        Returns: {
+-          created_at: string;
+-          daily_limit: number;
+-          daily_usage_count: number;
+-          id: string;
+-          last_reset_at: string;
+-          updated_at: string;
+-          user_id: string;
+-        }[];
+-      };
+-    };
++          category: string
++          created_at: string
++          id: string
++          input: string
++          output: string
++          tags: string[]
++          title: string
++          updated_at: string
++          user_id: string
++        }[]
++      }
++      upsert_user_chatbot_config_by_clerk_id:
++        | {
++            Args: {
++              p_clerk_user_id: string
++              p_daily_limit?: number
++              p_daily_usage_count?: number
++            }
++            Returns: {
++              created_at: string
++              daily_limit: number
++              daily_usage_count: number
++              id: string
++              last_reset_at: string
++              updated_at: string
++              user_id: string
++            }[]
++          }
++        | {
++            Args: {
++              p_clerk_user_id: string
++              p_daily_limit?: number
++              p_daily_usage_count?: number
++              p_few_shots?: Json
++            }
++            Returns: {
++              created_at: string
++              daily_limit: number
++              daily_usage_count: number
++              few_shots: Json
++              id: string
++              last_reset_at: string
++              updated_at: string
++              user_id: string
++            }[]
++          }
++    }
+     Enums: {
+-      '환자 타입': 'MYOCARE' | 'EXAM_RESULTS';
+-    };
++      "환자 타입": "MYOCARE" | "EXAM_RESULTS"
++    }
+     CompositeTypes: {
+-      [_ in never]: never;
+-    };
+-  };
+-};
++      [_ in never]: never
++    }
++  }
++}
+ 
+-type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>;
++type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+ 
+-type DefaultSchema = DatabaseWithoutInternals[Extract<
+-  keyof Database,
+-  'public'
+->];
++type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+ 
+ export type Tables<
+   DefaultSchemaTableNameOrOptions extends
+-    | keyof (DefaultSchema['Tables'] & DefaultSchema['Views'])
++    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+     | { schema: keyof DatabaseWithoutInternals },
+   TableName extends DefaultSchemaTableNameOrOptions extends {
+-    schema: keyof DatabaseWithoutInternals;
++    schema: keyof DatabaseWithoutInternals
+   }
+-    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+-        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])
++    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
++        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+     : never = never,
+ > = DefaultSchemaTableNameOrOptions extends {
+-  schema: keyof DatabaseWithoutInternals;
++  schema: keyof DatabaseWithoutInternals
+ }
+-  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'] &
+-      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Views'])[TableName] extends {
+-      Row: infer R;
++  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
++      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
++      Row: infer R
+     }
+     ? R
+     : never
+-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema['Tables'] &
+-      DefaultSchema['Views'])
+-  ? (DefaultSchema['Tables'] &
+-      DefaultSchema['Views'])[DefaultSchemaTableNameOrOptions] extends {
+-      Row: infer R;
+-    }
+-    ? R
++  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
++        DefaultSchema["Views"])
++    ? (DefaultSchema["Tables"] &
++        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
++        Row: infer R
++      }
++      ? R
++      : never
+     : never
+-  : never;
+ 
+ export type TablesInsert<
+   DefaultSchemaTableNameOrOptions extends
+-    | keyof DefaultSchema['Tables']
++    | keyof DefaultSchema["Tables"]
+     | { schema: keyof DatabaseWithoutInternals },
+   TableName extends DefaultSchemaTableNameOrOptions extends {
+-    schema: keyof DatabaseWithoutInternals;
++    schema: keyof DatabaseWithoutInternals
+   }
+-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
++    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+     : never = never,
+ > = DefaultSchemaTableNameOrOptions extends {
+-  schema: keyof DatabaseWithoutInternals;
++  schema: keyof DatabaseWithoutInternals
+ }
+-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+-      Insert: infer I;
++  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
++      Insert: infer I
+     }
+     ? I
+     : never
+-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+-  ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+-      Insert: infer I;
+-    }
+-    ? I
++  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
++    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
++        Insert: infer I
++      }
++      ? I
++      : never
+     : never
+-  : never;
+ 
+ export type TablesUpdate<
+   DefaultSchemaTableNameOrOptions extends
+-    | keyof DefaultSchema['Tables']
++    | keyof DefaultSchema["Tables"]
+     | { schema: keyof DatabaseWithoutInternals },
+   TableName extends DefaultSchemaTableNameOrOptions extends {
+-    schema: keyof DatabaseWithoutInternals;
++    schema: keyof DatabaseWithoutInternals
+   }
+-    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables']
++    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+     : never = never,
+ > = DefaultSchemaTableNameOrOptions extends {
+-  schema: keyof DatabaseWithoutInternals;
++  schema: keyof DatabaseWithoutInternals
+ }
+-  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions['schema']]['Tables'][TableName] extends {
+-      Update: infer U;
++  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
++      Update: infer U
+     }
+     ? U
+     : never
+-  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema['Tables']
+-  ? DefaultSchema['Tables'][DefaultSchemaTableNameOrOptions] extends {
+-      Update: infer U;
+-    }
+-    ? U
++  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
++    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
++        Update: infer U
++      }
++      ? U
++      : never
+     : never
+-  : never;
+ 
+ export type Enums<
+   DefaultSchemaEnumNameOrOptions extends
+-    | keyof DefaultSchema['Enums']
++    | keyof DefaultSchema["Enums"]
+     | { schema: keyof DatabaseWithoutInternals },
+   EnumName extends DefaultSchemaEnumNameOrOptions extends {
+-    schema: keyof DatabaseWithoutInternals;
++    schema: keyof DatabaseWithoutInternals
+   }
+-    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums']
++    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+     : never = never,
+ > = DefaultSchemaEnumNameOrOptions extends {
+-  schema: keyof DatabaseWithoutInternals;
++  schema: keyof DatabaseWithoutInternals
+ }
+-  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions['schema']]['Enums'][EnumName]
+-  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema['Enums']
+-  ? DefaultSchema['Enums'][DefaultSchemaEnumNameOrOptions]
+-  : never;
++  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
++  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
++    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
++    : never
+ 
+ export type CompositeTypes<
+   PublicCompositeTypeNameOrOptions extends
+-    | keyof DefaultSchema['CompositeTypes']
++    | keyof DefaultSchema["CompositeTypes"]
+     | { schema: keyof DatabaseWithoutInternals },
+   CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+-    schema: keyof DatabaseWithoutInternals;
++    schema: keyof DatabaseWithoutInternals
+   }
+-    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes']
++    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+     : never = never,
+ > = PublicCompositeTypeNameOrOptions extends {
+-  schema: keyof DatabaseWithoutInternals;
++  schema: keyof DatabaseWithoutInternals
+ }
+-  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions['schema']]['CompositeTypes'][CompositeTypeName]
+-  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema['CompositeTypes']
+-  ? DefaultSchema['CompositeTypes'][PublicCompositeTypeNameOrOptions]
+-  : never;
++  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
++  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
++    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
++    : never
+ 
+ export const Constants = {
+   public: {
+     Enums: {
+-      '환자 타입': ['MYOCARE', 'EXAM_RESULTS'],
++      "환자 타입": ["MYOCARE", "EXAM_RESULTS"],
+     },
+   },
+-} as const;
++} as const
+diff --git a/package.json b/package.json
+index 3e9350d..34129e8 100644
+--- a/package.json
++++ b/package.json
+@@ -46,6 +46,7 @@
+     "clsx": "^2.1.1",
+     "date-fns": "^4.1.0",
+     "eslint-plugin-react-hooks": "^5.2.0",
++    "file-type": "^21.1.0",
+     "imask": "^7.6.1",
+     "js-tiktoken": "^1.0.21",
+     "lucide-react": "^0.513.0",
+@@ -71,6 +72,7 @@
+   "devDependencies": {
+     "@eslint/eslintrc": "^3",
+     "@playwright/test": "^1.53.0",
++    "@supabase/mcp-server-supabase": "^0.2.0",
+     "@tailwindcss/postcss": "^4",
+     "@types/node": "^20",
+     "@types/react": "^19",
+@@ -79,7 +81,6 @@
+     "eslint": "^9",
+     "eslint-config-next": "15.3.3",
+     "tailwindcss": "^4",
+-    "typescript": "^5",
+-    "@supabase/mcp-server-supabase": "^0.2.0"
++    "typescript": "^5"
+   }
+ }
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index ad3542d..6b249bf 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -98,6 +98,9 @@ importers:
+       eslint-plugin-react-hooks:
+         specifier: ^5.2.0
+         version: 5.2.0(eslint@9.33.0(jiti@2.5.1))
++      file-type:
++        specifier: ^21.1.0
++        version: 21.1.0
+       imask:
+         specifier: ^7.6.1
+         version: 7.6.1
+@@ -213,6 +216,9 @@ packages:
+     resolution: {integrity: sha512-9uIQ10o0WGdpP6GDhXcdOJPJuDgFtIDtN/9+ArJQ2NAfAmiuhTQdzkaTGR33v43GYS2UrSA0eX2pPPHoFVvpxA==}
+     engines: {node: '>=6.9.0'}
+ 
++  '@borewit/text-codec@0.1.1':
++    resolution: {integrity: sha512-5L/uBxmjaCIX5h8Z+uu+kA9BQLkc/Wl06UGR5ajNRxu+/XjonB5i8JpgFMrPj3LXTCPA0pv8yxUvbUi+QthGGA==}
++
+   '@clerk/backend@2.9.1':
+     resolution: {integrity: sha512-ZRvy4cHpCrOORtyB3xixifek5/Tsc+X5pkC4vVBrZyqntcRsqhO58eSwb4O4rba6gE9UpVhTYnP1+DVLLiyTJw==}
+     engines: {node: '>=18.17.0'}
+@@ -429,78 +435,92 @@ packages:
+     resolution: {integrity: sha512-RXwd0CgG+uPRX5YYrkzKyalt2OJYRiJQ8ED/fi1tq9WQW2jsQIn0tqrlR5l5dr/rjqq6AHAxURhj2DVjyQWSOA==}
+     cpu: [arm64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-arm@1.2.0':
+     resolution: {integrity: sha512-mWd2uWvDtL/nvIzThLq3fr2nnGfyr/XMXlq8ZJ9WMR6PXijHlC3ksp0IpuhK6bougvQrchUAfzRLnbsen0Cqvw==}
+     cpu: [arm]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-ppc64@1.2.0':
+     resolution: {integrity: sha512-Xod/7KaDDHkYu2phxxfeEPXfVXFKx70EAFZ0qyUdOjCcxbjqyJOEUpDe6RIyaunGxT34Anf9ue/wuWOqBW2WcQ==}
+     cpu: [ppc64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-s390x@1.2.0':
+     resolution: {integrity: sha512-eMKfzDxLGT8mnmPJTNMcjfO33fLiTDsrMlUVcp6b96ETbnJmd4uvZxVJSKPQfS+odwfVaGifhsB07J1LynFehw==}
+     cpu: [s390x]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-libvips-linux-x64@1.2.0':
+     resolution: {integrity: sha512-ZW3FPWIc7K1sH9E3nxIGB3y3dZkpJlMnkk7z5tu1nSkBoCgw2nSRTFHI5pB/3CQaJM0pdzMF3paf9ckKMSE9Tg==}
+     cpu: [x64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-libvips-linuxmusl-arm64@1.2.0':
+     resolution: {integrity: sha512-UG+LqQJbf5VJ8NWJ5Z3tdIe/HXjuIdo4JeVNADXBFuG7z9zjoegpzzGIyV5zQKi4zaJjnAd2+g2nna8TZvuW9Q==}
+     cpu: [arm64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@img/sharp-libvips-linuxmusl-x64@1.2.0':
+     resolution: {integrity: sha512-SRYOLR7CXPgNze8akZwjoGBoN1ThNZoqpOgfnOxmWsklTGVfJiGJoC/Lod7aNMGA1jSsKWM1+HRX43OP6p9+6Q==}
+     cpu: [x64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@img/sharp-linux-arm64@0.34.3':
+     resolution: {integrity: sha512-QdrKe3EvQrqwkDrtuTIjI0bu6YEJHTgEeqdzI3uWJOH6G1O8Nl1iEeVYRGdj1h5I21CqxSvQp1Yv7xeU3ZewbA==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [arm64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-linux-arm@0.34.3':
+     resolution: {integrity: sha512-oBK9l+h6KBN0i3dC8rYntLiVfW8D8wH+NPNT3O/WBHeW0OQWCjfWksLUaPidsrDKpJgXp3G3/hkmhptAW0I3+A==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [arm]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-linux-ppc64@0.34.3':
+     resolution: {integrity: sha512-GLtbLQMCNC5nxuImPR2+RgrviwKwVql28FWZIW1zWruy6zLgA5/x2ZXk3mxj58X/tszVF69KK0Is83V8YgWhLA==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [ppc64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-linux-s390x@0.34.3':
+     resolution: {integrity: sha512-3gahT+A6c4cdc2edhsLHmIOXMb17ltffJlxR0aC2VPZfwKoTGZec6u5GrFgdR7ciJSsHT27BD3TIuGcuRT0KmQ==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [s390x]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-linux-x64@0.34.3':
+     resolution: {integrity: sha512-8kYso8d806ypnSq3/Ly0QEw90V5ZoHh10yH0HnrzOCr6DKAPI6QVHvwleqMkVQ0m+fc7EH8ah0BB0QPuWY6zJQ==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [x64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@img/sharp-linuxmusl-arm64@0.34.3':
+     resolution: {integrity: sha512-vAjbHDlr4izEiXM1OTggpCcPg9tn4YriK5vAjowJsHwdBIdx0fYRsURkxLG2RLm9gyBq66gwtWI8Gx0/ov+JKQ==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [arm64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@img/sharp-linuxmusl-x64@0.34.3':
+     resolution: {integrity: sha512-gCWUn9547K5bwvOn9l5XGAEjVTTRji4aPTqLzGXHvIr6bIDZKNTA34seMPgM0WmSf+RYBH411VavCejp3PkOeQ==}
+     engines: {node: ^18.17.0 || ^20.3.0 || >=21.0.0}
+     cpu: [x64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@img/sharp-wasm32@0.34.3':
+     resolution: {integrity: sha512-+CyRcpagHMGteySaWos8IbnXcHgfDn7pO2fiC2slJxvNq9gDipYBN42/RagzctVRKgxATmfqOSulgZv5e1RdMg==}
+@@ -575,24 +595,28 @@ packages:
+     engines: {node: '>= 10'}
+     cpu: [arm64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@next/swc-linux-arm64-musl@15.3.3':
+     resolution: {integrity: sha512-h6Y1fLU4RWAp1HPNJWDYBQ+e3G7sLckyBXhmH9ajn8l/RSMnhbuPBV/fXmy3muMcVwoJdHL+UtzRzs0nXOf9SA==}
+     engines: {node: '>= 10'}
+     cpu: [arm64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@next/swc-linux-x64-gnu@15.3.3':
+     resolution: {integrity: sha512-jJ8HRiF3N8Zw6hGlytCj5BiHyG/K+fnTKVDEKvUCyiQ/0r5tgwO7OgaRiOjjRoIx2vwLR+Rz8hQoPrnmFbJdfw==}
+     engines: {node: '>= 10'}
+     cpu: [x64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@next/swc-linux-x64-musl@15.3.3':
+     resolution: {integrity: sha512-HrUcTr4N+RgiiGn3jjeT6Oo208UT/7BuTr7K0mdKRBtTbT4v9zJqCDKO97DUqqoBK1qyzP1RwvrWTvU6EPh/Cw==}
+     engines: {node: '>= 10'}
+     cpu: [x64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@next/swc-win32-arm64-msvc@15.3.3':
+     resolution: {integrity: sha512-SxorONgi6K7ZUysMtRF3mIeHC5aA3IQLmKFQzU0OuhuUYwpOBc1ypaLJLP5Bf3M9k53KUUUj4vTPwzGvl/NwlQ==}
+@@ -1257,24 +1281,28 @@ packages:
+     engines: {node: '>= 10'}
+     cpu: [arm64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@tailwindcss/oxide-linux-arm64-musl@4.1.12':
+     resolution: {integrity: sha512-V8pAM3s8gsrXcCv6kCHSuwyb/gPsd863iT+v1PGXC4fSL/OJqsKhfK//v8P+w9ThKIoqNbEnsZqNy+WDnwQqCA==}
+     engines: {node: '>= 10'}
+     cpu: [arm64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@tailwindcss/oxide-linux-x64-gnu@4.1.12':
+     resolution: {integrity: sha512-xYfqYLjvm2UQ3TZggTGrwxjYaLB62b1Wiysw/YE3Yqbh86sOMoTn0feF98PonP7LtjsWOWcXEbGqDL7zv0uW8Q==}
+     engines: {node: '>= 10'}
+     cpu: [x64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@tailwindcss/oxide-linux-x64-musl@4.1.12':
+     resolution: {integrity: sha512-ha0pHPamN+fWZY7GCzz5rKunlv9L5R8kdh+YNvP5awe3LtuXb5nRi/H27GeL2U+TdhDOptU7T6Is7mdwh5Ar3A==}
+     engines: {node: '>= 10'}
+     cpu: [x64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@tailwindcss/oxide-wasm32-wasi@4.1.12':
+     resolution: {integrity: sha512-4tSyu3dW+ktzdEpuk6g49KdEangu3eCYoqPhWNsZgUhyegEda3M9rG0/j1GV/JjVVsj+lG7jWAyrTlLzd/WEBg==}
+@@ -1307,6 +1335,13 @@ packages:
+   '@tailwindcss/postcss@4.1.12':
+     resolution: {integrity: sha512-5PpLYhCAwf9SJEeIsSmCDLgyVfdBhdBpzX1OJ87anT9IVR0Z9pjM0FNixCAUAHGnMBGB8K99SwAheXrT0Kh6QQ==}
+ 
++  '@tokenizer/inflate@0.3.1':
++    resolution: {integrity: sha512-4oeoZEBQdLdt5WmP/hx1KZ6D3/Oid/0cUb2nk4F0pTDAWy+KCH3/EnAkZF/bvckWo8I33EqBm01lIPgmgc8rCA==}
++    engines: {node: '>=18'}
++
++  '@tokenizer/token@0.3.0':
++    resolution: {integrity: sha512-OvjF+z51L3ov0OyAU0duzsYuvO01PH7x4t6DJx+guahgTnBHkhJdG7soQeTSFLWN3efnHyibZ4Z8l2EuWwJN3A==}
++
+   '@tybys/wasm-util@0.10.0':
+     resolution: {integrity: sha512-VyyPYFlOMNylG45GoAe0xDoLwWuowvf92F9kySqzYh8vmYm7D2u4iUJKa1tOUpS70Ku13ASrOkS4ScXFsTaCNQ==}
+ 
+@@ -1473,41 +1508,49 @@ packages:
+     resolution: {integrity: sha512-34gw7PjDGB9JgePJEmhEqBhWvCiiWCuXsL9hYphDF7crW7UgI05gyBAi6MF58uGcMOiOqSJ2ybEeCvHcq0BCmQ==}
+     cpu: [arm64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@unrs/resolver-binding-linux-arm64-musl@1.11.1':
+     resolution: {integrity: sha512-RyMIx6Uf53hhOtJDIamSbTskA99sPHS96wxVE/bJtePJJtpdKGXO1wY90oRdXuYOGOTuqjT8ACccMc4K6QmT3w==}
+     cpu: [arm64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@unrs/resolver-binding-linux-ppc64-gnu@1.11.1':
+     resolution: {integrity: sha512-D8Vae74A4/a+mZH0FbOkFJL9DSK2R6TFPC9M+jCWYia/q2einCubX10pecpDiTmkJVUH+y8K3BZClycD8nCShA==}
+     cpu: [ppc64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@unrs/resolver-binding-linux-riscv64-gnu@1.11.1':
+     resolution: {integrity: sha512-frxL4OrzOWVVsOc96+V3aqTIQl1O2TjgExV4EKgRY09AJ9leZpEg8Ak9phadbuX0BA4k8U5qtvMSQQGGmaJqcQ==}
+     cpu: [riscv64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@unrs/resolver-binding-linux-riscv64-musl@1.11.1':
+     resolution: {integrity: sha512-mJ5vuDaIZ+l/acv01sHoXfpnyrNKOk/3aDoEdLO/Xtn9HuZlDD6jKxHlkN8ZhWyLJsRBxfv9GYM2utQ1SChKew==}
+     cpu: [riscv64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@unrs/resolver-binding-linux-s390x-gnu@1.11.1':
+     resolution: {integrity: sha512-kELo8ebBVtb9sA7rMe1Cph4QHreByhaZ2QEADd9NzIQsYNQpt9UkM9iqr2lhGr5afh885d/cB5QeTXSbZHTYPg==}
+     cpu: [s390x]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@unrs/resolver-binding-linux-x64-gnu@1.11.1':
+     resolution: {integrity: sha512-C3ZAHugKgovV5YvAMsxhq0gtXuwESUKc5MhEtjBpLoHPLYM+iuwSj3lflFwK3DPm68660rZ7G8BMcwSro7hD5w==}
+     cpu: [x64]
+     os: [linux]
++    libc: [glibc]
+ 
+   '@unrs/resolver-binding-linux-x64-musl@1.11.1':
+     resolution: {integrity: sha512-rV0YSoyhK2nZ4vEswT/QwqzqQXw5I6CjoaYMOX0TqBlWhojUf8P94mvI7nuJTeaCkkds3QE4+zS8Ko+GdXuZtA==}
+     cpu: [x64]
+     os: [linux]
++    libc: [musl]
+ 
+   '@unrs/resolver-binding-wasm32-wasi@1.11.1':
+     resolution: {integrity: sha512-5u4RkfxJm+Ng7IWgkzi3qrFOvLvQYnPBmjmZQ8+szTK/b31fQCnleNl1GgEt7nIsZRIf5PLhPwT0WM+q45x/UQ==}
+@@ -2274,10 +2317,17 @@ packages:
+       picomatch:
+         optional: true
+ 
++  fflate@0.8.2:
++    resolution: {integrity: sha512-cPJU47OaAoCbg0pBvzsgpTPhmhqI5eJjh/JIu8tPj5q+T7iLvW/JAYUqmE7KOB4R1ZyEhzBaIQpQpardBF5z8A==}
++
+   file-entry-cache@8.0.0:
+     resolution: {integrity: sha512-XXTUwCvisa5oacNGRP9SfNtYBNAMi+RPwBFmblZEF7N7swHYQS6/Zfk7SRwx4D5j3CH211YNRco1DEMNVfZCnQ==}
+     engines: {node: '>=16.0.0'}
+ 
++  file-type@21.1.0:
++    resolution: {integrity: sha512-boU4EHmP3JXkwDo4uhyBhTt5pPstxB6eEXKJBu2yu2l7aAMMm7QQYQEzssJmKReZYrFdFOJS8koVo6bXIBGDqA==}
++    engines: {node: '>=20'}
++
+   fill-range@7.1.1:
+     resolution: {integrity: sha512-YsGpe3WHLK8ZYi4tWDg2Jy3ebRz2rXowDxnld4bkQB00cc/1Zw9AWnC0i9ztDJitivtQvaI9KaLyKrc+hBW0yg==}
+     engines: {node: '>=8'}
+@@ -2742,24 +2792,28 @@ packages:
+     engines: {node: '>= 12.0.0'}
+     cpu: [arm64]
+     os: [linux]
++    libc: [glibc]
+ 
+   lightningcss-linux-arm64-musl@1.30.1:
+     resolution: {integrity: sha512-jmUQVx4331m6LIX+0wUhBbmMX7TCfjF5FoOH6SD1CttzuYlGNVpA7QnrmLxrsub43ClTINfGSYyHe2HWeLl5CQ==}
+     engines: {node: '>= 12.0.0'}
+     cpu: [arm64]
+     os: [linux]
++    libc: [musl]
+ 
+   lightningcss-linux-x64-gnu@1.30.1:
+     resolution: {integrity: sha512-piWx3z4wN8J8z3+O5kO74+yr6ze/dKmPnI7vLqfSqI8bccaTGY5xiSGVIJBDd5K5BHlvVLpUB3S2YCfelyJ1bw==}
+     engines: {node: '>= 12.0.0'}
+     cpu: [x64]
+     os: [linux]
++    libc: [glibc]
+ 
+   lightningcss-linux-x64-musl@1.30.1:
+     resolution: {integrity: sha512-rRomAK7eIkL+tHY0YPxbc5Dra2gXlI63HL+v1Pdi1a3sC+tJTcFrHX+E86sulgAXeI7rSzDYhPSeHHjqFhqfeQ==}
+     engines: {node: '>= 12.0.0'}
+     cpu: [x64]
+     os: [linux]
++    libc: [musl]
+ 
+   lightningcss-win32-arm64-msvc@1.30.1:
+     resolution: {integrity: sha512-mSL4rqPi4iXq5YVqzSsJgMVFENoa4nGTT/GjO2c0Yl9OuQfPsIfncvLrEW6RbbB24WtZ3xP/2CCmI3tNkNV4oA==}
+@@ -3606,6 +3660,10 @@ packages:
+     resolution: {integrity: sha512-6fPc+R4ihwqP6N/aIv2f1gMH8lOVtWQHoqC4yK6oSDVVocumAsfCqjkXnqiYMhmMwS/mEHLp7Vehlt3ql6lEig==}
+     engines: {node: '>=8'}
+ 
++  strtok3@10.3.4:
++    resolution: {integrity: sha512-KIy5nylvC5le1OdaaoCJ07L+8iQzJHGH6pWDuzS+d07Cu7n1MZ2x26P8ZKIWfbK02+XIL8Mp4RkWeqdUCrDMfg==}
++    engines: {node: '>=18'}
++
+   styled-jsx@5.1.6:
+     resolution: {integrity: sha512-qSVyDTeMotdvQYoHWLNGwRFJHC+i+ZvdBRYosOFgC+Wg1vx4frN2/RG/NA7SYqqvKNLf39P2LSRA2pu6n0XYZA==}
+     engines: {node: '>= 12.0.0'}
+@@ -3694,6 +3752,10 @@ packages:
+     resolution: {integrity: sha512-o5sSPKEkg/DIQNmH43V0/uerLrpzVedkUh8tGNvaeXpfpuwjKenlSox/2O/BTlZUtEe+JG7s5YhEz608PlAHRA==}
+     engines: {node: '>=0.6'}
+ 
++  token-types@6.1.1:
++    resolution: {integrity: sha512-kh9LVIWH5CnL63Ipf0jhlBIy0UsrMj/NJDfpsy1SqOXlLKEVyXXYrnFxFT1yOOYVGBSApeVnjPw/sBz5BfEjAQ==}
++    engines: {node: '>=14.16'}
++
+   tr46@0.0.3:
+     resolution: {integrity: sha512-N3WMsuqV66lT30CrXNbEjx4GEwlow3v6rr4mCcv6prnfwhS01rkgyFdjPNBYd9br7LpXV1+Emh01fHnq2Gdgrw==}
+ 
+@@ -3738,6 +3800,10 @@ packages:
+     engines: {node: '>=14.17'}
+     hasBin: true
+ 
++  uint8array-extras@1.5.0:
++    resolution: {integrity: sha512-rvKSBiC5zqCCiDZ9kAOszZcDvdAHwwIKJG33Ykj43OKcWsnmcBRL09YTU4nOeHZ8Y2a7l1MgTd08SBe9A8Qj6A==}
++    engines: {node: '>=18'}
++
+   unbox-primitive@1.1.0:
+     resolution: {integrity: sha512-nWJ91DjeOkej/TA8pXQ3myruKpKEYgqvpw9lz4OPHj/NWFNluYrjbz9j01CJ8yKQd2g4jFoOkINCTW2I5LEEyw==}
+     engines: {node: '>= 0.4'}
+@@ -3899,6 +3965,8 @@ snapshots:
+ 
+   '@babel/runtime@7.28.3': {}
+ 
++  '@borewit/text-codec@0.1.1': {}
++
+   '@clerk/backend@2.9.1(react-dom@19.1.1(react@19.1.1))(react@19.1.1)':
+     dependencies:
+       '@clerk/shared': 3.21.0(react-dom@19.1.1(react@19.1.1))(react@19.1.1)
+@@ -5093,6 +5161,16 @@ snapshots:
+       postcss: 8.5.6
+       tailwindcss: 4.1.12
+ 
++  '@tokenizer/inflate@0.3.1':
++    dependencies:
++      debug: 4.4.1
++      fflate: 0.8.2
++      token-types: 6.1.1
++    transitivePeerDependencies:
++      - supports-color
++
++  '@tokenizer/token@0.3.0': {}
++
+   '@tybys/wasm-util@0.10.0':
+     dependencies:
+       tslib: 2.8.1
+@@ -6209,10 +6287,21 @@ snapshots:
+     optionalDependencies:
+       picomatch: 4.0.3
+ 
++  fflate@0.8.2: {}
++
+   file-entry-cache@8.0.0:
+     dependencies:
+       flat-cache: 4.0.1
+ 
++  file-type@21.1.0:
++    dependencies:
++      '@tokenizer/inflate': 0.3.1
++      strtok3: 10.3.4
++      token-types: 6.1.1
++      uint8array-extras: 1.5.0
++    transitivePeerDependencies:
++      - supports-color
++
+   fill-range@7.1.1:
+     dependencies:
+       to-regex-range: 5.0.1
+@@ -7642,6 +7731,10 @@ snapshots:
+ 
+   strip-json-comments@3.1.1: {}
+ 
++  strtok3@10.3.4:
++    dependencies:
++      '@tokenizer/token': 0.3.0
++
+   styled-jsx@5.1.6(react@19.1.1):
+     dependencies:
+       client-only: 0.0.1
+@@ -7722,6 +7815,12 @@ snapshots:
+ 
+   toidentifier@1.0.1: {}
+ 
++  token-types@6.1.1:
++    dependencies:
++      '@borewit/text-codec': 0.1.1
++      '@tokenizer/token': 0.3.0
++      ieee754: 1.2.1
++
+   tr46@0.0.3: {}
+ 
+   ts-api-utils@2.1.0(typescript@5.9.2):
+@@ -7782,6 +7881,8 @@ snapshots:
+ 
+   typescript@5.9.2: {}
+ 
++  uint8array-extras@1.5.0: {}
++
+   unbox-primitive@1.1.0:
+     dependencies:
+       call-bound: 1.0.4
+diff --git a/src/app/api/chatbot/route.ts b/src/app/api/chatbot/route.ts
+index d50ae25..08539ab 100644
+--- a/src/app/api/chatbot/route.ts
++++ b/src/app/api/chatbot/route.ts
+@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
+   const openaiKey = process.env.OPENAI_API_KEY;
+   
+   console.log('🔍 API Route 환경변수 검증:');
+-  console.log('  - GEMINI_API_KEY:', geminiKey ? `✅ 로드됨 (${geminiKey.length}자, 시작: ${geminiKey.substring(0, 10)}...)` : '❌ 로드 실패');
++  console.log('  - GEMINI_API_KEY:', geminiKey ? `✅ 로드됨 (${geminiKey.length}자)` : '❌ 로드 실패');
+   console.log('  - OPENAI_API_KEY:', openaiKey ? `✅ 로드됨 (${openaiKey.length}자)` : '❌ 로드 실패');
+   
+   try {
+@@ -337,11 +337,21 @@ export async function GET(request: NextRequest) {
+ /**
+  * OPTIONS 요청 처리 (CORS)
+  */
+-export async function OPTIONS(_request: NextRequest) {
++export async function OPTIONS(request: NextRequest) {
++  const allowedOrigins = [
++    process.env.NEXT_PUBLIC_APP_URL,
++    'https://eyebottle.kr',
++    'https://www.eyebottle.kr',
++    'http://localhost:3000', // 개발 환경
++  ].filter(Boolean);
++
++  const origin = request.headers.get('origin');
++  const allowedOrigin = origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
++
+   return new NextResponse(null, {
+     status: 200,
+     headers: {
+-      'Access-Control-Allow-Origin': '*',
++      'Access-Control-Allow-Origin': allowedOrigin || 'https://eyebottle.kr',
+       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+       'Access-Control-Max-Age': '3600',
+diff --git a/src/app/api/patient-guides/[id]/route.ts b/src/app/api/patient-guides/[id]/route.ts
+index dd36f2a..e0e7965 100644
+--- a/src/app/api/patient-guides/[id]/route.ts
++++ b/src/app/api/patient-guides/[id]/route.ts
+@@ -7,6 +7,12 @@ export async function GET(
+   { params }: { params: { id: string } },
+ ) {
+   try {
++    // 인증 확인
++    const { userId } = await auth();
++    if (!userId) {
++      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
++    }
++
+     const supabase = createAdminClient();
+     const { id } = params;
+ 
+diff --git a/src/app/api/patient-guides/route.ts b/src/app/api/patient-guides/route.ts
+index 4723b3f..5f83f09 100644
+--- a/src/app/api/patient-guides/route.ts
++++ b/src/app/api/patient-guides/route.ts
+@@ -5,6 +5,14 @@ import { auth } from '@clerk/nextjs/server';
+ export async function GET(request: Request) {
+   try {
+     console.log('[API] GET /api/patient-guides - Start');
++
++    // 인증 확인
++    const { userId } = await auth();
++    if (!userId) {
++      console.log('[API] Unauthorized access attempt');
++      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
++    }
++
+     const supabase = createAdminClient();
+     console.log('[API] Supabase client created');
+ 
+@@ -48,9 +56,11 @@ export async function GET(request: Request) {
+       query = query.contains('tags', [tag]);
+     }
+ 
+-    // 검색어 필터
++    // 검색어 필터 (SQL Injection 방어)
+     if (search) {
+-      query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
++      // 특수문자 이스케이프 처리
++      const sanitizedSearch = search.replace(/[%_\\]/g, '\\$&');
++      query = query.or(`title.ilike.%${sanitizedSearch}%,description.ilike.%${sanitizedSearch}%`);
+     }
+ 
+     // 공개 상태 필터 (관리자가 아닌 경우 공개된 것만)
+diff --git a/src/app/api/upload/route.ts b/src/app/api/upload/route.ts
+index bc3425d..648f140 100644
+--- a/src/app/api/upload/route.ts
++++ b/src/app/api/upload/route.ts
+@@ -1,6 +1,7 @@
+ import { NextRequest, NextResponse } from 'next/server';
+ import { createAdminClient } from '@/utils/supabase/admin';
+ import crypto from 'crypto';
++import { fileTypeFromBuffer } from 'file-type';
+ 
+ export async function POST(request: NextRequest) {
+   try {
+@@ -11,39 +12,46 @@ export async function POST(request: NextRequest) {
+       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
+     }
+ 
+-    // Validate file type (PDF or image)
+-    const isPdf = file.type === 'application/pdf';
+-    const isImage = file.type.startsWith('image/');
+-    if (!isPdf && !isImage) {
++    // Validate file size (10MB limit)
++    if (file.size > 10 * 1024 * 1024) {
+       return NextResponse.json(
+-        {
+-          error:
+-            '허용되지 않은 파일 형식입니다. PDF 또는 이미지 파일만 업로드할 수 있습니다.',
+-        },
++        { error: '파일 크기는 10MB를 초과할 수 없습니다.' },
+         { status: 400 },
+       );
+     }
+ 
+-    // Validate file size (10MB limit)
+-    if (file.size > 10 * 1024 * 1024) {
++    // 파일 내용 읽기
++    const arrayBuffer = await file.arrayBuffer();
++    const buffer = Buffer.from(arrayBuffer);
++
++    // 실제 파일 타입 검증 (Magic number 기반)
++    const detectedFileType = await fileTypeFromBuffer(buffer);
++    const allowedMimeTypes = [
++      'application/pdf',
++      'image/png',
++      'image/jpeg',
++      'image/webp',
++    ];
++
++    if (!detectedFileType || !allowedMimeTypes.includes(detectedFileType.mime)) {
+       return NextResponse.json(
+-        { error: 'File size exceeds 10MB limit' },
++        {
++          error:
++            '허용되지 않은 파일 형식입니다. PDF 또는 이미지 파일(PNG, JPEG, WebP)만 업로드할 수 있습니다.',
++        },
+         { status: 400 },
+       );
+     }
+ 
+     const supabase = createAdminClient();
+ 
+-    const fileExt =
+-      file.name.split('.').pop()?.toLowerCase() || (isPdf ? 'pdf' : 'png');
++    // 검증된 파일 타입에서 확장자 추출
++    const fileExt = detectedFileType.ext;
+     const randomHash = crypto.randomBytes(16).toString('hex');
+     const timestamp = Date.now();
+     const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+     const storagePath = `admin/${timestamp}-${randomHash}.${fileExt}`;
+ 
+-    const arrayBuffer = await file.arrayBuffer();
+-    const buffer = Buffer.from(arrayBuffer);
+-
+     const { error: uploadError } = await supabase.storage
+       .from('patient-guides')
+       .upload(storagePath, buffer, {
+@@ -69,9 +77,9 @@ export async function POST(request: NextRequest) {
+       url: urlData.publicUrl,
+       size: file.size,
+       name: file.name,
+-      mimeType: file.type,
++      mimeType: detectedFileType.mime,
+       storagePath,
+-      type: isPdf ? 'pdf' : 'image',
++      type: detectedFileType.mime === 'application/pdf' ? 'pdf' : 'image',
+     });
+   } catch (error) {
+     console.error('Upload error:', error);
+diff --git a/src/middleware.ts b/src/middleware.ts
+index c1df1a4..fac30b2 100644
+--- a/src/middleware.ts
++++ b/src/middleware.ts
+@@ -62,8 +62,8 @@ export default clerkMiddleware(async (auth, req: NextRequest) => {
+       
+       if (error) {
+         console.error('[Middleware] Error checking user approval:', error);
+-        // 에러 발생 시 일단 통과 (데이터베이스 연결 문제 등)
+-        return NextResponse.next();
++        // 에러 발생 시 안전하게 대기 페이지로 리다이렉트 (보안 우선)
++        return NextResponse.redirect(new URL('/pending-approval', req.url));
+       }
+       
+       // 사용자 데이터가 없거나 승인되지 않은 경우
+diff --git a/supabase/.temp/cli-latest b/supabase/.temp/cli-latest
+index 2213dd2..d4bb21d 100644
+--- a/supabase/.temp/cli-latest
++++ b/supabase/.temp/cli-latest
+@@ -1 +1 @@
+-v2.51.0
+\ No newline at end of file
++v2.58.5
+\ No newline at end of file

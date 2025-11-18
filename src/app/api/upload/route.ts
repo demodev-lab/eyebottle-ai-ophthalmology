@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createAdminClient } from '@/utils/supabase/admin';
 import crypto from 'crypto';
+import { fileTypeFromBuffer } from 'file-type';
 
 export async function POST(request: NextRequest) {
   try {
@@ -11,38 +12,45 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'No file uploaded' }, { status: 400 });
     }
 
-    // Validate file type (PDF or image)
-    const isPdf = file.type === 'application/pdf';
-    const isImage = file.type.startsWith('image/');
-    if (!isPdf && !isImage) {
+    // Validate file size (10MB limit)
+    if (file.size > 10 * 1024 * 1024) {
       return NextResponse.json(
-        {
-          error:
-            '허용되지 않은 파일 형식입니다. PDF 또는 이미지 파일만 업로드할 수 있습니다.',
-        },
+        { error: '파일 크기는 10MB를 초과할 수 없습니다.' },
         { status: 400 },
       );
     }
 
-    // Validate file size (10MB limit)
-    if (file.size > 10 * 1024 * 1024) {
+    // 파일 내용 읽기
+    const arrayBuffer = await file.arrayBuffer();
+    const buffer = Buffer.from(arrayBuffer);
+
+    // 실제 파일 타입 검증 (Magic number 기반)
+    const detectedFileType = await fileTypeFromBuffer(buffer);
+    const allowedMimeTypes = [
+      'application/pdf',
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+    ];
+
+    if (!detectedFileType || !allowedMimeTypes.includes(detectedFileType.mime)) {
       return NextResponse.json(
-        { error: 'File size exceeds 10MB limit' },
+        {
+          error:
+            '허용되지 않은 파일 형식입니다. PDF 또는 이미지 파일(PNG, JPEG, WebP)만 업로드할 수 있습니다.',
+        },
         { status: 400 },
       );
     }
 
     const supabase = createAdminClient();
 
-    const fileExt =
-      file.name.split('.').pop()?.toLowerCase() || (isPdf ? 'pdf' : 'png');
+    // 검증된 파일 타입에서 확장자 추출
+    const fileExt = detectedFileType.ext;
     const randomHash = crypto.randomBytes(16).toString('hex');
     const timestamp = Date.now();
     const sanitizedName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storagePath = `admin/${timestamp}-${randomHash}.${fileExt}`;
-
-    const arrayBuffer = await file.arrayBuffer();
-    const buffer = Buffer.from(arrayBuffer);
 
     const { error: uploadError } = await supabase.storage
       .from('patient-guides')
@@ -69,9 +77,9 @@ export async function POST(request: NextRequest) {
       url: urlData.publicUrl,
       size: file.size,
       name: file.name,
-      mimeType: file.type,
+      mimeType: detectedFileType.mime,
       storagePath,
-      type: isPdf ? 'pdf' : 'image',
+      type: detectedFileType.mime === 'application/pdf' ? 'pdf' : 'image',
     });
   } catch (error) {
     console.error('Upload error:', error);

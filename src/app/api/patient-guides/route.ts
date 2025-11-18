@@ -5,6 +5,14 @@ import { auth } from '@clerk/nextjs/server';
 export async function GET(request: Request) {
   try {
     console.log('[API] GET /api/patient-guides - Start');
+
+    // 인증 확인
+    const { userId } = await auth();
+    if (!userId) {
+      console.log('[API] Unauthorized access attempt');
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const supabase = createAdminClient();
     console.log('[API] Supabase client created');
 
@@ -48,9 +56,11 @@ export async function GET(request: Request) {
       query = query.contains('tags', [tag]);
     }
 
-    // 검색어 필터
+    // 검색어 필터 (SQL Injection 방어)
     if (search) {
-      query = query.or(`title.ilike.%${search}%,description.ilike.%${search}%`);
+      // 특수문자 이스케이프 처리
+      const sanitizedSearch = search.replace(/[%_\\]/g, '\\$&');
+      query = query.or(`title.ilike.%${sanitizedSearch}%,description.ilike.%${sanitizedSearch}%`);
     }
 
     // 공개 상태 필터 (관리자가 아닌 경우 공개된 것만)

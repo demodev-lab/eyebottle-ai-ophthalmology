@@ -7,6 +7,12 @@ export async function GET(
   { params }: { params: { id: string } },
 ) {
   try {
+    // 인증 확인
+    const { userId } = await auth();
+    if (!userId) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const supabase = createAdminClient();
     const { id } = params;
 

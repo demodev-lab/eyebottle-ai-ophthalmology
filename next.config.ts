@@ -9,12 +9,7 @@ const nextConfig: NextConfig = {
     // 개발 중에는 IDE에서 타입을 확인하세요.
     ignoreBuildErrors: true,
   },
-  experimental: {
-    // WSL 환경에서 Hot Reloading 개선
-    turbo: {
-      rules: {},
-    },
-  },
+
   // 개발 모드에서 Hot Reloading 최적화
   webpack: (config, { dev, isServer }) => {
     if (dev) {
@@ -38,7 +33,7 @@ const nextConfig: NextConfig = {
     }
     return config;
   },
-  
+
   // 개발서버 설정
   ...(process.env.NODE_ENV === 'development' && {
     headers: async () => [
@@ -62,6 +57,10 @@ const nextConfig: NextConfig = {
       },
     ],
   }),
+
+  turbopack: {
+    rules: {}
+  }
 };
 
 export default nextConfig;

@@ -28,7 +28,7 @@ export async function POST(request: NextRequest) {
   const openaiKey = process.env.OPENAI_API_KEY;
   
   console.log('🔍 API Route 환경변수 검증:');
-  console.log('  - GEMINI_API_KEY:', geminiKey ? `✅ 로드됨 (${geminiKey.length}자, 시작: ${geminiKey.substring(0, 10)}...)` : '❌ 로드 실패');
+  console.log('  - GEMINI_API_KEY:', geminiKey ? `✅ 로드됨 (${geminiKey.length}자)` : '❌ 로드 실패');
   console.log('  - OPENAI_API_KEY:', openaiKey ? `✅ 로드됨 (${openaiKey.length}자)` : '❌ 로드 실패');
   
   try {
@@ -337,11 +337,21 @@ export async function GET(request: NextRequest) {
 /**
  * OPTIONS 요청 처리 (CORS)
  */
-export async function OPTIONS(_request: NextRequest) {
+export async function OPTIONS(request: NextRequest) {
+  const allowedOrigins = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    'https://eyebottle.kr',
+    'https://www.eyebottle.kr',
+    'http://localhost:3000', // 개발 환경
+  ].filter(Boolean);
+
+  const origin = request.headers.get('origin');
+  const allowedOrigin = origin && allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
+
   return new NextResponse(null, {
     status: 200,
     headers: {
-      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Origin': allowedOrigin || 'https://eyebottle.kr',
       'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
       'Access-Control-Allow-Headers': 'Content-Type, Authorization',
       'Access-Control-Max-Age': '3600',
