@@ -6,8 +6,14 @@
 .pnp.js
 .yarn/install-state.gz
 
+# npm lock file (use pnpm)
+package-lock.json
+
 # testing
 /coverage
+
+# Generated test reports
+playwright-report/
 
 # next.js
 /.next/
@@ -20,10 +26,18 @@
 .DS_Store
 *.pem
 
+# Development screenshots
+screenshot/
+
 # debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
+
+# Temporary logs and outputs
+*.out
+*.log
+*.pid
 
 # prompts folder (contains sensitive information)
 prompts/
