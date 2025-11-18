@@ -108,10 +108,9 @@ export default function TestComponentsPage() {
     // 검색어 필터
     if (filters.query) {
       const query = filters.query.toLowerCase();
-      result = result.filter(p => 
+      result = result.filter(p =>
         p.name.toLowerCase().includes(query) ||
-        p.chart_number?.toLowerCase().includes(query) ||
-        p.phone?.toLowerCase().includes(query)
+        p.chart_number?.toLowerCase().includes(query)
       );
     }
 

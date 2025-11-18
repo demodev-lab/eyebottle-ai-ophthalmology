@@ -17,7 +17,7 @@ export function ExamTypeSelector({ onSelectType }: ExamTypeSelectorProps) {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {/* 당뇨망막병증 */}
         <button
-          onClick={() => onSelectType('diabetic')}
+          onClick={() => onSelectType('diabetes')}
           className="group relative p-6 bg-white/80 backdrop-blur-sm rounded-xl border border-gray-200 shadow-lg hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-red-50 to-orange-50 rounded-xl opacity-0 group-hover:opacity-100 transition-opacity duration-300" />

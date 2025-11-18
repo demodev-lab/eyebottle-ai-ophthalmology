@@ -1,20 +1,39 @@
 'use client'
 
 import React from 'react'
+import dynamic from 'next/dynamic'
 import { FileText, Printer } from 'lucide-react'
+import type {
+  DiabeticData,
+  HypertensionData,
+  ComprehensiveData,
+} from '@/types/exam-results'
+
+// PDF 다운로드 버튼을 클라이언트에서만 로드
+const PDFDownloadButton = dynamic(
+  () => import('./pdf-download-button').then((mod) => mod.PDFDownloadButton),
+  { ssr: false, loading: () => <span className="text-sm text-gray-500">PDF 준비 중...</span> }
+)
+
+type ExamData = DiabeticData | HypertensionData | ComprehensiveData
 
 interface PrintPreviewWrapperProps {
   children: React.ReactNode
   onPrint: () => void
   previewId: string
   scale?: number
+  // PDF 다운로드 기능용 props
+  examData?: ExamData
+  examType?: 'diabetes' | 'hypertension' | 'comprehensive'
 }
 
-export function PrintPreviewWrapper({ 
-  children, 
-  onPrint, 
+export function PrintPreviewWrapper({
+  children,
+  onPrint,
   previewId,
-  scale = 0.8 
+  scale = 0.8,
+  examData,
+  examType
 }: PrintPreviewWrapperProps) {
   return (
     <div className="sticky top-8">
@@ -26,15 +45,26 @@ export function PrintPreviewWrapper({
         <div className="text-sm text-gray-600 mb-4">
           입력하는 내용이 실시간으로 반영됩니다
         </div>
-        <button
-          onClick={onPrint}
-          className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
-        >
-          <Printer className="w-4 h-4" />
-          인쇄하기
-        </button>
+        <div className="space-y-2">
+          <button
+            onClick={onPrint}
+            className="w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center gap-2"
+          >
+            <Printer className="w-4 h-4" />
+            인쇄하기
+          </button>
+
+          {/* PDF 다운로드 버튼 */}
+          {examData && examType && (
+            <PDFDownloadButton
+              data={examData}
+              type={examType}
+              className="w-full"
+            />
+          )}
+        </div>
         <div className="text-xs text-gray-500 mt-2 text-center">
-          ※ 인쇄 화면에서 PDF로 저장 가능합니다
+          ※ 브라우저 인쇄 또는 PDF 다운로드를 이용하세요
         </div>
       </div>
       

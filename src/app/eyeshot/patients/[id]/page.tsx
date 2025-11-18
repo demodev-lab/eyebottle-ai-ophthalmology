@@ -192,28 +192,12 @@ export default function EyeShotPatientDetail() {
                       {new Date(patient.birth_date).toLocaleDateString('ko-KR')}
                     </p>
                   </div>
-                  {patient.phone && (
+                  {patient.chart_number && (
                     <div>
-                      <p className="text-sm text-gray-500">연락처</p>
-                      <p className="font-medium flex items-center gap-1">
-                        <Phone className="h-4 w-4" />
-                        {patient.phone}
+                      <p className="text-sm text-gray-500">차트번호</p>
+                      <p className="font-medium">
+                        {patient.chart_number}
                       </p>
-                    </div>
-                  )}
-                  {patient.address && (
-                    <div>
-                      <p className="text-sm text-gray-500">주소</p>
-                      <p className="font-medium flex items-center gap-1">
-                        <MapPin className="h-4 w-4" />
-                        {patient.address}
-                      </p>
-                    </div>
-                  )}
-                  {patient.notes && (
-                    <div>
-                      <p className="text-sm text-gray-500">메모</p>
-                      <p className="font-medium">{patient.notes}</p>
                     </div>
                   )}
                 </CardContent>
@@ -235,19 +219,19 @@ export default function EyeShotPatientDetail() {
                     <div className="text-center">
                       <p className="text-xs text-gray-500">우안(OD)</p>
                       <p className="font-semibold text-red-600">
-                        {injections.filter(i => i.eye === 'OD').length}
+                        {injections.filter(i => i.injection_eye === 'OD').length}
                       </p>
                     </div>
                     <div className="text-center">
                       <p className="text-xs text-gray-500">좌안(OS)</p>
                       <p className="font-semibold text-green-600">
-                        {injections.filter(i => i.eye === 'OS').length}
+                        {injections.filter(i => i.injection_eye === 'OS').length}
                       </p>
                     </div>
                     <div className="text-center">
-                      <p className="text-xs text-gray-500">양안(OU)</p>
+                      <p className="text-xs text-gray-500">양안(BOTH)</p>
                       <p className="font-semibold text-blue-600">
-                        {injections.filter(i => i.eye === 'OU').length}
+                        {injections.filter(i => i.injection_eye === 'BOTH').length}
                       </p>
                     </div>
                   </div>
@@ -273,13 +257,7 @@ export default function EyeShotPatientDetail() {
           </TabsContent>
 
           <TabsContent value="history">
-            <InjectionHistory
-              injections={injections}
-              onEdit={(injection) => {
-                console.log('Edit injection:', injection);
-              }}
-              onDelete={(injection) => console.log('Delete injection:', injection)}
-            />
+            <InjectionHistory patient={patient} />
           </TabsContent>
 
           <TabsContent value="timeline">

@@ -153,6 +153,21 @@ function InjectionsPageContent() {
   };
 
   if (showInjectionForm) {
+    // 환자 찾기
+    const patient = patients.find(p => p.id === selectedPatient);
+    if (!patient || selectedPatient === 'all') {
+      return (
+        <div className="container mx-auto px-4 py-6">
+          <div className="text-center">
+            <p className="text-red-500">환자를 선택해주세요.</p>
+            <Button onClick={() => setShowInjectionForm(false)} className="mt-4">
+              돌아가기
+            </Button>
+          </div>
+        </div>
+      );
+    }
+
     return (
       <div className="container mx-auto px-4 py-6">
         <div className="mb-6">
@@ -165,17 +180,17 @@ function InjectionsPageContent() {
             목록으로 돌아가기
           </Button>
           <h1 className="text-3xl font-bold text-gray-900">
-            {editingInjection ? '주사 기록 수정' : '새 주사 기록'}
+            새 주사 기록
           </h1>
         </div>
 
         <Card>
           <CardContent className="pt-6">
             <InjectionForm
-              injection={editingInjection}
-              patientId={selectedPatient !== 'all' ? selectedPatient : undefined}
-              onSave={handleInjectionSaved}
-              onCancel={() => setShowInjectionForm(false)}
+              patient={patient}
+              open={showInjectionForm}
+              onOpenChange={setShowInjectionForm}
+              onSubmit={handleInjectionSaved}
             />
           </CardContent>
         </Card>
@@ -334,10 +349,10 @@ function InjectionsPageContent() {
                         {getPatientName(injection.patient_id)}
                       </h3>
                       <Badge variant="outline" className="text-blue-600">
-                        {injection.eye === 'OD' ? '우안' : '좌안'}
+                        {injection.injection_eye === 'OD' ? '우안' : '좌안'}
                       </Badge>
                       <Badge variant="outline">
-                        {getDrugDisplayName(injection.drug)}
+                        {getDrugDisplayName(injection.drug_type)}
                       </Badge>
                       <Badge variant="outline">
                         {injection.dose_number}회차

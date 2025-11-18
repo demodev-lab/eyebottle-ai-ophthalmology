@@ -2,11 +2,10 @@
  * EMR 템플릿 생성을 위한 헬퍼 함수들
  */
 
-import { 
-  EyeShotInjection, 
-  EyeShotPatient, 
+import {
+  EyeShotInjection,
   DrugType,
-  DiseaseType 
+  DiseaseType
 } from '@/types/eyeshot-database';
 
 // 약물 약어 매핑

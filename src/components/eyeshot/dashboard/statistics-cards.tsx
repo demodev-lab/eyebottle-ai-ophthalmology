@@ -211,7 +211,8 @@ export function StatisticsCards({ period = 'month', userId }: StatisticsCardsPro
           color="purple"
           trend={period !== 'all' ? {
             value: stats.injectionsTrend,
-            label: '이전 기간 대비'
+            label: '이전 기간 대비',
+            direction: stats.injectionsTrend > 0 ? 'up' : stats.injectionsTrend < 0 ? 'down' : 'neutral'
           } : undefined}
         />
         
@@ -223,7 +224,8 @@ export function StatisticsCards({ period = 'month', userId }: StatisticsCardsPro
           color="blue"
           trend={period !== 'all' ? {
             value: stats.patientsTrend,
-            label: '이전 기간 대비'
+            label: '이전 기간 대비',
+            direction: stats.patientsTrend > 0 ? 'up' : stats.patientsTrend < 0 ? 'down' : 'neutral'
           } : undefined}
         />
         

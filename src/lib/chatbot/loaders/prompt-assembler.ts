@@ -3,7 +3,7 @@
  * 파일 기반 시스템 프롬프트 + DB 사용자 예시 = Few-shot Learning 프롬프트
  */
 
-import { systemConfigStorage, examplesStorage } from '../storage';
+import { examplesStorage } from '../storage';
 import { getDefaultSystemPrompt, getDefaultMedicalCriteria } from '../config/server-config';
 import type { PromptComponents, ChatbotUserExample, ChatbotRequest, HospitalProfile } from '../types';
 

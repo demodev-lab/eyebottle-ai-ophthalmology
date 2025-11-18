@@ -117,12 +117,12 @@ export function RecentInjectionsList({
 
     // Filter by eye
     if (selectedEye !== 'all') {
-      filtered = filtered.filter(inj => inj.eye === (selectedEye === 'left' ? 'OS' : 'OD'));
+      filtered = filtered.filter(inj => inj.injection_eye === (selectedEye === 'left' ? 'OS' : 'OD'));
     }
 
     // Filter by drug
     if (selectedDrug !== 'all') {
-      filtered = filtered.filter(inj => inj.drug === selectedDrug);
+      filtered = filtered.filter(inj => inj.drug_type === selectedDrug);
     }
 
     // Apply limit if not showing all
@@ -166,7 +166,7 @@ export function RecentInjectionsList({
     return 'text-gray-400';
   };
 
-  const uniqueDrugs = Array.from(new Set(injections.map(inj => inj.drug)));
+  const uniqueDrugs = Array.from(new Set(injections.map(inj => inj.drug_type)));
 
   if (loading) {
     return (
@@ -283,9 +283,9 @@ export function RecentInjectionsList({
               <div className="flex items-start gap-4">
                 {/* Eye indicator */}
                 <div className="flex flex-col items-center mt-1">
-                  <Eye className={`h-5 w-5 ${injection.eye === 'OS' ? 'text-blue-600' : 'text-green-600'}`} />
+                  <Eye className={`h-5 w-5 ${injection.injection_eye === 'OS' ? 'text-blue-600' : 'text-green-600'}`} />
                   <span className="text-xs text-gray-500 mt-1">
-                    {injection.eye === 'OS' ? '좌' : '우'}
+                    {injection.injection_eye === 'OS' ? '좌' : '우'}
                   </span>
                 </div>
 
@@ -305,8 +305,8 @@ export function RecentInjectionsList({
                   </div>
                   
                   <div className="flex items-center gap-3 text-sm">
-                    <Badge className={DRUG_COLORS[injection.drug] || 'bg-gray-100 text-gray-800'}>
-                      {injection.drug}
+                    <Badge className={DRUG_COLORS[injection.drug_type] || 'bg-gray-100 text-gray-800'}>
+                      {injection.drug_type}
                     </Badge>
                     <span className="text-gray-600">
                       {DISEASE_LABELS[injection.disease]}

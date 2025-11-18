@@ -189,7 +189,9 @@ export default function EditCartoonPage() {
       }
     } else {
       // 새 이미지인 경우 미리보기 URL 정리
-      URL.revokeObjectURL(imageToRemove.preview);
+      if ('preview' in imageToRemove) {
+        URL.revokeObjectURL(imageToRemove.preview);
+      }
     }
     
     // 이미지 제거하고 순서 재정렬

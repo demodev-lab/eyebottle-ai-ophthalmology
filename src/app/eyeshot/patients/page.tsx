@@ -145,26 +145,30 @@ export default function EyeShotPatientsPage() {
       setFilteredPatients(patients);
     } else {
       const query = searchTerm.toLowerCase();
-      const filtered = patients.filter(p => 
+      const filtered = patients.filter(p =>
         p.name.toLowerCase().includes(query) ||
-        p.chart_number?.toLowerCase().includes(query) ||
-        p.phone?.toLowerCase().includes(query)
+        p.chart_number?.toLowerCase().includes(query)
       );
       setFilteredPatients(filtered);
     }
   }, [searchTerm, patients]);
 
   // 기존 handleSearch 함수는 PatientSearch 컴포넌트와의 호환성을 위해 유지
-  const handleSearch = (filters: unknown) => {
+  const handleSearch = (filters: {
+    query?: string;
+    gender?: string;
+    ageRange?: 'all' | 'child' | 'adult' | 'senior';
+    isProtected?: boolean | null;
+    sortBy?: 'name' | 'age' | 'date' | 'recent';
+  }) => {
     let result = [...patientsRef.current];
 
     // 검색어 필터
     if (filters.query) {
       const query = filters.query.toLowerCase();
-      result = result.filter(p => 
+      result = result.filter(p =>
         p.name.toLowerCase().includes(query) ||
-        p.chart_number?.toLowerCase().includes(query) ||
-        p.phone?.toLowerCase().includes(query)
+        p.chart_number?.toLowerCase().includes(query)
       );
     }
 
@@ -187,7 +191,7 @@ export default function EyeShotPatientsPage() {
     }
 
     // 보호환자 필터
-    if (filters.isProtected !== null) {
+    if (filters.isProtected !== null && filters.isProtected !== undefined) {
       result = result.filter(p => p.is_protected === filters.isProtected);
     }
 

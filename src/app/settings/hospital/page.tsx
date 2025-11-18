@@ -290,7 +290,7 @@ export default function HospitalSettingsPage() {
               </CardHeader>
               <CardContent>
                 <LogoUpload
-                  currentLogoUrl={profile.logo_url}
+                  currentLogoUrl={profile.logo_url ?? undefined}
                   onLogoSelect={handleLogoSelect}
                   onLogoRemove={handleLogoRemove}
                 />
@@ -351,7 +351,7 @@ export default function HospitalSettingsPage() {
             </div>
             
             {/* 미리보기 카드 */}
-            <PreviewCard profile={profile} />
+            <PreviewCard profile={{ ...profile, logo_url: profile.logo_url ?? undefined }} />
           </div>
         </div>
       </main>

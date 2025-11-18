@@ -15,6 +15,7 @@ const eslintConfig = [...nextCoreWebVitals, ...nextTypescript, {
     }],
     "@typescript-eslint/no-explicit-any": "off",
     "react-hooks/exhaustive-deps": "warn",
+    "react-hooks/set-state-in-effect": "warn",
     "@next/next/no-img-element": "off"
   }
 }, {

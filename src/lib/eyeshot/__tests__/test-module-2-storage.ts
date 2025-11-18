@@ -255,7 +255,7 @@ function runStorageTests() {
       console.log('❌ 잘못된 JSON 처리 실패');
       failedTests++;
     }
-  } catch (error) {
+  } catch (_error) {
     // Error is expected but should be controlled
     console.log('✅ 잘못된 JSON 에러 처리됨');
     passedTests++;

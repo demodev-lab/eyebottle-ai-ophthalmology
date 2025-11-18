@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { 
+import {
   getMyopiaRecords,
   getMyopiaThresholdSettings
 } from '@/lib/supabase-storage';
@@ -23,6 +23,7 @@ import {
   deletePatient,
   searchPatients
 } from '@/lib/supabase/patient-service';
+import type { Patient } from '@/types/database';
 import { 
   calculateProgressionRateSupabase,
   calculateAge,
@@ -226,16 +227,23 @@ export default function PatientsPage() {
   const handleEditPatient = async (patientId: string, updates: Partial<Tables<'patients'>>) => {
     console.group('[PatientsPage] Updating patient');
     console.log('Patient ID:', patientId);
-    
+
     if (!supabaseUserId) {
       console.error('No Supabase user ID available');
       toast.error('사용자 인증 정보를 확인할 수 없습니다. 다시 로그인해주세요.');
       console.groupEnd();
       return;
     }
-    
+
+    // Convert null to undefined for fields that don't accept null
+    const sanitizedUpdates: Partial<Patient> = {
+      ...updates,
+      chart_number: updates.chart_number === null ? undefined : updates.chart_number,
+      gender: updates.gender as 'M' | 'F' | undefined,
+    };
+
     try {
-      await updatePatient(patientId, updates, supabaseUserId);
+      await updatePatient(patientId, sanitizedUpdates, supabaseUserId);
       console.log('Patient updated successfully');
       setEditingPatient(null);
       toast.success('환자 정보가 수정되었습니다.');
@@ -363,12 +371,12 @@ export default function PatientsPage() {
                           <div className="flex items-center gap-2">
                             <span className="text-lg font-bold text-slate-900">{patient.name || patient.patient_name}</span>
                             <div className="flex gap-1">
-                              {patient.myopia_exam_count > 0 && (
+                              {(patient.myopia_exam_count ?? 0) > 0 && (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-700">
                                   🔬 {patient.myopia_exam_count}
                                 </span>
                               )}
-                              {patient.general_exam_count > 0 && (
+                              {(patient.general_exam_count ?? 0) > 0 && (
                                 <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-700">
                                   📋 {patient.general_exam_count}
                                 </span>
@@ -455,7 +463,7 @@ export default function PatientsPage() {
                               variant="ghost"
                               size="sm"
                               className="p-2 h-8 w-8 hover:bg-blue-50"
-                              onClick={() => setEditingPatient(patient)}
+                              onClick={() => setEditingPatient(patient as unknown as Tables<'patients'>)}
                             >
                               <Edit2 className="h-4 w-4 text-blue-600" />
                             </Button>

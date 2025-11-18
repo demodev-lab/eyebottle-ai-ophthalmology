@@ -17,39 +17,37 @@ export function migrateEyeShotKeys(userId: string): void {
   const migrations = [
     {
       oldKey: 'eyeshot_user_settings',
-      newKey: `${STORAGE_KEYS.USER_SETTINGS}${userId}`
+      newKey: `${STORAGE_KEYS.USER_SETTINGS}${userId}`,
     },
     {
       oldKey: 'eyeshot_dashboard_settings',
-      newKey: `${STORAGE_KEYS.DASHBOARD_SETTINGS}${userId}`
+      newKey: `${STORAGE_KEYS.DASHBOARD_SETTINGS}${userId}`,
     },
     {
       oldKey: 'eyeshot_emr_templates',
-      newKey: `${STORAGE_KEYS.EMR_TEMPLATES}${userId}`
+      newKey: `${STORAGE_KEYS.EMR_TEMPLATES}${userId}`,
     },
     {
       oldKey: 'eyeshot_referral_templates',
-      newKey: `${STORAGE_KEYS.REFERRAL_TEMPLATES}${userId}`
+      newKey: `${STORAGE_KEYS.REFERRAL_TEMPLATES}${userId}`,
     },
     {
       oldKey: 'eyeshot_cost_settings',
-      newKey: `${STORAGE_KEYS.COST_SETTINGS}${userId}`
+      newKey: `${STORAGE_KEYS.COST_SETTINGS}${userId}`,
     },
     {
       oldKey: 'eyeshot_recent_filter',
-      newKey: `${STORAGE_KEYS.RECENT_FILTER}${userId}`
+      newKey: `${STORAGE_KEYS.RECENT_FILTER}${userId}`,
     },
     {
       oldKey: 'eyeshot_claim_history',
-      newKey: `${STORAGE_KEYS.CLAIM_HISTORY}${userId}`
+      newKey: `${STORAGE_KEYS.CLAIM_HISTORY}${userId}`,
     },
     {
       oldKey: 'eyeshot_insurance_rule_settings',
-      newKey: `${STORAGE_KEYS.INSURANCE_RULE_SETTINGS}${userId}`
-    }
+      newKey: `${STORAGE_KEYS.INSURANCE_RULE_SETTINGS}${userId}`,
+    },
   ];
-
-  let migrationCount = 0;
 
   // 각 키에 대해 마이그레이션 수행
   migrations.forEach(({ oldKey, newKey }) => {
@@ -66,6 +64,7 @@ export function migrateEyeShotKeys(userId: string): void {
         migrationCount++;
       }
     } catch (error) {
+      console.error('Error migrating key:', error);
       // Silent fail - no console output
     }
   });
@@ -88,10 +87,10 @@ export function cleanupBackupKeys(): void {
     'eyeshot_referral_templates_backup',
     'eyeshot_cost_settings_backup',
     'eyeshot_recent_filter_backup',
-    'eyeshot_claim_history_backup'
+    'eyeshot_claim_history_backup',
   ];
 
-  backupKeys.forEach(key => {
+  backupKeys.forEach((key) => {
     if (localStorage.getItem(key)) {
       localStorage.removeItem(key);
     }
@@ -106,7 +105,8 @@ export function getMigrationStatus(userId: string): {
   completedAt?: string;
   backupsExist: boolean;
 } {
-  if (typeof window === 'undefined') return { completed: false, backupsExist: false };
+  if (typeof window === 'undefined')
+    return { completed: false, backupsExist: false };
 
   const migrationKey = `eyeshot_migration_completed_${userId}`;
   const completedAt = localStorage.getItem(migrationKey);
@@ -118,14 +118,16 @@ export function getMigrationStatus(userId: string): {
     'eyeshot_referral_templates_backup',
     'eyeshot_cost_settings_backup',
     'eyeshot_recent_filter_backup',
-    'eyeshot_claim_history_backup'
+    'eyeshot_claim_history_backup',
   ];
 
-  const backupsExist = backupKeys.some(key => localStorage.getItem(key) !== null);
+  const backupsExist = backupKeys.some(
+    (key) => localStorage.getItem(key) !== null,
+  );
 
   return {
     completed: !!completedAt,
     completedAt: completedAt || undefined,
-    backupsExist
+    backupsExist,
   };
 }

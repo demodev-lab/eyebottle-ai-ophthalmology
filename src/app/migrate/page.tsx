@@ -66,7 +66,11 @@ export default function MigratePage() {
   const migratePatients = async (): Promise<MigrationResult> => {
     console.group('[Migration] Migrating patients');
     setCurrentStep('환자 정보 마이그레이션 중...');
-    
+
+    if (!clerkUser?.id) {
+      throw new Error('User not authenticated');
+    }
+
     try {
       const localPatients = await getPatients();
       console.log(`Found ${localPatients.length} patients in LocalStorage`);
@@ -91,7 +95,7 @@ export default function MigratePage() {
             phone: extendedPatient.phone || '',
             guardian_name: extendedPatient.guardian_name || '',
             memo: extendedPatient.memo || '',
-          });
+          }, clerkUser.id);
           
           // 환자별 검사 데이터도 마이그레이션
           // const visits = getVisitsByPatientId(patient.id);

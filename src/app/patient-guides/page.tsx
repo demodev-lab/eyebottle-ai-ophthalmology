@@ -43,6 +43,7 @@ import {
   GuideCategoryLabels,
   GuideSortOption,
   DEFAULT_GUIDE_TAGS,
+  FileType,
 } from "@/types/patient-guide";
 import { StickyAppHeader } from "@/components/common/app-header";
 import { useAdmin } from "@/hooks/use-admin";
@@ -150,8 +151,10 @@ export default function PatientGuidesPage() {
       );
     }
 
-    // 정렬
-    filtered = sortGuides(filtered, sortOption);
+    // 정렬 (custom_order가 아닐 때만)
+    if (sortOption !== GuideSortOption.CUSTOM_ORDER) {
+      filtered = sortGuides(filtered, sortOption as 'latest' | 'oldest' | 'most_viewed' | 'most_downloaded' | 'alphabetical');
+    }
 
     setFilteredGuides(filtered);
   };
@@ -182,9 +185,9 @@ export default function PatientGuidesPage() {
       return "동영상";
     } else if (hasFiles) {
       const fileTypes = [...new Set(guide.files.map(f => f.type))];
-      if (fileTypes.includes('pdf')) {
+      if (fileTypes.includes(FileType.PDF)) {
         return "PDF";
-      } else if (fileTypes.includes('image')) {
+      } else if (fileTypes.includes(FileType.IMAGE)) {
         return "이미지";
       }
     }

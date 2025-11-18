@@ -33,8 +33,8 @@ import type { EyeShotPatient, EyeShotInjection } from '@/types/eyeshot-database'
 
 export default function EyeShotTimelinePage() {
   const router = useRouter();
-  const [patients, setPatients] = useState<Patient[]>([]);
-  const [selectedPatient, setSelectedPatient] = useState<Patient | null>(null);
+  const [patients, setPatients] = useState<EyeShotPatient[]>([]);
+  const [selectedPatient, setSelectedPatient] = useState<EyeShotPatient | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeTab, setActiveTab] = useState('timeline');
   const [loading, setLoading] = useState(true);
@@ -53,7 +53,7 @@ export default function EyeShotTimelinePage() {
       
       // Filter patients with injections
       const patientsWithInjections = allPatients.filter(patient => {
-        const injections = injectionStorage.getInjectionsByPatient(patient.id);
+        const injections = injectionStorage.getByPatient(patient.id);
         return injections.length > 0;
       });
 
@@ -85,9 +85,9 @@ export default function EyeShotTimelinePage() {
       return;
     }
 
-    const filtered = patients.filter(patient => 
+    const filtered = patients.filter(patient =>
       patient.name.toLowerCase().includes(query.toLowerCase()) ||
-      patient.chartNumber.includes(query)
+      patient.chart_number?.toLowerCase().includes(query.toLowerCase())
     );
     
     setPatients(filtered);
@@ -115,7 +115,7 @@ export default function EyeShotTimelinePage() {
     router.push(`/eyeshot/documents?patientId=${selectedPatient.id}&type=${type}`);
   };
 
-  const handleInjectionClick = (injection: InjectionRecord) => {
+  const handleInjectionClick = (injection: EyeShotInjection) => {
     console.log('Injection clicked:', injection);
     // Could navigate to injection detail or open modal
   };
@@ -206,11 +206,11 @@ export default function EyeShotTimelinePage() {
               </SelectTrigger>
               <SelectContent>
                 {patients.map(patient => {
-                  const injectionCount = injectionStorage.getInjectionsByPatient(patient.id).length;
+                  const injectionCount = injectionStorage.getByPatient(patient.id).length;
                   return (
                     <SelectItem key={patient.id} value={patient.id}>
                       <div className="flex items-center justify-between w-full">
-                        <span>{patient.name} ({patient.chartNumber})</span>
+                        <span>{patient.name} ({patient.chart_number})</span>
                         <span className="text-xs text-gray-500 ml-2">
                           {injectionCount}회
                         </span>
@@ -225,8 +225,8 @@ export default function EyeShotTimelinePage() {
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <span>{selectedPatient.gender === 'M' ? '남' : '여'}</span>
                 <span>•</span>
-                <span>{new Date().getFullYear() - new Date(selectedPatient.birthDate).getFullYear()}세</span>
-                {selectedPatient.isProtected && (
+                <span>{new Date().getFullYear() - new Date(selectedPatient.birth_date).getFullYear()}세</span>
+                {selectedPatient.is_protected && (
                   <>
                     <span>•</span>
                     <span className="text-amber-600">보호환자</span>
@@ -296,7 +296,7 @@ export default function EyeShotTimelinePage() {
                     <div>
                       <p className="text-sm text-gray-500">총 주사 횟수</p>
                       <p className="text-2xl font-bold">
-                        {injectionStorage.getInjectionsByPatient(selectedPatient.id).length}
+                        {injectionStorage.getByPatient(selectedPatient.id).length}
                       </p>
                     </div>
                     <Eye className="h-8 w-8 text-gray-300" />
@@ -309,10 +309,10 @@ export default function EyeShotTimelinePage() {
                       <p className="text-sm text-gray-500">치료 기간</p>
                       <p className="text-2xl font-bold">
                         {(() => {
-                          const injections = injectionStorage.getInjectionsByPatient(selectedPatient.id);
+                          const injections = injectionStorage.getByPatient(selectedPatient.id);
                           if (injections.length === 0) return '0';
-                          
-                          const dates = injections.map(i => new Date(i.date));
+
+                          const dates = injections.map(i => new Date(i.injection_date));
                           const minDate = new Date(Math.min(...dates.map(d => d.getTime())));
                           const maxDate = new Date(Math.max(...dates.map(d => d.getTime())));
                           const months = Math.round(
@@ -337,7 +337,7 @@ export default function EyeShotTimelinePage() {
                           if (!lastInjection) return '-';
                           
                           const days = Math.floor(
-                            (new Date().getTime() - new Date(lastInjection.date).getTime()) / 
+                            (new Date().getTime() - new Date(lastInjection.injection_date).getTime()) /
                             (1000 * 60 * 60 * 24)
                           );
                           

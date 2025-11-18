@@ -67,7 +67,6 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
  <section className={`
  ${severity === 'normal' ? 'bg-green-50 border-green-300' : ''}
  ${severity === 'mild' ? 'bg-yellow-50 border-yellow-300' : ''}
- ${severity === 'moderate' ? 'bg-orange-50 border-orange-300' : ''}
  ${severity === 'severe' ? 'bg-red-50 border-red-300' : ''}
  border-2 rounded-lg p-6 shadow-md
  `}>
@@ -75,13 +74,11 @@ export function ComprehensivePreview({ data }: ComprehensivePreviewProps) {
  <AlertCircle className={`mr-2 ${
  severity === 'normal' ? 'text-green-600' : 
  severity === 'mild' ? 'text-yellow-600' : 
- severity === 'moderate' ? 'text-orange-600' : 
  'text-red-600'
  }`} />
  <span className={` ${
  severity === 'normal' ? '' : 
  severity === 'mild' ? '' : 
- severity === 'moderate' ? '' : 
  ''
  }`}>요약</span>
  </h2>

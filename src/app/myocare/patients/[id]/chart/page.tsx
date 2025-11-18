@@ -776,7 +776,10 @@ export default function PatientChartPage() {
                   yAxisDomain={MYOCARE_CHART_CONSTANTS.SE_Y_DOMAIN}
                   margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
                   treatmentAreas={treatmentAreas}
-                  thresholdSettings={thresholdSettings}
+                  thresholdSettings={thresholdSettings ? {
+                    al_yellow_threshold: thresholdSettings.al_yellow_threshold ?? 0,
+                    al_red_threshold: thresholdSettings.al_red_threshold ?? 0
+                  } : null}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-500">
@@ -858,7 +861,10 @@ export default function PatientChartPage() {
                   yAxisDomain={MYOCARE_CHART_CONSTANTS.AL_Y_DOMAIN}
                   margin={MYOCARE_CHART_CONSTANTS.DEFAULT_CHART_MARGIN}
                   treatmentAreas={treatmentAreas}
-                  thresholdSettings={thresholdSettings}
+                  thresholdSettings={thresholdSettings ? {
+                    al_yellow_threshold: thresholdSettings.al_yellow_threshold ?? 0,
+                    al_red_threshold: thresholdSettings.al_red_threshold ?? 0
+                  } : null}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-gray-500">

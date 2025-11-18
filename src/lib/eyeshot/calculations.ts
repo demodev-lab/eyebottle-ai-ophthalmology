@@ -1,6 +1,6 @@
 import { EyeShotInjection, DrugType, DiseaseType } from '@/types/eyeshot-database';
 import { injectionStorage } from './injection-storage';
-import { calculateWeeksBetween, calculateDaysBetween } from './utils';
+import { calculateWeeksBetween } from './utils';
 
 // ==================== 회차 계산 ====================
 

@@ -225,7 +225,7 @@ export class UsageManager {
    */
   async getUsageHistory(
     userId: string,
-    days: number = 7,
+    _days: number = 7,
   ): Promise<DailyUsageData[]> {
     try {
       const currentUsage = await this.getCurrentUsage(userId);

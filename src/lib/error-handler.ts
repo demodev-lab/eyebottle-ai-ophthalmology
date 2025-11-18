@@ -194,8 +194,6 @@ export function handleApiError(error: unknown, context: string) {
   const errorMessage = logError(error, context);
   const code = (error as any)?.code;
 
-  const status = getHttpStatusFromError(error);
-
   return {
     error: errorMessage,
     code,

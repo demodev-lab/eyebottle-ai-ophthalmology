@@ -10,7 +10,7 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
   // private supabase = createClient(...)
 
   // 환자 관련 메서드
-  async getPatients(userId: string): Promise<EyeShotPatient[]> {
+  async getPatients(_userId: string): Promise<EyeShotPatient[]> {
     // TODO: Supabase 쿼리 구현
     // const { data, error } = await supabase
     //   .from('eyeshot_patients')
@@ -22,8 +22,8 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
   }
 
   async createPatient(
-    userId: string,
-    data: Omit<EyeShotPatient, 'id' | 'created_at' | 'updated_at' | 'user_id'>
+    _userId: string,
+    _data: Omit<EyeShotPatient, 'id' | 'created_at' | 'updated_at' | 'user_id'>
   ): Promise<EyeShotPatient> {
     // TODO: Supabase insert 구현
     // const { data: patient, error } = await supabase
@@ -35,7 +35,7 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
     throw new Error('Supabase adapter not implemented yet');
   }
 
-  async updatePatient(id: string, updates: Partial<EyeShotPatient>): Promise<EyeShotPatient | null> {
+  async updatePatient(_id: string, _updates: Partial<EyeShotPatient>): Promise<EyeShotPatient | null> {
     // TODO: Supabase update 구현
     // const { data, error } = await supabase
     //   .from('eyeshot_patients')
@@ -47,7 +47,7 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
     throw new Error('Supabase adapter not implemented yet');
   }
 
-  async deletePatient(id: string): Promise<boolean> {
+  async deletePatient(_id: string): Promise<boolean> {
     // TODO: Supabase delete 구현
     // const { error } = await supabase
     //   .from('eyeshot_patients')
@@ -58,7 +58,7 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
   }
 
   // 주사 관련 메서드
-  async getInjections(patientId: string): Promise<EyeShotInjection[]> {
+  async getInjections(_patientId: string): Promise<EyeShotInjection[]> {
     // TODO: Supabase 쿼리 구현
     // const { data, error } = await supabase
     //   .from('eyeshot_injections')
@@ -70,7 +70,7 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
   }
 
   async createInjection(
-    data: Omit<EyeShotInjection, 'id' | 'dose_number' | 'interval_weeks' | 'created_at'>
+    _data: Omit<EyeShotInjection, 'id' | 'dose_number' | 'interval_weeks' | 'created_at'>
   ): Promise<EyeShotInjection> {
     // TODO: Supabase insert 구현
     // 1. 회차 계산
@@ -80,13 +80,13 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
     throw new Error('Supabase adapter not implemented yet');
   }
 
-  async updateInjection(id: string, updates: Partial<EyeShotInjection>): Promise<EyeShotInjection | null> {
+  async updateInjection(_id: string, _updates: Partial<EyeShotInjection>): Promise<EyeShotInjection | null> {
     // TODO: Supabase update 구현
     
     throw new Error('Supabase adapter not implemented yet');
   }
 
-  async deleteInjection(id: string): Promise<boolean> {
+  async deleteInjection(_id: string): Promise<boolean> {
     // TODO: Supabase delete 구현
     // 1. Delete injection
     // 2. Recalculate dose numbers for remaining injections
@@ -95,7 +95,7 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
   }
 
   // 벌크 작업
-  async getInjectionsByUserId(userId: string): Promise<EyeShotInjection[]> {
+  async getInjectionsByUserId(_userId: string): Promise<EyeShotInjection[]> {
     // TODO: Join 쿼리 구현
     // const { data, error } = await supabase
     //   .from('eyeshot_injections')
@@ -106,7 +106,7 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
     throw new Error('Supabase adapter not implemented yet');
   }
 
-  async deletePatientInjections(patientId: string): Promise<number> {
+  async deletePatientInjections(_patientId: string): Promise<number> {
     // TODO: Bulk delete 구현
     // const { data, error } = await supabase
     //   .from('eyeshot_injections')
@@ -118,12 +118,12 @@ export class SupabaseAdapter implements EyeShotDataAdapter {
   }
 
   // 헬퍼 메서드
-  private async calculateDoseNumber(patientId: string, eye: 'OD' | 'OS', drug: string): Promise<number> {
+  private async calculateDoseNumber(_patientId: string, _eye: 'OD' | 'OS', _drug: string): Promise<number> {
     // TODO: 회차 계산 로직
     return 1;
   }
 
-  private async calculateInterval(patientId: string, eye: 'OD' | 'OS', injectionDate: string): Promise<number | undefined> {
+  private async calculateInterval(_patientId: string, _eye: 'OD' | 'OS', _injectionDate: string): Promise<number | undefined> {
     // TODO: 간격 계산 로직
     return undefined;
   }

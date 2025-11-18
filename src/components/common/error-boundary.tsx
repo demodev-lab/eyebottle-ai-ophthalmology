@@ -1,7 +1,7 @@
 'use client';
 
 import React, { Component, ReactNode, ErrorInfo } from 'react';
-import { LuAlertTriangle, LuRefreshCw } from 'react-icons/lu';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { logError } from '@/lib/error-handler';
 
 interface ErrorBoundaryProps {
@@ -73,7 +73,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         <div className="flex min-h-[400px] flex-col items-center justify-center p-8">
           <div className="max-w-md space-y-4 text-center">
             <div className="flex justify-center">
-              <LuAlertTriangle className="h-16 w-16 text-red-500" />
+              <AlertTriangle className="h-16 w-16 text-red-500" />
             </div>
             <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">
               오류가 발생했습니다
@@ -86,7 +86,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 onClick={this.reset}
                 className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-6 py-3 text-sm font-medium text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 dark:bg-blue-500 dark:hover:bg-blue-600"
               >
-                <LuRefreshCw className="h-4 w-4" />
+                <RefreshCw className="h-4 w-4" />
                 다시 시도
               </button>
             </div>

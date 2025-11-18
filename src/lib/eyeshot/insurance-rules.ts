@@ -1,4 +1,4 @@
-import { DrugType, DiseaseType, InsuranceRule, InsuranceStatus } from '@/types/eyeshot-database';
+import { DrugType, DiseaseType, InsuranceRule } from '@/types/eyeshot-database';
 import { generateUUID } from './utils';
 
 // ==================== AMD (황반변성) 급여 기준 ====================

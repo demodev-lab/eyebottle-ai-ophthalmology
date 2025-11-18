@@ -10,7 +10,6 @@ import {
   deleteUserFewShot,
   resetUserChatbotConfig,
   type UserFewShot,
-  type UserChatbotConfig,
 } from '../../database/chatbot-supabase';
 
 export interface ChatbotUserExample {

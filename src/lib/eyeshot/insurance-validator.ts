@@ -1,10 +1,10 @@
-import { 
-  EyeShotInjection, 
-  EyeShotPatient, 
-  ValidationResult, 
-  DrugType, 
+import {
+  EyeShotInjection,
+  EyeShotPatient,
+  ValidationResult,
+  DrugType,
   DiseaseType,
-  InsuranceRule
+  InsuranceRule,
 } from '@/types/eyeshot-database';
 import { insuranceRules } from './insurance-rules';
 import { DEFAULT_DRUG_COSTS } from './constants';
@@ -19,28 +19,42 @@ import { injectionStorage } from './injection-storage';
 export function validateInjection(
   injection: Partial<EyeShotInjection>,
   patient: EyeShotPatient,
-  history?: EyeShotInjection[]
+  history?: EyeShotInjection[],
 ): ValidationResult {
-  const patientHistory = history || injectionStorage.getByPatient(injection.patient_id!);
-  
+  const patientHistory =
+    history || injectionStorage.getByPatient(injection.patient_id!);
+
   // 1. 기본 규칙 조회
   const rule = insuranceRules.getRule(injection.disease!, injection.drug!);
-  
+
   if (!rule || !rule.covered) {
     return {
       isValid: false,
       coverage_type: 'uncovered',
       reasons: ['해당 질환에서 이 약물은 급여 대상이 아닙니다.'],
-      estimated_cost: calculateCost(injection.drug!, 'uncovered', patient.is_protected)
+      estimated_cost: calculateCost(
+        injection.drug!,
+        'uncovered',
+        patient.is_protected,
+      ),
     };
   }
-  
+
   // 2. 상세 조건 검증
-  const detailValidation = validateDetailedConditions(injection, patientHistory, rule, patient);
-  
+  const detailValidation = validateDetailedConditions(
+    injection,
+    patientHistory,
+    rule,
+    patient,
+  );
+
   return {
     ...detailValidation,
-    estimated_cost: calculateCost(injection.drug!, detailValidation.coverage_type, patient.is_protected)
+    estimated_cost: calculateCost(
+      injection.drug!,
+      detailValidation.coverage_type,
+      patient.is_protected,
+    ),
   };
 }
 
@@ -51,39 +65,50 @@ function validateDetailedConditions(
   injection: Partial<EyeShotInjection>,
   history: EyeShotInjection[],
   rule: InsuranceRule,
-  patient: EyeShotPatient
+  _patient: EyeShotPatient,
 ): Omit<ValidationResult, 'estimated_cost'> {
   const reasons: string[] = [];
   const warnings: string[] = [];
   const coverage_type = rule.coverage_type;
-  
+
   // CMT 조건 검증
   if (rule.conditions.cmt_min && injection.cmt !== undefined) {
     if (injection.cmt < rule.conditions.cmt_min) {
       if (injection.cmt >= rule.conditions.cmt_min - 10) {
         // 10μm 이내 차이는 경고로 처리
-        warnings.push(`CMT ${injection.cmt}μm (기준: ≥${rule.conditions.cmt_min}μm) - 의사 판단 하에 진행 가능`);
+        warnings.push(
+          `CMT ${injection.cmt}μm (기준: ≥${rule.conditions.cmt_min}μm) - 의사 판단 하에 진행 가능`,
+        );
       } else {
-        reasons.push(`CMT 기준 미달 (${injection.cmt}μm, 기준: ≥${rule.conditions.cmt_min}μm)`);
+        reasons.push(
+          `CMT 기준 미달 (${injection.cmt}μm, 기준: ≥${rule.conditions.cmt_min}μm)`,
+        );
       }
     }
   }
-  
+
   // 시력 조건 검증
   if (rule.conditions.va_min && injection.visual_acuity !== undefined) {
     if (injection.visual_acuity <= rule.conditions.va_min) {
-      reasons.push(`시력 기준 미달 (${injection.visual_acuity}, 기준: >${rule.conditions.va_min})`);
+      reasons.push(
+        `시력 기준 미달 (${injection.visual_acuity}, 기준: >${rule.conditions.va_min})`,
+      );
     }
   }
-  
+
   if (rule.conditions.va_max && injection.visual_acuity !== undefined) {
     if (injection.visual_acuity > rule.conditions.va_max) {
-      reasons.push(`시력 기준 초과 (${injection.visual_acuity}, 기준: ≤${rule.conditions.va_max})`);
+      reasons.push(
+        `시력 기준 초과 (${injection.visual_acuity}, 기준: ≤${rule.conditions.va_max})`,
+      );
     }
   }
-  
+
   // 주사 횟수 제한 검증
-  if (rule.conditions.max_doses_unilateral || rule.conditions.max_doses_bilateral) {
+  if (
+    rule.conditions.max_doses_unilateral ||
+    rule.conditions.max_doses_bilateral
+  ) {
     const doseValidation = validateDoseLimit(injection, history, rule);
     if (!doseValidation.isValid) {
       reasons.push(...doseValidation.reasons);
@@ -92,27 +117,29 @@ function validateDetailedConditions(
       warnings.push(...doseValidation.warnings);
     }
   }
-  
+
   // 주사 간격 검증
   const intervalValidation = validateInterval(injection, history, rule);
   if (!intervalValidation.isValid) {
     warnings.push(...intervalValidation.reasons);
   }
-  
+
   // HbA1c 조건 (DME의 경우)
   if (injection.disease === DiseaseType.DME && injection.hba1c !== undefined) {
     if (injection.hba1c > 10) {
-      warnings.push(`HbA1c ${injection.hba1c}% (권장: ≤10%) - 당뇨 조절 상태 개선 필요`);
+      warnings.push(
+        `HbA1c ${injection.hba1c}% (권장: ≤10%) - 당뇨 조절 상태 개선 필요`,
+      );
     }
   }
-  
+
   const isValid = reasons.length === 0;
-  
+
   return {
     isValid,
     coverage_type: isValid ? coverage_type : 'uncovered',
     reasons,
-    warnings: warnings.length > 0 ? warnings : undefined
+    warnings: warnings.length > 0 ? warnings : undefined,
   };
 }
 
@@ -123,11 +150,11 @@ function validateDetailedConditions(
  */
 export function checkCMT(cmt: number, disease: DiseaseType): boolean {
   const commonDiseases = [DiseaseType.AMD, DiseaseType.DME, DiseaseType.BRVO];
-  
+
   if (commonDiseases.includes(disease)) {
     return cmt >= 300;
   }
-  
+
   return true; // 기타 질환은 CMT 제한 없음
 }
 
@@ -153,34 +180,47 @@ export function checkDoseLimit(
   patientId: string,
   disease: DiseaseType,
   drug: DrugType,
-  eye?: 'OD' | 'OS'
+  eye?: 'OD' | 'OS',
 ): { isValid: boolean; remaining?: number; reasons: string[] } {
   const rule = insuranceRules.getRule(disease, drug);
   if (!rule) {
     return { isValid: true, reasons: [] };
   }
-  
+
   const reasons: string[] = [];
-  
+
   // 양안 합계 제한 확인
   if (rule.conditions.max_doses_bilateral) {
-    const bilateralCount = calculations.getBilateralCount(patientId, drug, disease);
+    const bilateralCount = calculations.getBilateralCount(
+      patientId,
+      drug,
+      disease,
+    );
     if (bilateralCount >= rule.conditions.max_doses_bilateral) {
-      reasons.push(`양안 합계 ${rule.conditions.max_doses_bilateral}회 초과 (현재: ${bilateralCount}회)`);
+      reasons.push(
+        `양안 합계 ${rule.conditions.max_doses_bilateral}회 초과 (현재: ${bilateralCount}회)`,
+      );
     }
   }
-  
+
   // 단안 제한 확인
   if (rule.conditions.max_doses_unilateral && eye) {
-    const unilateralCount = calculations.getUnilateralCount(patientId, eye, drug, disease);
+    const unilateralCount = calculations.getUnilateralCount(
+      patientId,
+      eye,
+      drug,
+      disease,
+    );
     if (unilateralCount >= rule.conditions.max_doses_unilateral) {
-      reasons.push(`${eye} ${rule.conditions.max_doses_unilateral}회 초과 (현재: ${unilateralCount}회)`);
+      reasons.push(
+        `${eye} ${rule.conditions.max_doses_unilateral}회 초과 (현재: ${unilateralCount}회)`,
+      );
     }
   }
-  
+
   return {
     isValid: reasons.length === 0,
-    reasons
+    reasons,
   };
 }
 
@@ -190,42 +230,57 @@ export function checkDoseLimit(
 function validateDoseLimit(
   injection: Partial<EyeShotInjection>,
   history: EyeShotInjection[],
-  rule: InsuranceRule
+  rule: InsuranceRule,
 ): { isValid: boolean; reasons: string[]; warnings?: string[] } {
   const reasons: string[] = [];
   const warnings: string[] = [];
-  
+
   // 현재 회차 계산
-  const currentBilateralCount = history.filter(h => 
-    h.drug === injection.drug && h.disease === injection.disease
-  ).length + 1;
-  
-  const currentUnilateralCount = history.filter(h => 
-    h.eye === injection.eye && h.drug === injection.drug && h.disease === injection.disease
-  ).length + 1;
-  
+  const currentBilateralCount =
+    history.filter(
+      (h) => h.drug === injection.drug && h.disease === injection.disease,
+    ).length + 1;
+
+  const currentUnilateralCount =
+    history.filter(
+      (h) =>
+        h.eye === injection.eye &&
+        h.drug === injection.drug &&
+        h.disease === injection.disease,
+    ).length + 1;
+
   // 양안 합계 제한
   if (rule.conditions.max_doses_bilateral) {
     if (currentBilateralCount > rule.conditions.max_doses_bilateral) {
-      reasons.push(`양안 합계 ${rule.conditions.max_doses_bilateral}회 초과 (${currentBilateralCount}회차)`);
+      reasons.push(
+        `양안 합계 ${rule.conditions.max_doses_bilateral}회 초과 (${currentBilateralCount}회차)`,
+      );
     } else if (currentBilateralCount === rule.conditions.max_doses_bilateral) {
-      warnings.push(`양안 합계 마지막 횟수 (${currentBilateralCount}/${rule.conditions.max_doses_bilateral}회)`);
+      warnings.push(
+        `양안 합계 마지막 횟수 (${currentBilateralCount}/${rule.conditions.max_doses_bilateral}회)`,
+      );
     }
   }
-  
+
   // 단안 제한
   if (rule.conditions.max_doses_unilateral) {
     if (currentUnilateralCount > rule.conditions.max_doses_unilateral) {
-      reasons.push(`${injection.eye} ${rule.conditions.max_doses_unilateral}회 초과 (${currentUnilateralCount}회차)`);
-    } else if (currentUnilateralCount === rule.conditions.max_doses_unilateral) {
-      warnings.push(`${injection.eye} 마지막 횟수 (${currentUnilateralCount}/${rule.conditions.max_doses_unilateral}회)`);
+      reasons.push(
+        `${injection.eye} ${rule.conditions.max_doses_unilateral}회 초과 (${currentUnilateralCount}회차)`,
+      );
+    } else if (
+      currentUnilateralCount === rule.conditions.max_doses_unilateral
+    ) {
+      warnings.push(
+        `${injection.eye} 마지막 횟수 (${currentUnilateralCount}/${rule.conditions.max_doses_unilateral}회)`,
+      );
     }
   }
-  
+
   return {
     isValid: reasons.length === 0,
     reasons,
-    warnings: warnings.length > 0 ? warnings : undefined
+    warnings: warnings.length > 0 ? warnings : undefined,
   };
 }
 
@@ -235,30 +290,34 @@ function validateDoseLimit(
 function validateInterval(
   injection: Partial<EyeShotInjection>,
   history: EyeShotInjection[],
-  rule: InsuranceRule
+  rule: InsuranceRule,
 ): { isValid: boolean; reasons: string[] } {
-  if (!rule.conditions.interval_weeks || !injection.injection_date || !injection.eye) {
+  if (
+    !rule.conditions.interval_weeks ||
+    !injection.injection_date ||
+    !injection.eye
+  ) {
     return { isValid: true, reasons: [] };
   }
-  
+
   const interval = calculations.calculateInterval(
     injection.patient_id!,
     injection.eye,
-    injection.injection_date
+    injection.injection_date,
   );
-  
+
   if (interval === undefined) {
     return { isValid: true, reasons: [] }; // 첫 주사
   }
-  
+
   const minInterval = rule.conditions.interval_weeks;
   if (interval < minInterval) {
     return {
       isValid: false,
-      reasons: [`주사 간격 부족 (${interval}주, 최소: ${minInterval}주)`]
+      reasons: [`주사 간격 부족 (${interval}주, 최소: ${minInterval}주)`],
     };
   }
-  
+
   return { isValid: true, reasons: [] };
 }
 
@@ -268,14 +327,14 @@ function validateInterval(
 export function calculateCost(
   drug: DrugType,
   coverageType: 'covered' | 'special' | 'uncovered',
-  isProtected: boolean
+  isProtected: boolean,
 ): number {
   const drugCost = DEFAULT_DRUG_COSTS[drug];
-  
+
   if (isProtected) {
     return drugCost.protected;
   }
-  
+
   switch (coverageType) {
     case 'covered':
       return drugCost.covered;
@@ -293,13 +352,13 @@ export function calculateCost(
  */
 export function performRealTimeValidation(
   formData: Partial<EyeShotInjection>,
-  patientId: string
+  patientId: string,
 ): Promise<ValidationResult> {
   return new Promise((resolve) => {
     try {
       // 환자 정보 조회
       const history = injectionStorage.getByPatient(patientId);
-      
+
       // 임시 환자 객체 생성 (실제로는 patientStorage에서 조회)
       const patient: EyeShotPatient = {
         id: patientId,
@@ -309,17 +368,18 @@ export function performRealTimeValidation(
         birth_date: '',
         is_protected: false,
         created_at: '',
-        updated_at: ''
+        updated_at: '',
       };
-      
+
       const result = validateInjection(formData, patient, history);
       resolve(result);
     } catch (error) {
+      console.error('Error performing real time validation:', error);
       resolve({
         isValid: false,
         coverage_type: 'uncovered',
         reasons: ['검증 중 오류가 발생했습니다.'],
-        estimated_cost: 0
+        estimated_cost: 0,
       });
     }
   });
@@ -332,5 +392,5 @@ export const insuranceValidator = {
   checkVisualAcuity,
   checkDoseLimit,
   calculateCost,
-  performRealTimeValidation
+  performRealTimeValidation,
 };

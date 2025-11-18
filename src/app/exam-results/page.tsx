@@ -570,9 +570,11 @@ export default function ExamResultsPage() {
         
         {/* 우측: 실시간 미리보기 (3/5) */}
         <div className="lg:col-span-3">
-          <PrintPreviewWrapper 
-            onPrint={() => handlePrint('diabetes')} 
+          <PrintPreviewWrapper
+            onPrint={() => handlePrint('diabetes')}
             previewId="diabetic-preview"
+            examData={diabeticData}
+            examType="diabetes"
           >
             <DiabeticPreview data={diabeticData} />
           </PrintPreviewWrapper>
@@ -596,9 +598,11 @@ export default function ExamResultsPage() {
         
         {/* 우측: 실시간 미리보기 (3/5) */}
         <div className="lg:col-span-3">
-          <PrintPreviewWrapper 
-            onPrint={() => handlePrint('hypertension')} 
+          <PrintPreviewWrapper
+            onPrint={() => handlePrint('hypertension')}
             previewId="hypertension-preview"
+            examData={hypertensionData}
+            examType="hypertension"
           >
             <HypertensionPreview data={hypertensionData} />
           </PrintPreviewWrapper>
@@ -622,10 +626,12 @@ export default function ExamResultsPage() {
         
         {/* 우측: 실시간 미리보기 (3/5) */}
         <div className="lg:col-span-3">
-          <PrintPreviewWrapper 
-            onPrint={() => handlePrint('comprehensive')} 
+          <PrintPreviewWrapper
+            onPrint={() => handlePrint('comprehensive')}
             previewId="comprehensive-preview"
             scale={0.8}
+            examData={comprehensiveData}
+            examType="comprehensive"
           >
             <ComprehensivePreview data={comprehensiveData} />
           </PrintPreviewWrapper>
