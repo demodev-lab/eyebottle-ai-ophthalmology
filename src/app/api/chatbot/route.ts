@@ -274,13 +274,13 @@ export async function GET(request: NextRequest) {
       case 'health':
         // 실제 제공자 API 상태 체크
         console.log('🏥 API Health Check 시작...');
-        
+
         // Provider Manager 가져오기
         const manager = getProviderManager();
-        
+
         // 각 제공자의 실제 상태 체크
         const healthStatus = await manager.healthCheck();
-        
+
         // API 키 설정 상태 확인
         const geminiKeyValid = !!process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY.length > 10;
         const openaiKeyValid = !!process.env.OPENAI_API_KEY && process.env.OPENAI_API_KEY.length > 10;

@@ -198,11 +198,8 @@ export class ExamplesStorage {
   getActiveExamples(
     userId: string,
   ): ChatbotUserExample[] | Promise<ChatbotUserExample[]> {
-    if (typeof window !== 'undefined') {
-      return this.getActiveExamplesAsync(userId);
-    }
-
-    return [];
+    // 클라이언트와 서버 모두 비동기 버전 사용
+    return this.getActiveExamplesAsync(userId);
   }
 
   /**

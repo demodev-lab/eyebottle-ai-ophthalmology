@@ -9,16 +9,16 @@ import type { ChatbotProvider } from '../types';
  * 환경변수에서 AI Provider 설정 가져오기
  * @param providerConfig - 선택적 제공자 설정 (primary_provider, fallback_enabled)
  */
-export function getServerProviderConfigs(providerConfig?: { 
-  primary_provider?: 'gemini' | 'openai', 
-  fallback_enabled?: boolean 
+export function getServerProviderConfigs(providerConfig?: {
+  primary_provider?: 'gemini' | 'openai';
+  fallback_enabled?: boolean;
 }): ChatbotProvider[] {
   const configs: ChatbotProvider[] = [];
-  
+
   // 기본값: Gemini가 주 제공자
   let geminiPriority = 1;
   let openaiPriority = 2;
-  
+
   // providerConfig가 제공되면 우선순위 조정
   if (providerConfig?.primary_provider === 'openai') {
     console.log('🔄 OpenAI를 주 제공자로 설정');
@@ -28,14 +28,14 @@ export function getServerProviderConfigs(providerConfig?: {
     console.log('🔄 Gemini를 주 제공자로 설정');
     // 기본값 유지
   }
-  
+
   // Gemini Provider 설정
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
     configs.push({
       id: 'gemini-provider',
       provider_name: 'gemini',
-      model_name: 'gemini-2.0-flash',
+      model_name: 'gemini-2.5-flash-lite',
       api_key: geminiKey,
       api_key_env: 'GEMINI_API_KEY',
       enabled: true,
@@ -43,19 +43,19 @@ export function getServerProviderConfigs(providerConfig?: {
       max_tokens: 2000,
       temperature: 0.7,
       timeout_ms: 30000,
-      model: 'gemini-2.0-flash'
+      model: 'gemini-2.5-flash-lite',
     });
     console.log(`✅ Gemini provider 설정 로드됨 (우선순위: ${geminiPriority})`);
   } else {
     console.warn('⚠️ GEMINI_API_KEY 환경변수가 설정되지 않음');
   }
-  
+
   // OpenAI Provider 설정
   const openaiKey = process.env.OPENAI_API_KEY;
   if (openaiKey) {
     const primaryModel = process.env.OPENAI_PRIMARY_MODEL || 'gpt-5-nano';
     const fallbackModel = process.env.OPENAI_FALLBACK_MODEL || 'gpt-4o-mini';
-    
+
     configs.push({
       id: 'openai-provider',
       provider_name: 'openai',
@@ -68,25 +68,31 @@ export function getServerProviderConfigs(providerConfig?: {
       temperature: 0.7,
       timeout_ms: 30000,
       model: primaryModel,
-      fallbackModel: fallbackModel
+      fallbackModel: fallbackModel,
     });
-    console.log(`✅ OpenAI provider 설정 로드됨 (우선순위: ${openaiPriority}, Primary: ${primaryModel}, Fallback: ${fallbackModel})`);
+    console.log(
+      `✅ OpenAI provider 설정 로드됨 (우선순위: ${openaiPriority}, Primary: ${primaryModel}, Fallback: ${fallbackModel})`,
+    );
   } else {
     console.warn('⚠️ OPENAI_API_KEY 환경변수가 설정되지 않음');
   }
-  
+
   // 폴백이 비활성화된 경우, 주 제공자만 반환
   if (providerConfig?.fallback_enabled === false) {
     console.log('⚠️ 폴백 비활성화 - 주 제공자만 사용');
     const primaryProviderName = providerConfig.primary_provider || 'gemini';
-    const filteredConfigs = configs.filter(c => c.provider_name === primaryProviderName);
+    const filteredConfigs = configs.filter(
+      (c) => c.provider_name === primaryProviderName,
+    );
     return filteredConfigs;
   }
-  
+
   if (configs.length === 0) {
-    console.error('❌ 사용 가능한 AI Provider가 없습니다. 환경변수를 확인해주세요.');
+    console.error(
+      '❌ 사용 가능한 AI Provider가 없습니다. 환경변수를 확인해주세요.',
+    );
   }
-  
+
   return configs;
 }
 

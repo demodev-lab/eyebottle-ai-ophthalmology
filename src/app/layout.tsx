@@ -17,6 +17,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NODE_ENV === 'production'
+      ? 'https://eyebottle.kr'
+      : 'http://localhost:3000'
+  ),
   title: '아이보틀(Eyebottle) - 안과 진료를 혁신하는 AI 웹사이트',
   description:
     '반복 진료 작업을 AI로 3배 빠르게! 문서작업과 데이터 시각화를 한 곳에서. 안과 전문의를 위한 혁신적인 AI 도구입니다.',

@@ -293,16 +293,22 @@ export class ProviderManager {
    * 모든 제공자 상태 확인
    */
   async healthCheck(): Promise<Record<string, boolean>> {
+    // 초기화가 완료될 때까지 대기
+    if (initializationPromise) {
+      await initializationPromise;
+    }
+
     const results: Record<string, boolean> = {};
-    
+
     for (const [name, provider] of this.providers) {
       try {
         results[name] = await provider.healthCheck();
-      } catch {
+      } catch (err) {
+        console.error(`❌ ${name} healthCheck 오류:`, err);
         results[name] = false;
       }
     }
-    
+
     return results;
   }
   
@@ -413,6 +419,7 @@ export class ProviderManager {
 
 // 싱글톤 인스턴스
 let providerManagerInstance: ProviderManager | null = null;
+let initializationPromise: Promise<void> | null = null;
 
 /**
  * 제공자 관리자 싱글톤 인스턴스 가져오기
@@ -420,6 +427,12 @@ let providerManagerInstance: ProviderManager | null = null;
 export function getProviderManager(): ProviderManager {
   if (!providerManagerInstance) {
     providerManagerInstance = new ProviderManager();
+    // 즉시 초기화 시작 (비동기)
+    if (!initializationPromise) {
+      initializationPromise = providerManagerInstance.initialize().catch(err => {
+        console.error('❌ ProviderManager 초기화 실패:', err);
+      });
+    }
   }
   return providerManagerInstance;
 }

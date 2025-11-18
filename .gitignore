@@ -58,3 +58,4 @@ vscode.tar.gz
 .yoyo/
 .mcp.json
 .cursor/mcp.json
+changes.patch

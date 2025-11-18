@@ -4,10 +4,10 @@
  */
 
 import { createClient } from '@/utils/supabase/server';
-import type { 
-  ChatbotSystemConfig, 
-  ChatbotUserExample, 
-  ChatbotProvider 
+import type {
+  ChatbotSystemConfig,
+  ChatbotUserExample,
+  ChatbotProvider,
 } from '../types';
 
 /**
@@ -16,7 +16,7 @@ import type {
 export async function getActiveSystemConfig(): Promise<ChatbotSystemConfig | null> {
   try {
     const supabase = await createClient();
-    
+
     const { data, error } = await supabase
       .from('chatbot_system_config')
       .select('*')
@@ -24,19 +24,19 @@ export async function getActiveSystemConfig(): Promise<ChatbotSystemConfig | nul
       .order('updated_at', { ascending: false })
       .limit(1)
       .maybeSingle();
-    
+
     if (error) {
       console.error('❌ 시스템 설정 조회 실패:', error);
       // DB 에러 시 기본 설정 반환
       return getDefaultSystemConfig();
     }
-    
+
     if (!data) {
       console.log('⚠️ 활성 시스템 설정이 없습니다. 기본 설정 사용');
       // 활성 설정이 없으면 기본 설정 반환
       return getDefaultSystemConfig();
     }
-    
+
     console.log(`✅ 시스템 설정 로드: ${data.name}`);
     return data as ChatbotSystemConfig;
   } catch (error) {
@@ -49,10 +49,12 @@ export async function getActiveSystemConfig(): Promise<ChatbotSystemConfig | nul
 /**
  * 사용자별 Few-shot 예시 가져오기
  */
-export async function getUserExamples(userId: string): Promise<ChatbotUserExample[]> {
+export async function getUserExamples(
+  userId: string,
+): Promise<ChatbotUserExample[]> {
   try {
     const supabase = await createClient();
-    
+
     const { data, error } = await supabase
       .from('chatbot_user_examples')
       .select('*')
@@ -60,12 +62,12 @@ export async function getUserExamples(userId: string): Promise<ChatbotUserExampl
       .eq('is_active', true)
       .order('order_index', { ascending: true })
       .order('created_at', { ascending: true });
-    
+
     if (error) {
       console.error('❌ 사용자 예시 조회 실패:', error);
       return [];
     }
-    
+
     console.log(`✅ 사용자 예시 로드: ${data?.length || 0}개 (${userId})`);
     return (data || []) as ChatbotUserExample[];
   } catch (error) {
@@ -77,10 +79,13 @@ export async function getUserExamples(userId: string): Promise<ChatbotUserExampl
 /**
  * 카테고리별 사용자 예시 가져오기
  */
-export async function getUserExamplesByCategory(userId: string, category: string): Promise<ChatbotUserExample[]> {
+export async function getUserExamplesByCategory(
+  userId: string,
+  category: string,
+): Promise<ChatbotUserExample[]> {
   try {
     const supabase = await createClient();
-    
+
     const { data, error } = await supabase
       .from('chatbot_user_examples')
       .select('*')
@@ -89,12 +94,12 @@ export async function getUserExamplesByCategory(userId: string, category: string
       .eq('is_active', true)
       .order('order_index', { ascending: true })
       .order('created_at', { ascending: true });
-    
+
     if (error) {
       console.error('❌ 카테고리별 사용자 예시 조회 실패:', error);
       return [];
     }
-    
+
     return (data || []) as ChatbotUserExample[];
   } catch (error) {
     console.error('❌ 카테고리별 사용자 예시 조회 중 오류:', error);
@@ -108,25 +113,25 @@ export async function getUserExamplesByCategory(userId: string, category: string
 export async function getActiveProviders(): Promise<ChatbotProvider[]> {
   try {
     const supabase = await createClient();
-    
+
     const { data, error } = await supabase
       .from('chatbot_providers')
       .select('*')
       .eq('is_active', true)
       .order('priority', { ascending: true });
-    
+
     if (error) {
       console.error('❌ 제공자 목록 조회 실패:', error);
       // DB 에러 시 기본 제공자 반환
       return getDefaultProviders();
     }
-    
+
     if (!data || data.length === 0) {
       console.log('⚠️ 활성 AI 제공자가 없습니다. 기본 제공자 사용');
       // 활성 제공자가 없으면 기본 제공자 반환
       return getDefaultProviders();
     }
-    
+
     console.log(`✅ 활성 제공자 로드: ${data?.length || 0}개`);
     return (data || []) as ChatbotProvider[];
   } catch (error) {
@@ -149,13 +154,13 @@ export function getDefaultSystemConfig(): ChatbotSystemConfig {
       'disability.md',
       'driving-license.md',
       'injury-diagnosis.md',
-      'military-service.md'
+      'military-service.md',
     ],
     is_active: true,
     created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
+    updated_at: new Date().toISOString(),
   };
-  
+
   console.log('📋 기본 시스템 설정 생성');
   return defaultConfig;
 }
@@ -165,13 +170,13 @@ export function getDefaultSystemConfig(): ChatbotSystemConfig {
  */
 export function getDefaultProviders(): ChatbotProvider[] {
   const defaultProviders: ChatbotProvider[] = [];
-  
+
   // Gemini API 키가 있으면 추가
   if (process.env.GEMINI_API_KEY) {
     defaultProviders.push({
       id: 'default-gemini',
       provider_name: 'gemini',
-      model_name: 'gemini-2.0-flash',
+      model_name: 'gemini-2.5-flash-lite',
       api_key: process.env.GEMINI_API_KEY,
       priority: 1,
       is_active: true,
@@ -179,10 +184,10 @@ export function getDefaultProviders(): ChatbotProvider[] {
       temperature: 0.7,
       timeout_ms: 30000,
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     });
   }
-  
+
   // OpenAI API 키가 있으면 추가
   if (process.env.OPENAI_API_KEY) {
     defaultProviders.push({
@@ -196,10 +201,10 @@ export function getDefaultProviders(): ChatbotProvider[] {
       temperature: 0.7,
       timeout_ms: 30000,
       created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      updated_at: new Date().toISOString(),
     });
   }
-  
+
   console.log(`📋 기본 제공자 생성: ${defaultProviders.length}개`);
   return defaultProviders;
 }
@@ -207,22 +212,24 @@ export function getDefaultProviders(): ChatbotProvider[] {
 /**
  * 특정 제공자 설정 가져오기
  */
-export async function getProviderConfig(providerName: string): Promise<ChatbotProvider | null> {
+export async function getProviderConfig(
+  providerName: string,
+): Promise<ChatbotProvider | null> {
   try {
     const supabase = await createClient();
-    
+
     const { data, error } = await supabase
       .from('chatbot_providers')
       .select('*')
       .eq('provider_name', providerName)
       .eq('is_active', true)
       .maybeSingle();
-    
+
     if (error) {
       console.error(`❌ ${providerName} 제공자 설정 조회 실패:`, error);
       return null;
     }
-    
+
     return data as ChatbotProvider | null;
   } catch (error) {
     console.error(`❌ ${providerName} 제공자 설정 조회 중 오류:`, error);
@@ -238,11 +245,11 @@ export async function addUserExample(
   category: string,
   inputExample: string,
   outputExample: string,
-  orderIndex?: number
+  orderIndex?: number,
 ): Promise<ChatbotUserExample | null> {
   try {
     const supabase = await createClient();
-    
+
     // 순서 지정이 없으면 마지막 순서로 설정
     if (orderIndex === undefined) {
       const { data: lastExample } = await supabase
@@ -253,10 +260,10 @@ export async function addUserExample(
         .order('order_index', { ascending: false })
         .limit(1)
         .maybeSingle();
-      
+
       orderIndex = (lastExample?.order_index || 0) + 1;
     }
-    
+
     const { data, error } = await supabase
       .from('chatbot_user_examples')
       .insert({
@@ -264,16 +271,16 @@ export async function addUserExample(
         category,
         input_example: inputExample,
         output_example: outputExample,
-        order_index: orderIndex
+        order_index: orderIndex,
       })
       .select()
       .single();
-    
+
     if (error) {
       console.error('❌ 사용자 예시 추가 실패:', error);
       return null;
     }
-    
+
     console.log(`✅ 사용자 예시 추가 성공: ${category}`);
     return data as ChatbotUserExample;
   } catch (error) {
@@ -287,21 +294,30 @@ export async function addUserExample(
  */
 export async function updateUserExample(
   exampleId: string,
-  updates: Partial<Pick<ChatbotUserExample, 'input_example' | 'output_example' | 'category' | 'order_index' | 'is_active'>>
+  updates: Partial<
+    Pick<
+      ChatbotUserExample,
+      | 'input_example'
+      | 'output_example'
+      | 'category'
+      | 'order_index'
+      | 'is_active'
+    >
+  >,
 ): Promise<boolean> {
   try {
     const supabase = await createClient();
-    
+
     const { error } = await supabase
       .from('chatbot_user_examples')
       .update(updates)
       .eq('id', exampleId);
-    
+
     if (error) {
       console.error('❌ 사용자 예시 업데이트 실패:', error);
       return false;
     }
-    
+
     console.log(`✅ 사용자 예시 업데이트 성공: ${exampleId}`);
     return true;
   } catch (error) {
@@ -316,17 +332,17 @@ export async function updateUserExample(
 export async function deleteUserExample(exampleId: string): Promise<boolean> {
   try {
     const supabase = await createClient();
-    
+
     const { error } = await supabase
       .from('chatbot_user_examples')
       .delete()
       .eq('id', exampleId);
-    
+
     if (error) {
       console.error('❌ 사용자 예시 삭제 실패:', error);
       return false;
     }
-    
+
     console.log(`✅ 사용자 예시 삭제 성공: ${exampleId}`);
     return true;
   } catch (error) {
@@ -341,20 +357,20 @@ export async function deleteUserExample(exampleId: string): Promise<boolean> {
 export async function getUserCategories(userId: string): Promise<string[]> {
   try {
     const supabase = await createClient();
-    
+
     const { data, error } = await supabase
       .from('chatbot_user_examples')
       .select('category')
       .eq('user_id', userId)
       .eq('is_active', true);
-    
+
     if (error) {
       console.error('❌ 사용자 카테고리 조회 실패:', error);
       return [];
     }
-    
+
     // 중복 제거
-    const categories = [...new Set((data || []).map(item => item.category))];
+    const categories = [...new Set((data || []).map((item) => item.category))];
     return categories;
   } catch (error) {
     console.error('❌ 사용자 카테고리 조회 중 오류:', error);
