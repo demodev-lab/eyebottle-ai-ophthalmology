@@ -16,7 +16,12 @@ import {
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EyeShotPatient } from '@/types/eyeshot-database';
-import * as patientStorage from '@/lib/eyeshot/patient-storage';
+import {
+  getAllPatients,
+  createPatient,
+  updatePatient,
+  deletePatient
+} from '@/lib/eyeshot/patient-storage';
 import { useUser } from '@clerk/nextjs';
 import { Plus, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
@@ -39,12 +44,12 @@ export default function TestComponentsPage() {
 
   const loadPatients = async () => {
     if (!user?.id) return;
-    
+
     setIsLoading(true);
     setError(null);
-    
+
     try {
-      const data = patientStorage.getAll(user.id);
+      const data = getAllPatients(user.id);
       setPatients(data);
       setFilteredPatients(data);
     } catch (err) {
@@ -62,17 +67,17 @@ export default function TestComponentsPage() {
     try {
       if (editingPatient) {
         // 수정
-        patientStorage.updatePatient(editingPatient.id, data);
+        updatePatient(editingPatient.id, data);
         toast.success('환자 정보가 수정되었습니다.');
       } else {
         // 추가
-        patientStorage.createPatient({
+        createPatient({
           ...data,
           user_id: user.id
         });
         toast.success('새 환자가 등록되었습니다.');
       }
-      
+
       loadPatients();
       setShowForm(false);
       setEditingPatient(null);
@@ -87,7 +92,7 @@ export default function TestComponentsPage() {
     if (!deletingPatient) return;
 
     try {
-      patientStorage.deletePatient(deletingPatient.id);
+      deletePatient(deletingPatient.id);
       toast.success('환자가 삭제되었습니다.');
       loadPatients();
       setDeletingPatient(null);
