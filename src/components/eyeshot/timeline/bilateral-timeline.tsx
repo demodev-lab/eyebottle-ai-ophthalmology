@@ -489,15 +489,15 @@ export function BilateralTimeline({
                                   
                                   {/* Injection card */}
                                   <div className="flex items-center gap-2 bg-white border-2 rounded-lg p-2 shadow-sm hover:shadow-md transition-shadow"
-                                       style={{ borderColor: DRUG_COLORS[injection.drug] }}>
+                                       style={{ borderColor: DRUG_COLORS[injection.drug_type] }}>
                                     <insurance.icon className={cn("h-4 w-4", insurance.color)} />
                                     <div className="text-right">
-                                      <div className="font-semibold text-sm">{injection.drug} #{injection.dose_number}</div>
+                                      <div className="font-semibold text-sm">{injection.drug_type} #{injection.dose_number}</div>
                                       <div className="text-xs text-gray-500">{DISEASE_LABELS[injection.disease]}</div>
                                     </div>
                                     <div 
                                       className="w-4 h-4 rounded-full border-2 border-white shadow-lg"
-                                      style={{ backgroundColor: DRUG_COLORS[injection.drug] }}
+                                      style={{ backgroundColor: DRUG_COLORS[injection.drug_type] }}
                                     />
                                   </div>
                                   
@@ -512,7 +512,7 @@ export function BilateralTimeline({
                               <TooltipContent>
                                 <div className="space-y-1">
                                   <div className="font-semibold">{formatDate(injection.injection_date)}</div>
-                                  <div className="text-sm">{DRUG_NAMES[injection.drug]} - {injection.dose_number}회차</div>
+                                  <div className="text-sm">{DRUG_NAMES[injection.drug_type]} - {injection.dose_number}회차</div>
                                   <div className="text-sm">{DISEASE_LABELS[injection.disease]}</div>
                                   <div className="text-sm">{insurance.label}</div>
                                   {injection.notes && (
@@ -576,13 +576,13 @@ export function BilateralTimeline({
                                   
                                   {/* Injection card */}
                                   <div className="flex items-center gap-2 bg-white border-2 rounded-lg p-2 shadow-sm hover:shadow-md transition-shadow"
-                                       style={{ borderColor: DRUG_COLORS[injection.drug] }}>
+                                       style={{ borderColor: DRUG_COLORS[injection.drug_type] }}>
                                     <div 
                                       className="w-4 h-4 rounded-full border-2 border-white shadow-lg"
-                                      style={{ backgroundColor: DRUG_COLORS[injection.drug] }}
+                                      style={{ backgroundColor: DRUG_COLORS[injection.drug_type] }}
                                     />
                                     <div className="text-left">
-                                      <div className="font-semibold text-sm">{injection.drug} #{injection.dose_number}</div>
+                                      <div className="font-semibold text-sm">{injection.drug_type} #{injection.dose_number}</div>
                                       <div className="text-xs text-gray-500">{DISEASE_LABELS[injection.disease]}</div>
                                     </div>
                                     <insurance.icon className={cn("h-4 w-4", insurance.color)} />
@@ -599,7 +599,7 @@ export function BilateralTimeline({
                               <TooltipContent>
                                 <div className="space-y-1">
                                   <div className="font-semibold">{formatDate(injection.injection_date)}</div>
-                                  <div className="text-sm">{DRUG_NAMES[injection.drug]} - {injection.dose_number}회차</div>
+                                  <div className="text-sm">{DRUG_NAMES[injection.drug_type]} - {injection.dose_number}회차</div>
                                   <div className="text-sm">{DISEASE_LABELS[injection.disease]}</div>
                                   <div className="text-sm">{insurance.label}</div>
                                   {injection.notes && (
@@ -621,8 +621,8 @@ export function BilateralTimeline({
               {/* Legend */}
               <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-4 py-4 bg-white border-t">
                 {Object.entries(DRUG_COLORS).map(([drug, color]) => {
-                  const count = (filteredData?.leftEye.filter(i => i.drug === drug).length || 0) +
-                               (filteredData?.rightEye.filter(i => i.drug === drug).length || 0);
+                  const count = (filteredData?.leftEye.filter(i => i.drug_type === drug).length || 0) +
+                               (filteredData?.rightEye.filter(i => i.drug_type === drug).length || 0);
                   
                   if (count === 0) return null;
                   
