@@ -132,11 +132,11 @@ export function InjectionScheduler({
       const injections = injectionStorage.getByPatient(patient.id);
       
       const lastLeftInjection = injections
-        .filter(inj => inj.eye === 'OS')
+        .filter(inj => inj.injection_eye === 'OS')
         .sort((a, b) => new Date(b.injection_date).getTime() - new Date(a.injection_date).getTime())[0];
-      
+
       const lastRightInjection = injections
-        .filter(inj => inj.eye === 'OD')
+        .filter(inj => inj.injection_eye === 'OD')
         .sort((a, b) => new Date(b.injection_date).getTime() - new Date(a.injection_date).getTime())[0];
 
       // Calculate next injection for left eye
@@ -150,7 +150,7 @@ export function InjectionScheduler({
           patientName: patient.name,
           scheduledDate: nextDate.toISOString(),
           eye: 'OS',
-          drug: lastLeftInjection.drug,
+          drug: lastLeftInjection.drug_type,
           disease: lastLeftInjection.disease,
           estimatedDose: lastLeftInjection.dose_number + 1,
           status,
@@ -170,7 +170,7 @@ export function InjectionScheduler({
           patientName: patient.name,
           scheduledDate: nextDate.toISOString(),
           eye: 'OD',
-          drug: lastRightInjection.drug,
+          drug: lastRightInjection.drug_type,
           disease: lastRightInjection.disease,
           estimatedDose: lastRightInjection.dose_number + 1,
           status,
@@ -190,7 +190,7 @@ export function InjectionScheduler({
 
   const calculateNextDate = (lastInjection: EyeShotInjection): Date => {
     const lastDate = new Date(lastInjection.injection_date);
-    const intervalDays = DRUG_INTERVALS[lastInjection.drug] || 42; // Default 6 weeks
+    const intervalDays = DRUG_INTERVALS[lastInjection.drug_type] || 42; // Default 6 weeks
     
     const nextDate = new Date(lastDate);
     nextDate.setDate(nextDate.getDate() + intervalDays);
@@ -254,8 +254,8 @@ export function InjectionScheduler({
     const injection: Omit<EyeShotInjection, 'id' | 'dose_number' | 'interval_weeks' | 'created_at'> = {
       patient_id: schedule.patientId,
       injection_date: schedule.scheduledDate,
-      eye: schedule.eye as 'OS' | 'OD',
-      drug: schedule.drug as any,
+      injection_eye: schedule.eye as 'OS' | 'OD',
+      drug_type: schedule.drug as any,
       disease: schedule.disease as any,
       insurance_type: 'covered',
       notes: schedule.notes
