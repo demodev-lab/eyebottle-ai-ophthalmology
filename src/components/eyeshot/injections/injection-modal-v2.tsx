@@ -132,7 +132,6 @@ export function InjectionModalV2({ patient, open, onOpenChange, onSuccess }: Inj
       } else {
         injectionStorage.create({
           patient_id: patient.id,
-          user_id: userId,
           injection_date: formData.injection_date,
           injection_eye: formData.eye as 'OD' | 'OS',
           drug_type: formData.drug,
