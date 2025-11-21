@@ -96,14 +96,12 @@ export function PatientList({
     // 최근 주사 정보
     const lastInjection = sortedInjections[0];
     
-    // 양안 주사 횟수 계산 (레거시 필드명도 지원)
+    // 양안 주사 횟수 계산
     const odCount = injections.filter(inj => {
-      const eye = inj.injection_eye || inj.eye;
-      return eye === 'OD' || eye === 'BOTH';
+      return inj.injection_eye === 'OD' || inj.injection_eye === 'BOTH';
     }).length;
     const osCount = injections.filter(inj => {
-      const eye = inj.injection_eye || inj.eye;
-      return eye === 'OS' || eye === 'BOTH';
+      return inj.injection_eye === 'OS' || inj.injection_eye === 'BOTH';
     }).length;
     
     // 경과일 계산 (주+일 단위)
