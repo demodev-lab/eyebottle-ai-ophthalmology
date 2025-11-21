@@ -135,8 +135,7 @@ export function PatientList({
     let drugValue = null;
     
     if (lastInjection) {
-      // drug_type 처리: 레거시 필드(drug)와 신규 필드(drug_type) 모두 지원
-      drugValue = lastInjection.drug_type || lastInjection.drug;
+      drugValue = lastInjection.drug_type;
       drugName = getDrugName(drugValue);
       
       // disease 처리: 함수 사용
