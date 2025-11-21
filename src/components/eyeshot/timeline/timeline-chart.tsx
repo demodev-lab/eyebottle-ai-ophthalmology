@@ -493,8 +493,8 @@ export function TimelineChart({
                 <h4 className="font-semibold">선택된 주사 정보</h4>
                 <div className="mt-2 space-y-1 text-sm">
                   <div>날짜: {formatDate(selectedInjection.injection_date)}</div>
-                  <div>눈: {selectedInjection.eye === 'OS' ? '좌안' : '우안'}</div>
-                  <div>약물: {selectedInjection.drug}</div>
+                  <div>눈: {selectedInjection.injection_eye === 'OS' ? '좌안' : '우안'}</div>
+                  <div>약물: {selectedInjection.drug_type}</div>
                   <div>질환: {DISEASE_LABELS[selectedInjection.disease]}</div>
                   <div>회차: {selectedInjection.dose_number}회</div>
                   {selectedInjection.notes && (
