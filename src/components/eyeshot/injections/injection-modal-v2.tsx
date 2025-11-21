@@ -105,14 +105,11 @@ export function InjectionModalV2({ patient, open, onOpenChange, onSuccess }: Inj
   const handleSubmit = async () => {
     setIsSubmitting(true);
     try {
-      const userId = localStorage.getItem('eyeshot_current_user') || 'default-user';
-      
       // Create injection record(s)
       if (formData.eye === 'BOTH') {
         // Create for both eyes
         const baseData = {
           patient_id: patient.id,
-          user_id: userId,
           injection_date: formData.injection_date,
           drug_type: formData.drug,
           disease: formData.disease,
