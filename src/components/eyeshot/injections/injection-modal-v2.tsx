@@ -114,7 +114,7 @@ export function InjectionModalV2({ patient, open, onOpenChange, onSuccess }: Inj
           patient_id: patient.id,
           user_id: userId,
           injection_date: formData.injection_date,
-          drug: formData.drug,
+          drug_type: formData.drug,
           disease: formData.disease,
           visual_acuity: formData.visual_acuity,
           cmt: formData.cmt,
@@ -126,16 +126,16 @@ export function InjectionModalV2({ patient, open, onOpenChange, onSuccess }: Inj
           notes: formData.notes
         };
         
-        injectionStorage.create({ ...baseData, eye: 'OD' });
-        injectionStorage.create({ ...baseData, eye: 'OS' });
+        injectionStorage.create({ ...baseData, injection_eye: 'OD' });
+        injectionStorage.create({ ...baseData, injection_eye: 'OS' });
         toast.success(`양안 주사 기록이 저장되었습니다.`);
       } else {
         injectionStorage.create({
           patient_id: patient.id,
           user_id: userId,
           injection_date: formData.injection_date,
-          eye: formData.eye as 'OD' | 'OS',
-          drug: formData.drug,
+          injection_eye: formData.eye as 'OD' | 'OS',
+          drug_type: formData.drug,
           disease: formData.disease,
           visual_acuity: formData.visual_acuity,
           cmt: formData.cmt,
