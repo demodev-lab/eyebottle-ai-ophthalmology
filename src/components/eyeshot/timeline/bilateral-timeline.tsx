@@ -199,7 +199,7 @@ export function BilateralTimeline({
     // Drug distribution
     const drugDistribution: Record<string, number> = {};
     injections.forEach(inj => {
-      drugDistribution[inj.drug] = (drugDistribution[inj.drug] || 0) + 1;
+      drugDistribution[inj.drug_type] = (drugDistribution[inj.drug_type] || 0) + 1;
     });
 
     // Last injection date
@@ -220,8 +220,8 @@ export function BilateralTimeline({
 
     return {
       ...timelineData,
-      leftEye: timelineData.leftEye.filter(inj => inj.drug === filterDrug),
-      rightEye: timelineData.rightEye.filter(inj => inj.drug === filterDrug)
+      leftEye: timelineData.leftEye.filter(inj => inj.drug_type === filterDrug),
+      rightEye: timelineData.rightEye.filter(inj => inj.drug_type === filterDrug)
     };
   }, [timelineData, filterDrug]);
 
@@ -274,8 +274,8 @@ export function BilateralTimeline({
   const uniqueDrugs = useMemo(() => {
     if (!timelineData) return [];
     const drugs = new Set([
-      ...timelineData.leftEye.map(inj => inj.drug),
-      ...timelineData.rightEye.map(inj => inj.drug)
+      ...timelineData.leftEye.map(inj => inj.drug_type),
+      ...timelineData.rightEye.map(inj => inj.drug_type)
     ]);
     return Array.from(drugs);
   }, [timelineData]);
