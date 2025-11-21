@@ -125,7 +125,7 @@ export function InsuranceTracker({
       const groupedInjections: Record<string, EyeShotInjection[]> = {};
       
       injections.forEach(injection => {
-        const key = `${injection.eye}-${injection.drug}-${injection.disease}`;
+        const key = `${injection.injection_eye}-${injection.drug_type}-${injection.disease}`;
         if (!groupedInjections[key]) {
           groupedInjections[key] = [];
         }

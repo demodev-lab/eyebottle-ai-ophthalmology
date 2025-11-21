@@ -86,8 +86,8 @@ export function TreatmentProgressBar({
       injections.sort((a, b) => new Date(a.injection_date).getTime() - new Date(b.injection_date).getTime());
 
       // Separate by eye
-      const leftEyeInjections = injections.filter(inj => inj.eye === 'OS');
-      const rightEyeInjections = injections.filter(inj => inj.eye === 'OD');
+      const leftEyeInjections = injections.filter(inj => inj.injection_eye === 'OS');
+      const rightEyeInjections = injections.filter(inj => inj.injection_eye === 'OD');
 
       // Calculate treatment duration
       const firstDate = new Date(injections[0].injection_date);
@@ -122,7 +122,7 @@ export function TreatmentProgressBar({
       const leftValidation = leftEyeInjections.length > 0
         ? insuranceValidator.checkDoseLimit(
             leftEyeInjections[leftEyeInjections.length - 1].disease,
-            leftEyeInjections[leftEyeInjections.length - 1].drug,
+            leftEyeInjections[leftEyeInjections.length - 1].drug_type,
             leftEyeInjections.length,
             0
           )
@@ -131,7 +131,7 @@ export function TreatmentProgressBar({
       const rightValidation = rightEyeInjections.length > 0
         ? insuranceValidator.checkDoseLimit(
             rightEyeInjections[rightEyeInjections.length - 1].disease,
-            rightEyeInjections[rightEyeInjections.length - 1].drug,
+            rightEyeInjections[rightEyeInjections.length - 1].drug_type,
             rightEyeInjections.length,
             0
           )

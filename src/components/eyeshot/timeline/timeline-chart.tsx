@@ -97,8 +97,8 @@ export function TimelineChart({
       injections.sort((a, b) => new Date(a.injection_date).getTime() - new Date(b.injection_date).getTime());
 
       // Separate by eye
-      const leftEye = injections.filter(inj => inj.eye === 'OS');
-      const rightEye = injections.filter(inj => inj.eye === 'OD');
+      const leftEye = injections.filter(inj => inj.injection_eye === 'OS');
+      const rightEye = injections.filter(inj => inj.injection_eye === 'OD');
 
       // Calculate date range
       const dates = injections.map(inj => new Date(inj.injection_date));
@@ -130,8 +130,8 @@ export function TimelineChart({
 
     return {
       ...timelineData,
-      leftEye: timelineData.leftEye.filter(inj => inj.drug === filterDrug),
-      rightEye: timelineData.rightEye.filter(inj => inj.drug === filterDrug)
+      leftEye: timelineData.leftEye.filter(inj => inj.drug_type === filterDrug),
+      rightEye: timelineData.rightEye.filter(inj => inj.drug_type === filterDrug)
     };
   }, [timelineData, filterDrug]);
 
@@ -201,8 +201,8 @@ export function TimelineChart({
   const uniqueDrugs = useMemo(() => {
     if (!timelineData) return [];
     const drugs = new Set([
-      ...timelineData.leftEye.map(inj => inj.drug),
-      ...timelineData.rightEye.map(inj => inj.drug)
+      ...timelineData.leftEye.map(inj => inj.drug_type),
+      ...timelineData.rightEye.map(inj => inj.drug_type)
     ]);
     return Array.from(drugs);
   }, [timelineData]);
@@ -363,7 +363,7 @@ export function TimelineChart({
                           >
                             <div 
                               className="w-4 h-4 rounded-full border-2 border-white shadow-lg transition-transform hover:scale-125"
-                              style={{ backgroundColor: DRUG_COLORS[injection.drug] }}
+                              style={{ backgroundColor: DRUG_COLORS[injection.drug_type] }}
                             />
                             <div className="text-[10px] text-center mt-1 font-medium">
                               {injection.dose_number}
@@ -378,7 +378,7 @@ export function TimelineChart({
                         <TooltipContent>
                           <div className="space-y-1">
                             <div className="font-semibold">{formatDate(injection.injection_date)}</div>
-                            <div className="text-sm">{injection.drug} - {injection.dose_number}회차</div>
+                            <div className="text-sm">{injection.drug_type} - {injection.dose_number}회차</div>
                             <div className="text-sm">{DISEASE_LABELS[injection.disease]}</div>
                             {injection.notes && (
                               <div className="text-xs text-gray-500 pt-1 border-t">
@@ -432,7 +432,7 @@ export function TimelineChart({
                           >
                             <div 
                               className="w-4 h-4 rounded-full border-2 border-white shadow-lg transition-transform hover:scale-125"
-                              style={{ backgroundColor: DRUG_COLORS[injection.drug] }}
+                              style={{ backgroundColor: DRUG_COLORS[injection.drug_type] }}
                             />
                             <div className="text-[10px] text-center mt-1 font-medium">
                               {injection.dose_number}
@@ -447,7 +447,7 @@ export function TimelineChart({
                         <TooltipContent>
                           <div className="space-y-1">
                             <div className="font-semibold">{formatDate(injection.injection_date)}</div>
-                            <div className="text-sm">{injection.drug} - {injection.dose_number}회차</div>
+                            <div className="text-sm">{injection.drug_type} - {injection.dose_number}회차</div>
                             <div className="text-sm">{DISEASE_LABELS[injection.disease]}</div>
                             {injection.notes && (
                               <div className="text-xs text-gray-500 pt-1 border-t">
@@ -466,8 +466,8 @@ export function TimelineChart({
             {/* Legend */}
             <div className="absolute bottom-0 left-0 right-0 flex items-center justify-center gap-4 py-4">
               {Object.entries(DRUG_COLORS).map(([drug, color]) => {
-                const count = (filteredData?.leftEye.filter(i => i.drug === drug).length || 0) +
-                             (filteredData?.rightEye.filter(i => i.drug === drug).length || 0);
+                const count = (filteredData?.leftEye.filter(i => i.drug_type === drug).length || 0) +
+                             (filteredData?.rightEye.filter(i => i.drug_type === drug).length || 0);
                 
                 if (count === 0) return null;
                 
