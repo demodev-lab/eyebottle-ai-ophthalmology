@@ -146,8 +146,8 @@ export function BilateralTimeline({
       injections.sort((a, b) => new Date(a.injection_date).getTime() - new Date(b.injection_date).getTime());
 
       // Separate by eye
-      const leftEye = injections.filter(inj => inj.eye === 'OS');
-      const rightEye = injections.filter(inj => inj.eye === 'OD');
+      const leftEye = injections.filter(inj => inj.injection_eye === 'OS');
+      const rightEye = injections.filter(inj => inj.injection_eye === 'OD');
 
       // Calculate date range
       const dates = injections.map(inj => new Date(inj.injection_date));
@@ -179,8 +179,8 @@ export function BilateralTimeline({
   };
 
   const calculateStatistics = (injections: EyeShotInjection[]): TimelineStatistics => {
-    const rightEyeInjections = injections.filter(i => i.eye === 'OD');
-    const leftEyeInjections = injections.filter(i => i.eye === 'OS');
+    const rightEyeInjections = injections.filter(i => i.injection_eye === 'OD');
+    const leftEyeInjections = injections.filter(i => i.injection_eye === 'OS');
     
     // Calculate average interval
     let totalInterval = 0;
@@ -648,8 +648,8 @@ export function BilateralTimeline({
                   <h4 className="font-semibold">선택된 주사 정보</h4>
                   <div className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
                     <div>날짜: {formatDate(selectedInjection.injection_date)}</div>
-                    <div>눈: {selectedInjection.eye === 'OS' ? '좌안' : '우안'}</div>
-                    <div>약물: {DRUG_NAMES[selectedInjection.drug]}</div>
+                    <div>눈: {selectedInjection.injection_eye === 'OS' ? '좌안' : '우안'}</div>
+                    <div>약물: {DRUG_NAMES[selectedInjection.drug_type]}</div>
                     <div>질환: {DISEASE_LABELS[selectedInjection.disease]}</div>
                     <div>회차: {selectedInjection.dose_number}회</div>
                     <div>보험: {getInsuranceIcon(selectedInjection.insurance_type).label}</div>
