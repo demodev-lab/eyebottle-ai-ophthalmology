@@ -513,7 +513,7 @@ export default function EditCartoonPage() {
                           <p className="text-xs text-slate-500">기존 이미지</p>
                         ) : (
                           <p className="text-xs text-slate-500">
-                            {image.file.name} ({(image.file.size / (1024 * 1024)).toFixed(2)} MB)
+                            {(image as NewImage).file.name} ({((image as NewImage).file.size / (1024 * 1024)).toFixed(2)} MB)
                           </p>
                         )}
                       </div>
