@@ -115,13 +115,6 @@ export function PatientCard({
                     <span>{patient.chart_number}</span>
                   </div>
                 )}
-
-                {patient.phone && (
-                  <div className="flex items-center gap-2 text-sm text-slate-600">
-                    <Phone className="h-3.5 w-3.5" />
-                    <span>{patient.phone}</span>
-                  </div>
-                )}
               </div>
             </div>
 
@@ -244,13 +237,6 @@ export function PatientCard({
             <div className="flex items-center gap-2 text-sm text-slate-600">
               <CreditCard className="h-3.5 w-3.5" />
               <span>{patient.chart_number}</span>
-            </div>
-          )}
-
-          {patient.phone && (
-            <div className="flex items-center gap-2 text-sm text-slate-600">
-              <Phone className="h-3.5 w-3.5" />
-              <span className="text-xs">{patient.phone}</span>
             </div>
           )}
 
