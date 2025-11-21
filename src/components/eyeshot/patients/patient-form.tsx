@@ -25,7 +25,6 @@ interface FormData {
   gender: 'M' | 'F';
   birth_date: string;
   chart_number?: string;
-  phone?: string;
   is_protected: boolean;
 }
 
@@ -52,7 +51,6 @@ export function PatientForm({
       gender: patient?.gender || 'M',
       birth_date: patient?.birth_date || '',
       chart_number: patient?.chart_number || '',
-      phone: patient?.phone || '',
       is_protected: patient?.is_protected || false
     }
   });
@@ -186,27 +184,6 @@ export function PatientForm({
                 disabled={isLoading}
               />
             </div>
-          </div>
-
-          {/* 연락처 */}
-          <div className="space-y-2">
-            <Label htmlFor="phone">
-              연락처
-              <span className="ml-2 text-xs text-slate-500">(선택)</span>
-            </Label>
-            <Input
-              id="phone"
-              type="tel"
-              {...register('phone', {
-                pattern: {
-                  value: /^[0-9-]+$/,
-                  message: '올바른 전화번호 형식이 아닙니다.'
-                }
-              })}
-              placeholder="010-0000-0000"
-              disabled={isLoading}
-            />
-            {errors.phone && <InlineError message={errors.phone.message!} />}
           </div>
 
           {/* 보호환자 여부 */}
