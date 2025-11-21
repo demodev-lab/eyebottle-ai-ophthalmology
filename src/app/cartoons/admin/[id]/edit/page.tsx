@@ -500,7 +500,7 @@ export default function EditCartoonPage() {
                       <GripVertical className="w-4 h-4 text-slate-400" />
                       <div className="w-16 h-16 bg-slate-200 rounded overflow-hidden flex-shrink-0">
                         <img
-                          src={image.isExisting ? image.url : image.preview}
+                          src={image.isExisting ? image.url : (image as NewImage).preview}
                           alt={`이미지 ${index + 1}`}
                           className="w-full h-full object-cover"
                         />
