@@ -39,7 +39,7 @@ export class UsageManager {
       dailyLimit: result.daily_limit,
       date: today,
       resetAt: resetTime.toISOString(),
-      lastUpdated: now.toISOString(),
+      lastUsed: now.toISOString(),
     };
   }
 
@@ -58,7 +58,7 @@ export class UsageManager {
       dailyLimit: this.DAILY_LIMIT,
       date: today,
       resetAt: resetTime.toISOString(),
-      lastUpdated: now.toISOString(),
+      lastUsed: now.toISOString(),
     };
   }
 
