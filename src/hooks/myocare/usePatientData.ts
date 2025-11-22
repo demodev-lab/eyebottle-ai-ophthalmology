@@ -47,7 +47,7 @@ export function usePatientData(patientId: string | undefined): UsePatientDataRet
       }
       
       console.log('[usePatientData] Patient data loaded successfully');
-      setPatient(patientData);
+      setPatient(patientData as PatientWithTreatment);
     } catch (err) {
       console.error('[usePatientData] Error loading patient:', err);
       setError(err instanceof Error ? err.message : '환자 정보를 불러오는데 실패했습니다');
