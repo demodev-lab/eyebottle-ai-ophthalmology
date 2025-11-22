@@ -33,6 +33,7 @@ export interface ProgressionResult {
   se_os?: number;
   al_od?: number;
   al_os?: number;
+  warning?: string;
 }
 
 // EMR 생성 파라미터 타입

@@ -181,11 +181,10 @@ export class UsageManager {
    * 경고 레벨 계산
    */
   getWarningLevel(usageRate: number): UsageWarningLevel {
-    if (usageRate >= 1.0) return 'EXCEEDED';
-    if (usageRate >= 0.9) return 'CRITICAL';
-    if (usageRate >= 0.7) return 'WARNING';
-    if (usageRate >= 0.5) return 'INFO';
-    return 'NORMAL';
+    if (usageRate >= 1.0) return UsageWarningLevel.EXCEEDED;
+    if (usageRate >= 0.95) return UsageWarningLevel.CRITICAL;
+    if (usageRate >= 0.8) return UsageWarningLevel.WARNING;
+    return UsageWarningLevel.SAFE;
   }
 
   /**
@@ -211,7 +210,7 @@ export class UsageManager {
       const defaultUsage = this.createDefaultUsage(userId);
       return {
         current: defaultUsage,
-        warningLevel: 'NORMAL',
+        warningLevel: UsageWarningLevel.SAFE,
         averageDaily: 0,
         peakUsage: 0,
         totalUsage: 0,
@@ -305,15 +304,13 @@ export class UsageManager {
     const usageRate = Math.round((usage.count / usage.dailyLimit) * 100);
 
     switch (warningLevel) {
-      case 'EXCEEDED':
+      case UsageWarningLevel.EXCEEDED:
         return `일일 사용량 한도를 초과했습니다. (${usage.count}/${usage.dailyLimit})`;
-      case 'CRITICAL':
+      case UsageWarningLevel.CRITICAL:
         return `사용량이 ${usageRate}%에 도달했습니다. 곧 한도에 도달합니다.`;
-      case 'WARNING':
+      case UsageWarningLevel.WARNING:
         return `사용량이 ${usageRate}%입니다. 주의하세요.`;
-      case 'INFO':
-        return `사용량이 ${usageRate}%입니다.`;
-      case 'NORMAL':
+      case UsageWarningLevel.SAFE:
         return `사용량: ${usage.count}/${usage.dailyLimit} (${usageRate}%)`;
       default:
         return `현재 사용량: ${usage.count}/${usage.dailyLimit}`;
@@ -367,7 +364,7 @@ export class UsageManager {
         limit: this.DAILY_LIMIT,
         remaining: this.DAILY_LIMIT,
         percentage: 0,
-        warningLevel: 'NORMAL',
+        warningLevel: UsageWarningLevel.SAFE,
         nextReset: this.getNextResetTime().toISOString(),
         message: '사용량 정보를 가져올 수 없습니다.',
       };

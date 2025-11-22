@@ -20,9 +20,9 @@ export function assessRiskByAxialLength(
   thresholds?: Tables<'myopia_threshold_settings'> | null
 ): RiskLevel {
   if (!axialLength) return RiskLevel.NORMAL;
-  
-  const criticalThreshold = thresholds?.al_critical_threshold ?? 26.0;
-  const warningThreshold = thresholds?.al_warning_threshold ?? 25.0;
+
+  const criticalThreshold = thresholds?.al_red_threshold ?? 26.0;
+  const warningThreshold = thresholds?.al_yellow_threshold ?? 25.0;
   
   if (axialLength >= criticalThreshold) {
     return RiskLevel.RED;
@@ -44,9 +44,9 @@ export function assessRiskBySE(
   thresholds?: Tables<'myopia_threshold_settings'> | null
 ): RiskLevel {
   if (se === null || se === undefined) return RiskLevel.NORMAL;
-  
-  const criticalThreshold = thresholds?.se_critical_threshold ?? -6.0;
-  const warningThreshold = thresholds?.se_warning_threshold ?? -3.0;
+
+  const criticalThreshold = thresholds?.se_red_threshold ?? -6.0;
+  const warningThreshold = thresholds?.se_yellow_threshold ?? -3.0;
   
   if (se <= criticalThreshold) {
     return RiskLevel.RED;

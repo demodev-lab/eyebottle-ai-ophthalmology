@@ -60,20 +60,23 @@ export enum UsageWarningLevel {
  * 사용량 통계
  */
 export interface UsageStats {
+  /** 현재 사용량 정보 */
+  current: DailyUsageData;
+
+  /** 경고 레벨 */
+  warningLevel: UsageWarningLevel;
+
+  /** 일일 평균 사용량 */
+  averageDaily: number;
+
+  /** 최대 사용량 */
+  peakUsage: number;
+
   /** 총 사용량 */
   totalUsage: number;
-  
-  /** 일일 평균 사용량 */
-  dailyAverage: number;
-  
-  /** 최대 사용량 */
-  maxUsage: number;
-  
-  /** 사용 기간 (일) */
-  daysSinceFirstUse: number;
-  
-  /** 제한 도달 횟수 */
-  limitReachedCount: number;
+
+  /** 다음 초기화 시간 */
+  resetTime: string;
 }
 
 /**
