@@ -195,8 +195,8 @@ export function getRecentInjections(userId: string, days: number = 30): EyeShotI
  * 회차 계산
  */
 function calculateDoseNumber(
-  patientId: string, 
-  eye: 'OD' | 'OS', 
+  patientId: string,
+  eye: 'OD' | 'OS' | 'BOTH',
   drug: DrugType
 ): number {
   const injections = getItem<EyeShotInjection[]>(STORAGE_KEYS.INJECTIONS) || [];
@@ -215,7 +215,7 @@ function calculateDoseNumber(
  */
 function calculateIntervalWeeks(
   patientId: string,
-  eye: 'OD' | 'OS',
+  eye: 'OD' | 'OS' | 'BOTH',
   injectionDate: string
 ): number | undefined {
   const injections = getItem<EyeShotInjection[]>(STORAGE_KEYS.INJECTIONS) || [];

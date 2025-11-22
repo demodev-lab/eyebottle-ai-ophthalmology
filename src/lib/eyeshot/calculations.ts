@@ -49,7 +49,7 @@ export function calculateTotalDoseNumber(
  */
 export function calculateInterval(
   patientId: string,
-  eye: 'OD' | 'OS',
+  eye: 'OD' | 'OS' | 'BOTH',
   currentDate: string,
   excludeId?: string
 ): number | undefined {

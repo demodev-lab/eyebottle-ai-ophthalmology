@@ -49,6 +49,8 @@ export function migrateEyeShotKeys(userId: string): void {
     },
   ];
 
+  let migrationCount = 0;
+
   // 각 키에 대해 마이그레이션 수행
   migrations.forEach(({ oldKey, newKey }) => {
     try {
