@@ -72,8 +72,8 @@ export function generateEMRText({
   variableMap['[나이]'] = patient.birth_date ? `${calculateAge(patient.birth_date)}세` : '';
   
   // 검사 정보
-  variableMap['[검사일]'] = latestVisit.examination_date || '';
-  variableMap['[다음 방문일]'] = latestVisit.next_visit_date || '미정';
+  variableMap['[검사일]'] = latestVisit.exam_date || '';
+  variableMap['[다음 방문일]'] = '미정'; // next_visit_date 필드는 myopia_records에 없음
   
   // 위험도 정보 (변수 정규화 사용)
   if (normalizedVars.includes('[진행위험도]')) {
@@ -95,7 +95,7 @@ export function generateEMRText({
     variableMap['[우안 난시]'] = latestOdData.cylinder?.toString() || '';
     variableMap['[AL_OD]'] = latestOdData.axial_length?.toString() || '';
     variableMap['[우안 AL]'] = latestOdData.axial_length?.toString() || ''; // 호환성
-    variableMap['[우안 시력]'] = latestOdData.visual_acuity || '';
+    variableMap['[우안 시력]'] = ''; // visual_acuity 필드는 myopia_eye_data에 없음
   }
 
   // 좌안 데이터
@@ -112,7 +112,7 @@ export function generateEMRText({
     variableMap['[좌안 난시]'] = latestOsData.cylinder?.toString() || '';
     variableMap['[AL_OS]'] = latestOsData.axial_length?.toString() || '';
     variableMap['[좌안 AL]'] = latestOsData.axial_length?.toString() || ''; // 호환성
-    variableMap['[좌안 시력]'] = latestOsData.visual_acuity || '';
+    variableMap['[좌안 시력]'] = ''; // visual_acuity 필드는 myopia_eye_data에 없음
   }
 
   // 진행 속도 처리

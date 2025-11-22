@@ -16,7 +16,7 @@ type Tables = Database['public']['Tables'];
 // 아래 함수는 더 이상 사용되지 않지만 마이그레이션 중 임시로 유지
 async function _ensureUserExists(userInfo: unknown): Promise<string> {
   const supabase = createClient();
-  const { clerkUserId, email, userName } = userInfo;
+  const { clerkUserId, email, userName } = userInfo as any;
   
   console.log('[ensureUserExists] Checking for existing user with clerk_user_id:', clerkUserId);
   console.log('[ensureUserExists] User info:', { clerkUserId, email, userName });
