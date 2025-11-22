@@ -38,16 +38,7 @@ export function useEMRTemplate(): UseEMRTemplateReturn {
       } else {
         console.log('[useEMRTemplate] No EMR settings found, using defaults');
         // 기본 템플릿 설정
-        setEmrSettings({
-          id: '',
-          user_id: '',
-          template_name: '기본 템플릿',
-          template_content: '환자명: [환자명]\n생년월일: [생년월일]\n검사일: [검사일]\n\n진단:\n[위험도]\n\n소견:\n우안: SE [우안 SE]D, AL [우안 AL]mm\n좌안: SE [좌안 SE]D, AL [좌안 AL]mm\n\n치료: [치료방법]\n다음 방문: [다음 방문일]',
-          template_variables: ['[환자명]', '[생년월일]', '[검사일]', '[위험도]', '[우안 SE]', '[좌안 SE]', '[우안 AL]', '[좌안 AL]', '[치료방법]', '[다음 방문일]'],
-          is_active: true,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString()
-        } as Tables<'emr_template_settings'>);
+        setEmrSettings(null);
       }
     } catch (err) {
       console.error('[useEMRTemplate] Error loading EMR settings:', err);
