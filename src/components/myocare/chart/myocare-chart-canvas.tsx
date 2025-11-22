@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { TREATMENT_COLORS, MYOCARE_CHART_CONSTANTS } from '@/constants';
 import { TREATMENT_METHOD_LABELS } from '@/types/database';
 import { getProgressionColorHex } from '@/lib/myocare/risk-assessment';
+import type { Tables } from '@/types/supabase';
 
 /** 위험도 레벨 타입 */
 type RiskLevel = 'high' | 'medium' | 'low' | 'normal';
@@ -46,12 +47,6 @@ interface TreatmentArea {
   endIndex?: number;
 }
 
-/** 임계값 설정 타입 */
-interface ThresholdSettings {
-  al_yellow_threshold: number;
-  al_red_threshold: number;
-}
-
 /** 방문 기록 타입 */
 interface Visit {
   id: string;
@@ -68,7 +63,7 @@ interface MyoCareChartCanvasProps {
   treatmentAreas?: TreatmentArea[];
   visits?: Visit[];
   includeTable?: boolean;
-  thresholdSettings?: ThresholdSettings;
+  thresholdSettings?: Tables<'myopia_threshold_settings'>;
 }
 
 /**
