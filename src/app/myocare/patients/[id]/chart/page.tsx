@@ -107,7 +107,7 @@ export default function PatientChartPage() {
     }
     
     const emrText = generateEMRText({
-      patient,
+      patient: patient as any,
       visits,
       emrSettings,
       thresholdSettings
