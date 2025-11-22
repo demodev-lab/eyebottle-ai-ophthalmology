@@ -166,7 +166,7 @@ export async function migrateDataToSupabase(): Promise<MigrationResult> {
           }
           
           // 중복 확인
-          const { data: existing } = await supabase
+          const { data: existing } = await (supabase as any)
             .from('myopia_records')
             .select('id')
             .eq('patient_id', newPatientId)
