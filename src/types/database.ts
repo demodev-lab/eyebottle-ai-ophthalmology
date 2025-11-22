@@ -25,6 +25,7 @@ export interface Patient {
   phone?: string | null;
   guardian_name?: string | null;
   memo?: string | null; // 메모 필드로 사용
+  type?: 'MYOCARE' | 'EXAM_RESULTS'; // 환자 타입
   treatment_method?: TreatmentMethod;
   notes?: string;
   created_at: string;
