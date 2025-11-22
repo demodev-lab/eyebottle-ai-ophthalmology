@@ -309,7 +309,7 @@ export async function getPatientExamSummary(patientId: string): Promise<{
       console.error('[Patients Context] Error fetching exam records:', examError);
     }
     
-    const examTypes = examData ? [...new Set(examData.map(e => e.exam_type))] : [];
+    const examTypes = examData ? [...new Set(examData.map(e => e.exam_type).filter((type): type is string => !!type))] : [];
     
     return {
       myopiaExams: myopiaData?.length || 0,
