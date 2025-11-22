@@ -48,7 +48,7 @@ export function PatientInfoCards({
         <CardContent>
           <div className="space-y-3">
             <div>
-              <p className="text-2xl font-bold text-slate-800 mb-2">{patient.name || patient.patient_name}</p>
+              <p className="text-2xl font-bold text-slate-800 mb-2">{patient.patient_name}</p>
               <p className="text-sm text-slate-600">{patient.birth_date} ({age}세)</p>
             </div>
             <div>
