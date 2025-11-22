@@ -1,23 +1,17 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSupabaseAuth } from '@/components/auth/supabase-auth-provider';
-import type { Tables } from '@/types/supabase';
 import { getPatientById } from '@/lib/supabase/patients';
-
-type PatientWithTreatment = Tables<'patients'> & {
-  current_treatment?: {
-    treatment_methods?: string[];
-  };
-};
+import type { Patient } from '@/types/database';
 
 interface UsePatientDataReturn {
-  patient: PatientWithTreatment | null;
+  patient: Patient | null;
   loading: boolean;
   error: string | null;
   refreshPatient: () => Promise<void>;
 }
 
 export function usePatientData(patientId: string | undefined): UsePatientDataReturn {
-  const [patient, setPatient] = useState<PatientWithTreatment | null>(null);
+  const [patient, setPatient] = useState<Patient | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const { supabase, isLoading: authLoading } = useSupabaseAuth();
@@ -47,7 +41,7 @@ export function usePatientData(patientId: string | undefined): UsePatientDataRet
       }
       
       console.log('[usePatientData] Patient data loaded successfully');
-      setPatient(patientData as PatientWithTreatment);
+      setPatient(patientData);
     } catch (err) {
       console.error('[usePatientData] Error loading patient:', err);
       setError(err instanceof Error ? err.message : '환자 정보를 불러오는데 실패했습니다');
