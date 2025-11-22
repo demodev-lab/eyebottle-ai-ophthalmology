@@ -169,6 +169,13 @@ export const calculateProgressionRateSupabase = (
   const firstVisit = sortedVisits[0];
   const lastVisit = sortedVisits[sortedVisits.length - 1];
   
+  // 데이터 무결성 체크
+  if (!firstVisit?.myopia_eye_data || !Array.isArray(firstVisit.myopia_eye_data) ||
+      !lastVisit?.myopia_eye_data || !Array.isArray(lastVisit.myopia_eye_data)) {
+    console.log('[MyoCare] 눈 데이터 형식이 올바르지 않음');
+    return { riskLevel: RiskLevel.NORMAL };
+  }
+
   const firstOdData = firstVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
   const firstOsData = firstVisit.myopia_eye_data.find(e => e.eye_type === 'OS');
   const lastOdData = lastVisit.myopia_eye_data.find(e => e.eye_type === 'OD');
@@ -191,8 +198,20 @@ export const calculateProgressionRateSupabase = (
     }
   });
 
+  // 날짜 유효성 체크
+  if (!lastVisit.exam_date || !firstVisit.exam_date) {
+    console.log('[MyoCare] 검사 날짜 누락');
+    return { riskLevel: RiskLevel.NORMAL };
+  }
+
   // 시간 차이 계산 (년 단위)
-  const daysDiff = differenceInDays(parseISO(lastVisit.exam_date), parseISO(firstVisit.exam_date));
+  let daysDiff = 0;
+  try {
+    daysDiff = differenceInDays(parseISO(lastVisit.exam_date), parseISO(firstVisit.exam_date));
+  } catch (e) {
+    console.error('[MyoCare] 날짜 계산 오류:', e);
+    return { riskLevel: RiskLevel.NORMAL };
+  }
   
   // 최소 검사 간격 이상이 있어야 의미있는 계산
   if (daysDiff < DATE_CONSTANTS.MIN_EXAM_INTERVAL_DAYS) {
@@ -233,13 +252,13 @@ export const calculateProgressionRateSupabase = (
   let al_od: number | undefined;
   let al_os: number | undefined;
   
-  if (firstOdData?.axial_length !== undefined && firstOdData.axial_length !== null && 
-      lastOdData?.axial_length !== undefined && lastOdData.axial_length !== null) {
+  if (firstOdData?.axial_length !== undefined && firstOdData?.axial_length !== null && 
+      lastOdData?.axial_length !== undefined && lastOdData?.axial_length !== null) {
     al_od = (lastOdData.axial_length - firstOdData.axial_length) / yearsDiffExact;
   }
   
-  if (firstOsData?.axial_length !== undefined && firstOsData.axial_length !== null && 
-      lastOsData?.axial_length !== undefined && lastOsData.axial_length !== null) {
+  if (firstOsData?.axial_length !== undefined && firstOsData?.axial_length !== null && 
+      lastOsData?.axial_length !== undefined && lastOsData?.axial_length !== null) {
     al_os = (lastOsData.axial_length - firstOsData.axial_length) / yearsDiffExact;
   }
 
