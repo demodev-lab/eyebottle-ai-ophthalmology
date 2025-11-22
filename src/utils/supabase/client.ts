@@ -38,10 +38,11 @@ export function createClient() {
               
               // Headers 객체를 더 안전하게 생성
               let headers: Headers;
-              if (options.headers instanceof Headers) {
-                headers = new Headers(options.headers);
-              } else if (options.headers && typeof options.headers === 'object') {
-                headers = new Headers(options.headers as HeadersInit);
+              const opts = options as any;
+              if (opts.headers instanceof Headers) {
+                headers = new Headers(opts.headers);
+              } else if (opts.headers && typeof opts.headers === 'object') {
+                headers = new Headers(opts.headers as HeadersInit);
               } else {
                 headers = new Headers();
               }
