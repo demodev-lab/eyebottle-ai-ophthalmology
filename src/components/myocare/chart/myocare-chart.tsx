@@ -3,6 +3,7 @@
 import { useMemo, useState, useEffect } from 'react';
 import { MyoCareChartCanvas } from './myocare-chart-canvas';
 import type { ChartDataPoint } from '@/types/myocare-chart';
+import type { Tables } from '@/types/supabase';
 
 interface MyoCareChartProps {
   chartData: ChartDataPoint[];
@@ -13,10 +14,7 @@ interface MyoCareChartProps {
   yAxisDomain?: [number, number];
   margin?: { top: number; right: number; left: number; bottom: number };
   treatmentAreas?: Array<{ x1: number; x2: number; treatment?: string; }>;
-  thresholdSettings?: {
-    al_yellow_threshold: number;
-    al_red_threshold: number;
-  } | null;
+  thresholdSettings?: Tables<'myopia_threshold_settings'> | null;
 }
 
 export function MyoCareChart({ 
