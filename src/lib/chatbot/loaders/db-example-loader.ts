@@ -157,6 +157,7 @@ export function getDefaultSystemConfig(): ChatbotSystemConfig {
       'military-service.md',
     ],
     is_active: true,
+    created_by: 'system',
     created_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
   };
@@ -177,6 +178,7 @@ export function getDefaultProviders(): ChatbotProvider[] {
       id: 'default-gemini',
       provider_name: 'gemini',
       model_name: 'gemini-2.5-flash-lite',
+      api_key_env: 'GEMINI_API_KEY',
       api_key: process.env.GEMINI_API_KEY,
       priority: 1,
       is_active: true,
@@ -194,6 +196,7 @@ export function getDefaultProviders(): ChatbotProvider[] {
       id: 'default-openai',
       provider_name: 'openai',
       model_name: 'gpt-4o-mini',
+      api_key_env: 'OPENAI_API_KEY',
       api_key: process.env.OPENAI_API_KEY,
       priority: 2,
       is_active: true,
