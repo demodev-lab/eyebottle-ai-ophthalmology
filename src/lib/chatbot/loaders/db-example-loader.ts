@@ -23,7 +23,7 @@ export async function getActiveSystemConfig(): Promise<ChatbotSystemConfig | nul
       .eq('is_active', true)
       .order('updated_at', { ascending: false })
       .limit(1)
-      .maybeSingle();
+      .maybeSingle() as any;
 
     if (error) {
       console.error('❌ 시스템 설정 조회 실패:', error);
@@ -61,7 +61,7 @@ export async function getUserExamples(
       .eq('user_id', userId)
       .eq('is_active', true)
       .order('order_index', { ascending: true })
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true }) as any;
 
     if (error) {
       console.error('❌ 사용자 예시 조회 실패:', error);
@@ -93,7 +93,7 @@ export async function getUserExamplesByCategory(
       .eq('category', category)
       .eq('is_active', true)
       .order('order_index', { ascending: true })
-      .order('created_at', { ascending: true });
+      .order('created_at', { ascending: true }) as any;
 
     if (error) {
       console.error('❌ 카테고리별 사용자 예시 조회 실패:', error);
@@ -118,7 +118,7 @@ export async function getActiveProviders(): Promise<ChatbotProvider[]> {
       .from('chatbot_providers')
       .select('*')
       .eq('is_active', true)
-      .order('priority', { ascending: true });
+      .order('priority', { ascending: true }) as any;
 
     if (error) {
       console.error('❌ 제공자 목록 조회 실패:', error);
@@ -223,7 +223,7 @@ export async function getProviderConfig(
       .select('*')
       .eq('provider_name', providerName)
       .eq('is_active', true)
-      .maybeSingle();
+      .maybeSingle() as any;
 
     if (error) {
       console.error(`❌ ${providerName} 제공자 설정 조회 실패:`, error);
@@ -259,7 +259,7 @@ export async function addUserExample(
         .eq('category', category)
         .order('order_index', { ascending: false })
         .limit(1)
-        .maybeSingle();
+        .maybeSingle() as any;
 
       orderIndex = (lastExample?.order_index || 0) + 1;
     }
@@ -274,7 +274,7 @@ export async function addUserExample(
         order_index: orderIndex,
       })
       .select()
-      .single();
+      .single() as any;
 
     if (error) {
       console.error('❌ 사용자 예시 추가 실패:', error);
@@ -362,7 +362,7 @@ export async function getUserCategories(userId: string): Promise<string[]> {
       .from('chatbot_user_examples')
       .select('category')
       .eq('user_id', userId)
-      .eq('is_active', true);
+      .eq('is_active', true) as any;
 
     if (error) {
       console.error('❌ 사용자 카테고리 조회 실패:', error);
