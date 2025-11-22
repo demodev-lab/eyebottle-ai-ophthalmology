@@ -68,8 +68,8 @@ export function MyoCareChart({
   
   return (
     <div className="w-full">
-      <MyoCareChartCanvas 
-        chartData={memoizedChartData}
+      <MyoCareChartCanvas
+        chartData={memoizedChartData as any}
         selectedEye={selectedEye}
         yAxisType={yAxisType}
         formatValue={formatValue}
