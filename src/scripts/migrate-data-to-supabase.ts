@@ -118,7 +118,7 @@ export async function migrateDataToSupabase(): Promise<MigrationResult> {
             .single();
           
           if (!existing) {
-            const dbPatient = patientToDBInsert(patient, currentUser.id);
+            const dbPatient = patientToDBInsert({ ...patient, user_id: currentUser.id } as any);
             const { error } = await supabase
               .from('patients')
               .insert(dbPatient);
@@ -174,10 +174,10 @@ export async function migrateDataToSupabase(): Promise<MigrationResult> {
             .single();
           
           if (!existing) {
-            const { record, eyeData, treatments } = myoCareVisitToDBInserts({
+            const { record, odData, osData, treatment } = myoCareVisitToDBInserts({
               ...visit,
               patient_id: newPatientId
-            });
+            } as any);
             
             // 기록 삽입
             const { data: insertedRecord, error: recordError } = await supabase
@@ -187,30 +187,28 @@ export async function migrateDataToSupabase(): Promise<MigrationResult> {
               .single();
             
             if (recordError) throw recordError;
-            
+
             // 눈 데이터 삽입
-            const eyeDataWithExamId = eyeData.map(ed => ({
-              ...ed,
-              exam_id: insertedRecord.id
-            }));
-            
-            const { error: eyeError } = await supabase
-              .from('myopia_eye_data')
-              .insert(eyeDataWithExamId);
-            
-            if (eyeError) throw eyeError;
-            
-            // 치료 데이터 삽입 (있는 경우)
-            if (treatments.length > 0) {
-              const treatmentsWithExamId = treatments.map(t => ({
-                ...t,
+            const eyeDataArray = [odData, osData].filter(Boolean);
+            if (eyeDataArray.length > 0) {
+              const eyeDataWithExamId = eyeDataArray.map(ed => ({
+                ...ed,
                 exam_id: insertedRecord.id
               }));
-              
+
+              const { error: eyeError } = await supabase
+                .from('myopia_eye_data')
+                .insert(eyeDataWithExamId as any);
+
+              if (eyeError) throw eyeError;
+            }
+
+            // 치료 데이터 삽입 (있는 경우)
+            if (treatment) {
               const { error: treatmentError } = await supabase
                 .from('myopia_treatments')
-                .insert(treatmentsWithExamId);
-              
+                .insert({ ...treatment, exam_id: insertedRecord.id } as any);
+
               if (treatmentError) throw treatmentError;
             }
             
@@ -235,24 +233,24 @@ export async function migrateDataToSupabase(): Promise<MigrationResult> {
         const settingsData = localStorage.getItem(key);
         if (settingsData) {
           const settings = JSON.parse(settingsData);
-          const { thresholds, displaySettings, emrTemplate } = settingsToDBInserts(settings);
-          
+          const { threshold, display, emr } = settingsToDBInserts(settings);
+
           // 각 설정 타입별로 upsert
           const { error: thresholdError } = await supabase
             .from('myopia_threshold_settings')
-            .upsert(thresholds);
-          
+            .upsert(threshold as any);
+
           if (thresholdError) throw thresholdError;
-          
+
           const { error: displayError } = await supabase
             .from('myopia_display_settings')
-            .upsert(displaySettings);
+            .upsert(display as any);
           
           if (displayError) throw displayError;
           
           const { error: emrError } = await supabase
             .from('emr_template_settings')
-            .upsert(emrTemplate);
+            .upsert(emr as any);
           
           if (emrError) throw emrError;
           
