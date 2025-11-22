@@ -15,7 +15,7 @@ import type {
  */
 export async function getActiveSystemConfig(): Promise<ChatbotSystemConfig | null> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     const { data, error } = await supabase
       .from('chatbot_system_config')
@@ -23,7 +23,7 @@ export async function getActiveSystemConfig(): Promise<ChatbotSystemConfig | nul
       .eq('is_active', true)
       .order('updated_at', { ascending: false })
       .limit(1)
-      .maybeSingle() as any;
+      .maybeSingle();
 
     if (error) {
       console.error('❌ 시스템 설정 조회 실패:', error);
@@ -53,7 +53,7 @@ export async function getUserExamples(
   userId: string,
 ): Promise<ChatbotUserExample[]> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     const { data, error } = await supabase
       .from('chatbot_user_examples')
@@ -61,7 +61,7 @@ export async function getUserExamples(
       .eq('user_id', userId)
       .eq('is_active', true)
       .order('order_index', { ascending: true })
-      .order('created_at', { ascending: true }) as any;
+      .order('created_at', { ascending: true });
 
     if (error) {
       console.error('❌ 사용자 예시 조회 실패:', error);
@@ -84,7 +84,7 @@ export async function getUserExamplesByCategory(
   category: string,
 ): Promise<ChatbotUserExample[]> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     const { data, error } = await supabase
       .from('chatbot_user_examples')
@@ -93,7 +93,7 @@ export async function getUserExamplesByCategory(
       .eq('category', category)
       .eq('is_active', true)
       .order('order_index', { ascending: true })
-      .order('created_at', { ascending: true }) as any;
+      .order('created_at', { ascending: true });
 
     if (error) {
       console.error('❌ 카테고리별 사용자 예시 조회 실패:', error);
@@ -112,13 +112,13 @@ export async function getUserExamplesByCategory(
  */
 export async function getActiveProviders(): Promise<ChatbotProvider[]> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     const { data, error } = await supabase
       .from('chatbot_providers')
       .select('*')
       .eq('is_active', true)
-      .order('priority', { ascending: true }) as any;
+      .order('priority', { ascending: true });
 
     if (error) {
       console.error('❌ 제공자 목록 조회 실패:', error);
@@ -216,14 +216,14 @@ export async function getProviderConfig(
   providerName: string,
 ): Promise<ChatbotProvider | null> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     const { data, error } = await supabase
       .from('chatbot_providers')
       .select('*')
       .eq('provider_name', providerName)
       .eq('is_active', true)
-      .maybeSingle() as any;
+      .maybeSingle();
 
     if (error) {
       console.error(`❌ ${providerName} 제공자 설정 조회 실패:`, error);
@@ -248,7 +248,7 @@ export async function addUserExample(
   orderIndex?: number,
 ): Promise<ChatbotUserExample | null> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     // 순서 지정이 없으면 마지막 순서로 설정
     if (orderIndex === undefined) {
@@ -259,7 +259,7 @@ export async function addUserExample(
         .eq('category', category)
         .order('order_index', { ascending: false })
         .limit(1)
-        .maybeSingle() as any;
+        .maybeSingle();
 
       orderIndex = (lastExample?.order_index || 0) + 1;
     }
@@ -274,7 +274,7 @@ export async function addUserExample(
         order_index: orderIndex,
       })
       .select()
-      .single() as any;
+      .single();
 
     if (error) {
       console.error('❌ 사용자 예시 추가 실패:', error);
@@ -306,7 +306,7 @@ export async function updateUserExample(
   >,
 ): Promise<boolean> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     const { error } = await supabase
       .from('chatbot_user_examples')
@@ -331,7 +331,7 @@ export async function updateUserExample(
  */
 export async function deleteUserExample(exampleId: string): Promise<boolean> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     const { error } = await supabase
       .from('chatbot_user_examples')
@@ -356,13 +356,13 @@ export async function deleteUserExample(exampleId: string): Promise<boolean> {
  */
 export async function getUserCategories(userId: string): Promise<string[]> {
   try {
-    const supabase = await createClient();
+    const supabase = (await createClient()) as any;
 
     const { data, error } = await supabase
       .from('chatbot_user_examples')
       .select('category')
       .eq('user_id', userId)
-      .eq('is_active', true) as any;
+      .eq('is_active', true);
 
     if (error) {
       console.error('❌ 사용자 카테고리 조회 실패:', error);
