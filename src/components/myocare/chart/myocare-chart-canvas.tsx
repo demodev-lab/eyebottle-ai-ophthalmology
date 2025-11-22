@@ -7,6 +7,7 @@ import { TREATMENT_COLORS, MYOCARE_CHART_CONSTANTS } from '@/constants';
 import { TREATMENT_METHOD_LABELS } from '@/types/database';
 import { getProgressionColorHex } from '@/lib/myocare/risk-assessment';
 import type { Tables } from '@/types/supabase';
+import type { ChartDataPoint as BaseChartDataPoint } from '@/types/myocare-chart';
 
 /** 위험도 레벨 타입 */
 type RiskLevel = 'high' | 'medium' | 'low' | 'normal';
@@ -18,15 +19,10 @@ interface RiskInfo {
   threshold?: number;
 }
 
-/** 차트 데이터 포인트 타입 */
-interface ChartDataPoint {
-  age: number;
-  od: number | null;
-  os: number | null;
-  odRisk?: RiskInfo;
-  osRisk?: RiskInfo;
-  new_prescription?: boolean;
-  date?: string;
+/** 차트 데이터 포인트 타입 (Canvas용 확장) */
+interface ChartDataPoint extends Omit<BaseChartDataPoint, 'odRisk' | 'osRisk'> {
+  odRisk?: RiskInfo | RiskLevel;
+  osRisk?: RiskInfo | RiskLevel;
   al_progression_od?: number;
   al_progression_os?: number;
   se_progression_od?: number;
