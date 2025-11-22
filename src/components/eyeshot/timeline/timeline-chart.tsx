@@ -351,7 +351,7 @@ export function TimelineChart({
                           <div
                             className="absolute top-1/2 -translate-y-1/2 cursor-pointer"
                             style={{ 
-                              left: `${calculatePosition(injection.injection_date)}%`,
+                              left: `${calculatePosition(new Date(injection.injection_date))}%`,
                               transform: 'translate(-50%, -50%)'
                             }}
                             onClick={() => {
@@ -420,7 +420,7 @@ export function TimelineChart({
                           <div
                             className="absolute top-1/2 -translate-y-1/2 cursor-pointer"
                             style={{ 
-                              left: `${calculatePosition(injection.injection_date)}%`,
+                              left: `${calculatePosition(new Date(injection.injection_date))}%`,
                               transform: 'translate(-50%, -50%)'
                             }}
                             onClick={() => {
