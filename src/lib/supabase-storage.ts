@@ -37,7 +37,7 @@ async function _ensureUserExists(userInfo: unknown): Promise<string> {
     console.log('[ensureUserExists] Found existing user:', existingUser);
     
     // 사용자 정보 업데이트 (이메일 업데이트 시 중복 체크)
-    const updateData: Partial<Tables<'users'>> = {
+    const updateData: any = {
       user_name: userName,
       updated_at: new Date().toISOString()
     };
@@ -120,7 +120,7 @@ async function _ensureUserExists(userInfo: unknown): Promise<string> {
   }
   
   // 새 사용자 생성을 위한 데이터 준비
-  const insertData: Omit<Tables<'users'>, 'id' | 'created_at' | 'updated_at'> = {
+  const insertData: any = {
     clerk_user_id: clerkUserId,
     user_name: userName,
     is_approved: false,
@@ -374,13 +374,14 @@ export async function uploadHospitalLogo(file: File): Promise<string | null> {
       });
 
     if (error) {
-      console.error('Error uploading logo - Full error:', JSON.stringify(error, null, 2));
-      console.error('Error code:', error.code);
-      console.error('Error message:', error.message);
-      console.error('Error details:', error.details);
-      console.error('Error hint:', error.hint);
-      console.error('Error status:', error.status);
-      console.error('Error statusCode:', error.statusCode);
+      const err = error as any;
+      console.error('Error uploading logo - Full error:', JSON.stringify(err, null, 2));
+      console.error('Error code:', err.code);
+      console.error('Error message:', err.message);
+      console.error('Error details:', err.details);
+      console.error('Error hint:', err.hint);
+      console.error('Error status:', err.status);
+      console.error('Error statusCode:', err.statusCode);
       throw error;
     }
 
