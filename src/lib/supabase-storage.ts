@@ -175,7 +175,7 @@ async function _ensureUserExists(userInfo: unknown): Promise<string> {
 /** @deprecated Use ensureUserAndGetId from clerk-supabase-helper.ts instead */
 export async function getCurrentUserIdWithClerkInfo(clerkUser: unknown): Promise<string | null> {
   console.warn('[getCurrentUserIdWithClerkInfo] This function is deprecated. Use ensureUserAndGetId from clerk-supabase-helper.ts');
-  return ensureUserAndGetId(clerkUser);
+  return ensureUserAndGetId(clerkUser as any);
 }
 
 // 기존 함수는 deprecated로 표시하고 호환성을 위해 유지
@@ -746,7 +746,7 @@ export async function deletePatient(patientId: string, _userId?: string) {
     
     // ===== STEP 4: 치료 기록 삭제 =====
     // treatment_records가 있다면 삭제
-    const { error: treatmentError } = await supabase
+    const { error: treatmentError } = await (supabase as any)
       .from('treatment_records')
       .delete()
       .eq('patient_id', patientId);
@@ -1013,7 +1013,7 @@ export async function updateMyopiaRecord(recordId: string, updates: {
           .insert({
             exam_id: recordId,
             ...updates.treatment
-          });
+          } as any);
         
         if (insertError) throw insertError;
       }
@@ -1428,27 +1428,27 @@ export async function saveExamResult(exam: {
           .insert({
             exam_common_id: commonData.id,
             ...exam.specific_data,
-          });
+          } as any);
         if (diabetesError) throw diabetesError;
         break;
-        
+
       case 'hypertension':
         const { error: hypertensionError } = await supabase
           .from('hypertension_retinopathy_exam')
           .insert({
             exam_common_id: commonData.id,
             ...exam.specific_data,
-          });
+          } as any);
         if (hypertensionError) throw hypertensionError;
         break;
-        
+
       case 'comprehensive':
         const { error: comprehensiveError } = await supabase
           .from('comprehensive_eye_exam')
           .insert({
             exam_common_id: commonData.id,
             ...exam.specific_data,
-          });
+          } as any);
         if (comprehensiveError) throw comprehensiveError;
         break;
     }
@@ -1600,7 +1600,7 @@ export async function saveDisplaySettings(settings: {
       user_id: userId,
       ...settings,
       updated_at: new Date().toISOString()
-    }, { 
+    } as any, { 
       onConflict: 'user_id' 
     })
     .select()

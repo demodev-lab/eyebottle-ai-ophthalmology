@@ -354,7 +354,7 @@ export async function saveExamResultToSupabase(
             visual_field: comprehensiveData.detailedExam.visualField,
             sono: comprehensiveData.detailedExam.sono,
           }
-        }
+        } as any
         break
     }
 
@@ -399,7 +399,7 @@ export async function saveExamResultToSupabase(
           .insert({
             exam_common_id: examCommonData.id,
             ...specificData,
-          })
+          } as any)
         if (diabetesError) throw diabetesError
         break
         
@@ -409,17 +409,17 @@ export async function saveExamResultToSupabase(
           .insert({
             exam_common_id: examCommonData.id,
             ...specificData,
-          })
+          } as any)
         if (hypertensionError) throw hypertensionError
         break
-        
+
       case 'comprehensive':
         const { error: comprehensiveError } = await supabase
           .from('comprehensive_eye_exam')
           .insert({
             exam_common_id: examCommonData.id,
             ...specificData,
-          })
+          } as any)
         if (comprehensiveError) throw comprehensiveError
         break
     }
