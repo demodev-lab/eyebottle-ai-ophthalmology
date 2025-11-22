@@ -116,17 +116,18 @@ export default function PatientsPage() {
             };
 
             // Calculate progression rate if we have enough visits
-            if (sortedVisits.length >= 2 && settings) {
+            // settings가 null이어도 기본값(0.60, 0.30)으로 계산 가능
+            if (sortedVisits.length >= 2) {
               // Use the most recent 2 visits for progression calculation
               const recentVisits = sortedVisits.slice(0, 2).reverse(); // Get last 2 visits in chronological order
               const progressionData = calculateProgressionRateSupabase(
                 recentVisits,
-                settings
+                settings || {} as Tables<'myopia_threshold_settings'>  // null이면 빈 객체로 기본값 사용
               );
-              
+
               if (progressionData) {
                 // Use AL progression instead of SE for risk assessment
-                stats.progressionRate = progressionData.al_od || 
+                stats.progressionRate = progressionData.al_od ||
                                       progressionData.al_os || 0;
                 stats.riskLevel = progressionData.riskLevel;
               }

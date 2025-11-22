@@ -459,8 +459,14 @@ export default function PatientChartPage() {
       eye_data: v.myopia_eye_data
     }))
   });
-  
-  const progression = recentVisits.length >= 2 && thresholdSettings ? calculateProgressionRateSupabase(recentVisits, thresholdSettings) : null;
+
+  // thresholdSettings가 null이어도 기본값(0.60, 0.30)으로 계산 가능
+  const progression = recentVisits.length >= 2
+    ? calculateProgressionRateSupabase(
+        recentVisits,
+        thresholdSettings || {} as Tables<'myopia_threshold_settings'>  // null이면 빈 객체로 기본값 사용
+      )
+    : null;
   console.log('[MyoCare Chart] 진행률 계산 결과:', progression);
   
   // patient가 null일 수 있으므로 안전하게 처리

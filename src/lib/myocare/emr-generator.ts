@@ -1,8 +1,8 @@
 import { calculateAge } from '@/lib/utils';
 import { calculateSE } from '@/lib/calculations';
 import { calculateRecentProgression } from '@/lib/myocare/progression-calculator';
-import { assessOverallRisk, getRiskText } from '@/lib/myocare/risk-assessment';
-import { TreatmentMethod, TREATMENT_METHOD_LABELS } from '@/types/database';
+import { getRiskText } from '@/lib/myocare/risk-assessment';
+import { TreatmentMethod, TREATMENT_METHOD_LABELS, RiskLevel } from '@/types/database';
 import type { EMRGeneratorParams } from '@/types/myopia';
 import { generateTemplate, normalizeVariableToken } from '@/lib/myocare/emr-template';
 
@@ -76,8 +76,9 @@ export function generateEMRText({
   variableMap['[다음 방문일]'] = '미정'; // next_visit_date 필드는 myopia_records에 없음
   
   // 위험도 정보 (변수 정규화 사용)
+  // 최신 2개 검사 비교한 진행률 기반 위험도 사용 (환자 리스트, 차트와 동일)
   if (normalizedVars.includes('[진행위험도]')) {
-    const riskLevel = assessOverallRisk(latestVisit, progression, thresholdSettings);
+    const riskLevel = progression?.riskLevel ?? RiskLevel.NORMAL;
     variableMap['[진행위험도]'] = getRiskText(riskLevel);
   }
 

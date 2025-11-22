@@ -157,13 +157,14 @@ export function ExamHistoryTable({
                   // 현재 방문과 바로 이전 방문만 사용
                   const currentVisit = visits[index];
                   const previousVisit = visits[index + 1]; // visits는 최신순이므로 index+1이 이전 방문
-                  
+
                   // 두 방문을 오래된 순서로 정렬하여 계산
                   const twoVisits = [previousVisit, currentVisit];
-                  
+
+                  // thresholdSettings가 null이어도 기본값(0.60, 0.30)으로 계산
                   const progressionData = calculateProgressionRateSupabase(
                     twoVisits,
-                    thresholdSettings
+                    thresholdSettings || {} as Tables<'myopia_threshold_settings'>
                   );
                   visitRiskLevel = progressionData.riskLevel || RiskLevel.NORMAL;
                 }
