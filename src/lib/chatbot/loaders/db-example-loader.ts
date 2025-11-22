@@ -373,7 +373,7 @@ export async function getUserCategories(userId: string): Promise<string[]> {
     }
 
     // 중복 제거
-    const categories = [...new Set((data || []).map((item) => item.category))] as string[];
+    const categories: string[] = [...new Set((data || []).map((item: any) => item.category))];
     return categories;
   } catch (error) {
     console.error('❌ 사용자 카테고리 조회 중 오류:', error);
