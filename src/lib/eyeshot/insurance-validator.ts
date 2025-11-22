@@ -25,7 +25,7 @@ export function validateInjection(
     history || injectionStorage.getByPatient(injection.patient_id!);
 
   // 1. 기본 규칙 조회
-  const rule = insuranceRules.getRule(injection.disease!, injection.drug!);
+  const rule = insuranceRules.getRule(injection.disease!, injection.drug_type!);
 
   if (!rule || !rule.covered) {
     return {
@@ -33,7 +33,7 @@ export function validateInjection(
       coverage_type: 'uncovered',
       reasons: ['해당 질환에서 이 약물은 급여 대상이 아닙니다.'],
       estimated_cost: calculateCost(
-        injection.drug!,
+        injection.drug_type!,
         'uncovered',
         patient.is_protected,
       ),
@@ -51,7 +51,7 @@ export function validateInjection(
   return {
     ...detailValidation,
     estimated_cost: calculateCost(
-      injection.drug!,
+      injection.drug_type!,
       detailValidation.coverage_type,
       patient.is_protected,
     ),
@@ -238,14 +238,14 @@ function validateDoseLimit(
   // 현재 회차 계산
   const currentBilateralCount =
     history.filter(
-      (h) => h.drug === injection.drug && h.disease === injection.disease,
+      (h) => h.drug_type === injection.drug_type && h.disease === injection.disease,
     ).length + 1;
 
   const currentUnilateralCount =
     history.filter(
       (h) =>
-        h.eye === injection.eye &&
-        h.drug === injection.drug &&
+        h.injection_eye === injection.injection_eye &&
+        h.drug_type === injection.drug_type &&
         h.disease === injection.disease,
     ).length + 1;
 
@@ -266,13 +266,13 @@ function validateDoseLimit(
   if (rule.conditions.max_doses_unilateral) {
     if (currentUnilateralCount > rule.conditions.max_doses_unilateral) {
       reasons.push(
-        `${injection.eye} ${rule.conditions.max_doses_unilateral}회 초과 (${currentUnilateralCount}회차)`,
+        `${injection.injection_eye} ${rule.conditions.max_doses_unilateral}회 초과 (${currentUnilateralCount}회차)`,
       );
     } else if (
       currentUnilateralCount === rule.conditions.max_doses_unilateral
     ) {
       warnings.push(
-        `${injection.eye} 마지막 횟수 (${currentUnilateralCount}/${rule.conditions.max_doses_unilateral}회)`,
+        `${injection.injection_eye} 마지막 횟수 (${currentUnilateralCount}/${rule.conditions.max_doses_unilateral}회)`,
       );
     }
   }
@@ -295,14 +295,14 @@ function validateInterval(
   if (
     !rule.conditions.interval_weeks ||
     !injection.injection_date ||
-    !injection.eye
+    !injection.injection_eye
   ) {
     return { isValid: true, reasons: [] };
   }
 
   const interval = calculations.calculateInterval(
     injection.patient_id!,
-    injection.eye,
+    injection.injection_eye,
     injection.injection_date,
   );
 

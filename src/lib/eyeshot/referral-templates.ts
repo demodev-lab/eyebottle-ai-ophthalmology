@@ -49,8 +49,8 @@ const DISEASE_NAMES: Record<string, string> = {
 
 export function generateReferralLetter(data: ReferralLetterData): string {
   const age = calculateAge(data.patient.birth_date);
-  const injections = injectionStorage.getByPatientId(data.patient.id);
-  
+  const injections = injectionStorage.getByPatient(data.patient.id);
+
   return `
 의뢰서
 
@@ -67,7 +67,6 @@ ${data.date}
 - 성별/나이: ${data.patient.gender === 'M' ? '남' : '여'} / ${age}세
 - 생년월일: ${formatDate(data.patient.birth_date)}
 - 차트번호: ${data.patient.chart_number || '없음'}
-- 연락처: ${data.patient.phone || '없음'}
 
 의뢰 사유:
 ${data.reason}
@@ -104,7 +103,7 @@ export function generateSimpleReferralLetter(
   hospitalName: string = '안과'
 ): string {
   const age = calculateAge(patient.birth_date);
-  const injections = injectionStorage.getByPatientId(patient.id);
+  const injections = injectionStorage.getByPatient(patient.id);
   const today = new Date().toLocaleDateString('ko-KR');
   
   // 가장 최근 주사 정보
@@ -137,7 +136,7 @@ ${generateInjectionSummary(injections)}
 
 ■ 최근 주사 기록
 ${recentInjections.length > 0 ? recentInjections.map(inj => 
-  `- ${formatDate(inj.injection_date)}: ${inj.eye} ${DRUG_NAMES[inj.drug] || inj.drug} (${inj.insurance_type === 'covered' ? '급여' : inj.insurance_type === 'special' ? '특례' : '비급여'})`
+  `- ${formatDate(inj.injection_date)}: ${inj.injection_eye} ${DRUG_NAMES[inj.drug_type] || inj.drug_type} (${inj.insurance_type === 'covered' ? '급여' : inj.insurance_type === 'special' ? '특례' : '비급여'})`
 ).join('\n') : '주사 기록 없음'}
 
 위 환자를 귀원에 의뢰하오니 진료 부탁드립니다.
@@ -152,12 +151,12 @@ function generateInjectionSummary(injections: EyeShotInjection[]): string {
   
   // 통계 계산
   const totalCount = injections.length;
-  const odCount = injections.filter(i => i.eye === 'OD').length;
-  const osCount = injections.filter(i => i.eye === 'OS').length;
+  const odCount = injections.filter(i => i.injection_eye === 'OD').length;
+  const osCount = injections.filter(i => i.injection_eye === 'OS').length;
   
   // 약물별 통계
   const drugCounts = injections.reduce((acc, inj) => {
-    const drugName = DRUG_NAMES[inj.drug] || inj.drug;
+    const drugName = DRUG_NAMES[inj.drug_type] || inj.drug_type;
     acc[drugName] = (acc[drugName] || 0) + 1;
     return acc;
   }, {} as Record<string, number>);

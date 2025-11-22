@@ -16,8 +16,8 @@ export function calculateDoseNumber(
   const injections = injectionStorage.getByPatient(patientId);
   
   const relevantInjections = injections.filter(i => 
-    i.eye === eye &&
-    i.drug === drug &&
+    i.injection_eye === eye &&
+    i.drug_type === drug &&
     i.id !== excludeId
   );
   
@@ -35,7 +35,7 @@ export function calculateTotalDoseNumber(
   const injections = injectionStorage.getByPatient(patientId);
   
   const relevantInjections = injections.filter(i => 
-    i.eye === eye &&
+    i.injection_eye === eye &&
     i.id !== excludeId
   );
   
@@ -57,7 +57,7 @@ export function calculateInterval(
   
   const previousInjections = injections
     .filter(i => 
-      i.eye === eye &&
+      i.injection_eye === eye &&
       i.id !== excludeId &&
       new Date(i.injection_date) < new Date(currentDate)
     )
@@ -83,8 +83,8 @@ export function calculateAverageInterval(
   
   const filtered = injections
     .filter(i => {
-      const matchEye = eye ? i.eye === eye : true;
-      const matchDrug = drug ? i.drug === drug : true;
+      const matchEye = eye ? i.injection_eye === eye : true;
+      const matchDrug = drug ? i.drug_type === drug : true;
       return matchEye && matchDrug;
     })
     .sort((a, b) => new Date(a.injection_date).getTime() - new Date(b.injection_date).getTime());
@@ -118,7 +118,7 @@ export function getBilateralCount(
   const injections = injectionStorage.getByPatient(patientId);
   
   return injections.filter(i => {
-    const matchDrug = drug ? i.drug === drug : true;
+    const matchDrug = drug ? i.drug_type === drug : true;
     const matchDisease = disease ? i.disease === disease : true;
     return matchDrug && matchDisease;
   }).length;
@@ -136,8 +136,8 @@ export function getUnilateralCount(
   const injections = injectionStorage.getByPatient(patientId);
   
   return injections.filter(i => {
-    const matchEye = i.eye === eye;
-    const matchDrug = drug ? i.drug === drug : true;
+    const matchEye = i.injection_eye === eye;
+    const matchDrug = drug ? i.drug_type === drug : true;
     const matchDisease = disease ? i.disease === disease : true;
     return matchEye && matchDrug && matchDisease;
   }).length;
@@ -168,7 +168,7 @@ export function calculateTreatmentDuration(
   const injections = injectionStorage.getByPatient(patientId);
   
   const filtered = injections.filter(i => 
-    eye ? i.eye === eye : true
+    eye ? i.injection_eye === eye : true
   );
   
   if (filtered.length === 0) {
@@ -268,7 +268,7 @@ export function calculateDrugDistribution(patientId: string): Record<DrugType, n
   const distribution: Partial<Record<DrugType, number>> = {};
   
   Object.values(DrugType).forEach(drug => {
-    const count = injections.filter(i => i.drug === drug).length;
+    const count = injections.filter(i => i.drug_type === drug).length;
     if (count > 0) {
       distribution[drug] = (count / total) * 100;
     }
@@ -290,7 +290,7 @@ export function calculateResponseRate(
   const injections = injectionStorage.getByPatient(patientId);
   
   const eyeInjections = injections
-    .filter(i => i.eye === eye && i.visual_acuity !== undefined)
+    .filter(i => i.injection_eye === eye && i.visual_acuity !== undefined)
     .sort((a, b) => new Date(a.injection_date).getTime() - new Date(b.injection_date).getTime());
   
   if (eyeInjections.length < 2) {

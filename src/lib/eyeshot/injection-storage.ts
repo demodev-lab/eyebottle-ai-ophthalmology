@@ -84,8 +84,8 @@ export function createInjection(
   const injections = getItem<EyeShotInjection[]>(STORAGE_KEYS.INJECTIONS) || [];
   
   // 회차 계산 (레거시 필드와 신규 필드 모두 지원)
-  const eye = data.injection_eye || data.eye;
-  const drug = data.drug_type || data.drug;
+  const eye = data.injection_eye || data.injection_eye;
+  const drug = data.drug_type || data.drug_type;
   const doseNumber = calculateDoseNumber(data.patient_id, eye, drug);
   
   // 간격 계산
@@ -203,8 +203,8 @@ function calculateDoseNumber(
   
   const previousInjections = injections.filter(i => 
     i.patient_id === patientId &&
-    i.eye === eye &&
-    i.drug === drug
+    i.injection_eye === eye &&
+    i.drug_type === drug
   );
   
   return previousInjections.length + 1;
@@ -221,7 +221,7 @@ function calculateIntervalWeeks(
   const injections = getItem<EyeShotInjection[]>(STORAGE_KEYS.INJECTIONS) || [];
   
   const previousInjections = injections
-    .filter(i => i.patient_id === patientId && i.eye === eye)
+    .filter(i => i.patient_id === patientId && i.injection_eye === eye)
     .sort((a, b) => new Date(b.injection_date).getTime() - new Date(a.injection_date).getTime());
   
   if (previousInjections.length === 0) {
@@ -257,7 +257,7 @@ export function getUnilateralInjectionCount(
   
   return injections.filter(i => {
     const matchPatient = i.patient_id === patientId;
-    const matchEye = i.eye === eye;
+    const matchEye = i.injection_eye === eye;
     const matchDrug = drug ? i.drug_type === drug : true;
     return matchPatient && matchEye && matchDrug;
   }).length;
@@ -318,8 +318,8 @@ export function getInjectionStatistics(userId?: string) {
     thisMonth: thisMonthInjections.length,
     lastMonth: lastMonthInjections.length,
     byEye: {
-      OD: filteredInjections.filter(i => i.eye === 'OD').length,
-      OS: filteredInjections.filter(i => i.eye === 'OS').length
+      OD: filteredInjections.filter(i => i.injection_eye === 'OD').length,
+      OS: filteredInjections.filter(i => i.injection_eye === 'OS').length
     },
     byInsuranceType: {
       covered: filteredInjections.filter(i => i.insurance_type === 'covered').length,

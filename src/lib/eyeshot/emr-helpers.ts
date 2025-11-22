@@ -74,11 +74,11 @@ export function formatDaysDifference(days: number): string {
  * 마지막 주사 정보 및 경과일 계산
  */
 export function getLastInjectionWithDays(
-  injections: EyeShotInjection[], 
+  injections: EyeShotInjection[],
   currentDate: Date = new Date()
 ): {
-  eye: string;
-  drug: string;
+  injection_eye: string;
+  drug_type: string;
   doseNumber: number;
   daysSince: string;
   rawDays: number;
@@ -99,19 +99,19 @@ export function getLastInjectionWithDays(
   let doseCount = 1;
   for (let i = injections.length - 2; i >= 0; i--) {
     const prev = injections[i];
-    if (prev.eye === lastInjection.eye && prev.drug === lastInjection.drug) {
+    if (prev.injection_eye === lastInjection.injection_eye && prev.drug_type === lastInjection.drug_type) {
       doseCount++;
     } else {
       break;
     }
   }
   
-  const eyeKr = lastInjection.eye === 'OD' ? '우' : '좌';
-  const drugAbbr = DRUG_ABBREVIATIONS[lastInjection.drug];
+  const eyeKr = lastInjection.injection_eye === 'OD' ? '우' : '좌';
+  const drugAbbr = DRUG_ABBREVIATIONS[lastInjection.drug_type];
   
   return {
-    eye: eyeKr,
-    drug: drugAbbr,
+    injection_eye: eyeKr,
+    drug_type: drugAbbr,
     doseNumber: doseCount,
     daysSince: formatDaysDifference(diffDays),
     rawDays: diffDays
@@ -129,7 +129,7 @@ export function getInjectionSummaryByDrug(
   drugs: { name: string; count: number }[];
   total: number;
 } | null {
-  const eyeInjections = injections.filter(inj => inj.eye === eye);
+  const eyeInjections = injections.filter(inj => inj.injection_eye === eye);
   
   if (eyeInjections.length === 0) {
     return null;
@@ -155,10 +155,10 @@ export function getInjectionSummaryByDrug(
   const drugOrder: DrugType[] = []; // 첫 사용 순서 유지
   
   eyeInjections.forEach(inj => {
-    if (!drugCount.has(inj.drug)) {
-      drugOrder.push(inj.drug);
+    if (!drugCount.has(inj.drug_type)) {
+      drugOrder.push(inj.drug_type);
     }
-    drugCount.set(inj.drug, (drugCount.get(inj.drug) || 0) + 1);
+    drugCount.set(inj.drug_type, (drugCount.get(inj.drug_type) || 0) + 1);
   });
   
   const drugs = drugOrder.map(drug => ({
@@ -265,16 +265,16 @@ export function formatTodayInjection(
   code: string;
   nextInterval?: string;
 } {
-  const eyeKr = injection.eye === 'OD' ? 'OD' : 'OS';
-  const drugName = DRUG_ABBREVIATIONS[injection.drug];
+  const eyeKr = injection.injection_eye === 'OD' ? 'OD' : 'OS';
+  const drugName = DRUG_ABBREVIATIONS[injection.drug_type];
   
   // 같은 눈, 같은 약물의 회차 계산
   const sameDrugCount = previousInjections.filter(
-    inj => inj.eye === injection.eye && inj.drug === injection.drug
+    inj => inj.injection_eye === injection.injection_eye && inj.drug_type === injection.drug_type
   ).length + 1;
   
   // 다음 간격 추천 (최근 패턴 기반)
-  const recentSameEye = previousInjections.filter(inj => inj.eye === injection.eye);
+  const recentSameEye = previousInjections.filter(inj => inj.injection_eye === injection.injection_eye);
   let nextInterval = '4w'; // 기본값
   
   if (recentSameEye.length >= 2) {
@@ -293,7 +293,7 @@ export function formatTodayInjection(
   
   // EMR 코드 생성
   let code = '';
-  switch(injection.drug) {
+  switch(injection.drug_type) {
     case DrugType.EYLEA:
       code = 'IVEY';
       break;
@@ -314,7 +314,7 @@ export function formatTodayInjection(
       code = 'IVVB';
       break;
     default:
-      code = 'IV' + injection.drug;
+      code = 'IV' + injection.drug_type;
   }
   
   return {

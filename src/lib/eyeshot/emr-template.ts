@@ -68,7 +68,7 @@ export function generateEMRFromTemplate(
   if (selectedVars.includes('[최근주사요약]')) {
     const lastInjection = getLastInjectionWithDays(previousInjections);
     if (lastInjection) {
-      template += `${lastInjection.eye} ${lastInjection.drug} #${lastInjection.doseNumber} 경과 ${lastInjection.daysSince}\n`;
+      template += `${lastInjection.injection_eye} ${lastInjection.drug_type} #${lastInjection.doseNumber} 경과 ${lastInjection.daysSince}\n`;
     }
   }
   
@@ -124,17 +124,17 @@ export function generateEMRFromTemplate(
   const hasExamResults = selectedVars.includes('[시력정보]') || selectedVars.includes('[CMT수치]');
   if (hasExamResults) {
     template += '\n[검사 결과]\n';
-    
-    if (selectedVars.includes('[시력정보]') && injection.visual_acuity_od) {
-      const vaOd = injection.visual_acuity_od || '-';
-      const vaOs = injection.visual_acuity_os || '-';
-      template += `시력: OD ${vaOd} / OS ${vaOs}\n`;
+
+    if (selectedVars.includes('[시력정보]') && injection.visual_acuity) {
+      const va = injection.visual_acuity || '-';
+      const eyeLabel = injection.injection_eye;
+      template += `시력 (${eyeLabel}): ${va}\n`;
     }
-    
-    if (selectedVars.includes('[CMT수치]') && injection.cmt_od) {
-      const cmtOd = injection.cmt_od || '-';
-      const cmtOs = injection.cmt_os || '-';
-      template += `CMT: OD ${cmtOd}μm / OS ${cmtOs}μm\n`;
+
+    if (selectedVars.includes('[CMT수치]') && injection.cmt) {
+      const cmt = injection.cmt || '-';
+      const eyeLabel = injection.injection_eye;
+      template += `CMT (${eyeLabel}): ${cmt}μm\n`;
     }
   }
   
@@ -161,9 +161,8 @@ function generateDefaultEMR(
   const eyeKr = EYE_KOREAN_NAMES[injection.injection_eye as keyof typeof EYE_KOREAN_NAMES];
   const drugKr = DRUG_NAMES[injection.drug_type];
   const diseaseKr = DISEASE_NAMES[injection.disease];
-  const insuranceKr = injection.is_protected ? '보호환자' : 
-                      INSURANCE_KOREAN_NAMES[injection.insurance_type as keyof typeof INSURANCE_KOREAN_NAMES];
-  
+  const insuranceKr = INSURANCE_KOREAN_NAMES[injection.insurance_type as keyof typeof INSURANCE_KOREAN_NAMES];
+
   let template = `환자명: ${patient.name} (${gender}, ${age}세)
 차트번호: ${patient.chart_number || '미등록'}
 주사일: ${formatDate(injection.injection_date)}
@@ -174,22 +173,18 @@ function generateDefaultEMR(
 주사회차: ${injection.dose_number || 1}회`;
 
   // 검사 결과가 있으면 추가
-  if (injection.visual_acuity_od || injection.cmt_od) {
+  if (injection.visual_acuity || injection.cmt) {
     template += '\n\n[검사 결과]';
-    
-    if (injection.visual_acuity_od) {
-      const vaOd = injection.visual_acuity_od || '-';
-      const vaOs = injection.visual_acuity_os || '-';
-      template += `\n시력: OD ${vaOd} / OS ${vaOs}`;
+
+    if (injection.visual_acuity) {
+      template += `\n시력 (${injection.injection_eye}): ${injection.visual_acuity}`;
     }
-    
-    if (injection.cmt_od) {
-      const cmtOd = injection.cmt_od || '-';
-      const cmtOs = injection.cmt_os || '-';
-      template += `\nCMT: OD ${cmtOd}μm / OS ${cmtOs}μm`;
+
+    if (injection.cmt) {
+      template += `\nCMT (${injection.injection_eye}): ${injection.cmt}μm`;
     }
   }
-  
+
   template += `\n\n보험구분: ${insuranceKr}`;
   
   if (injection.notes) {

@@ -38,7 +38,7 @@ export class LocalStorageAdapter implements EyeShotDataAdapter {
 
   // 주사 관련 메서드
   async getInjections(patientId: string): Promise<EyeShotInjection[]> {
-    const injections = injectionStorage.getByPatientId(patientId);
+    const injections = injectionStorage.getByPatient(patientId);
     return Promise.resolve(injections);
   }
 
