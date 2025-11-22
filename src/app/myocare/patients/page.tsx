@@ -25,11 +25,12 @@ import {
 } from '@/lib/supabase/patient-service';
 import type { Patient } from '@/types/database';
 import { 
-  calculateProgressionRateSupabase,
   calculateAge,
   daysSinceLastVisit,
   getRiskText
 } from '@/lib/calculations';
+import { calculateRecentProgression } from '@/lib/myocare/progression-calculator';
+import { assessRiskByProgression } from '@/lib/myocare/risk-assessment';
 import { 
   // TREATMENT_METHOD_LABELS,
   RiskLevel
@@ -115,22 +116,23 @@ export default function PatientsPage() {
               general_exam_count: patient.general_exam_count || 0,
             };
 
-            // Calculate progression rate if we have enough visits
-            // settings가 null이어도 기본값(0.60, 0.30)으로 계산 가능
-            if (sortedVisits.length >= 2) {
-              // Use the most recent 2 visits for progression calculation
-              const recentVisits = sortedVisits.slice(0, 2).reverse(); // Get last 2 visits in chronological order
-              const progressionData = calculateProgressionRateSupabase(
-                recentVisits,
-                settings || {} as Tables<'myopia_threshold_settings'>  // null이면 빈 객체로 기본값 사용
+            // Calculate progression/risk when at least 2 visits exist
+            if (visits.length >= 2) {
+              const progressionSummary = calculateRecentProgression(visits);
+              const progressionRisk = assessRiskByProgression(
+                progressionSummary,
+                settings
               );
 
-              if (progressionData) {
-                // Use AL progression instead of SE for risk assessment
-                stats.progressionRate = progressionData.al_od ||
-                                      progressionData.al_os || 0;
-                stats.riskLevel = progressionData.riskLevel;
-              }
+              const dominantProgression =
+                progressionSummary.al_od ??
+                progressionSummary.al_os ??
+                progressionSummary.se_od ??
+                progressionSummary.se_os ??
+                0;
+
+              stats.progressionRate = dominantProgression;
+              stats.riskLevel = progressionRisk;
             }
 
             return stats;
