@@ -51,7 +51,15 @@ interface Visit {
 
 /** MyoCare 차트 캔버스 컴포넌트 Props */
 interface MyoCareChartCanvasProps {
-  chartData: ChartDataPoint[];
+  chartData: (Omit<BaseChartDataPoint, 'odRisk' | 'osRisk'> & {
+    odRisk?: RiskInfo | RiskLevel;
+    osRisk?: RiskInfo | RiskLevel;
+    al_progression_od?: number;
+    al_progression_os?: number;
+    se_progression_od?: number;
+    se_progression_os?: number;
+    isFirstVisit?: boolean;
+  })[];
   selectedEye: 'both' | 'od' | 'os';
   yAxisType: 'se' | 'axial';
   formatValue?: (value: number) => string;
