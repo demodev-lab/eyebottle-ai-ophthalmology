@@ -121,19 +121,19 @@ export function TreatmentProgressBar({
       // Calculate insurance progress
       const leftValidation = leftEyeInjections.length > 0
         ? insuranceValidator.checkDoseLimit(
+            patient.id,
             leftEyeInjections[leftEyeInjections.length - 1].disease,
             leftEyeInjections[leftEyeInjections.length - 1].drug_type,
-            leftEyeInjections.length,
-            0
+            'OS'
           )
         : null;
 
       const rightValidation = rightEyeInjections.length > 0
         ? insuranceValidator.checkDoseLimit(
+            patient.id,
             rightEyeInjections[rightEyeInjections.length - 1].disease,
             rightEyeInjections[rightEyeInjections.length - 1].drug_type,
-            rightEyeInjections.length,
-            0
+            'OD'
           )
         : null;
 
