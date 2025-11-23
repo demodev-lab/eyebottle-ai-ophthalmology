@@ -607,3 +607,142 @@ svg.lucide {
   overflow-y: auto;
   max-height: none;
 }
+
+/* ==========================================
+   ChatBot 마크다운 스타일 커스터마이징
+   ========================================== */
+.chatbot-markdown {
+  line-height: 1.6;
+}
+
+/* 헤딩 스타일 */
+.chatbot-markdown h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-top: 1rem;
+  margin-bottom: 0.5rem;
+}
+
+.chatbot-markdown h2 {
+  font-size: 1.125rem;
+  font-weight: 700;
+  margin-top: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.chatbot-markdown h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  margin-top: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+/* 리스트 스타일 */
+.chatbot-markdown ul {
+  list-style-type: disc;
+  list-style-position: inside;
+  margin: 0.5rem 0;
+}
+
+.chatbot-markdown ol {
+  list-style-type: decimal;
+  list-style-position: inside;
+  margin: 0.5rem 0;
+}
+
+.chatbot-markdown li {
+  margin: 0.25rem 0;
+}
+
+/* 코드 블록 배경색을 메시지 배경과 조화되게 조정 */
+.chatbot-markdown code {
+  background-color: rgba(0, 0, 0, 0.05);
+  border-radius: 0.25rem;
+  padding: 0.125rem 0.375rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.875em;
+}
+
+.chatbot-markdown pre {
+  background-color: rgba(0, 0, 0, 0.05);
+  border-radius: 0.375rem;
+  padding: 0.75rem;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+}
+
+.chatbot-markdown pre code {
+  background-color: transparent;
+  padding: 0;
+}
+
+/* 링크는 항상 파란색으로 표시 (가독성) */
+.chatbot-markdown a {
+  color: #2563eb;
+  text-decoration: none;
+}
+
+.chatbot-markdown a:hover {
+  text-decoration: underline;
+}
+
+/* 인용구 */
+.chatbot-markdown blockquote {
+  border-left: 4px solid rgba(0, 0, 0, 0.2);
+  padding-left: 1rem;
+  font-style: italic;
+  margin: 0.5rem 0;
+}
+
+/* 구분선 */
+.chatbot-markdown hr {
+  margin: 1rem 0;
+  border: none;
+  border-top: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+/* 강조 */
+.chatbot-markdown strong {
+  font-weight: 700;
+}
+
+.chatbot-markdown em {
+  font-style: italic;
+}
+
+/* 테이블 스타일 (GFM 지원) */
+.chatbot-markdown table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.5rem 0;
+}
+
+.chatbot-markdown th,
+.chatbot-markdown td {
+  border: 1px solid rgba(0, 0, 0, 0.1);
+  padding: 0.5rem;
+  text-align: left;
+}
+
+.chatbot-markdown th {
+  background-color: rgba(0, 0, 0, 0.05);
+  font-weight: 600;
+}
+
+/* 체크박스 스타일 (GFM Task lists) */
+.chatbot-markdown input[type="checkbox"] {
+  margin-right: 0.5rem;
+}
+
+/* 문단 간격 */
+.chatbot-markdown p {
+  margin: 0.5rem 0;
+}
+
+.chatbot-markdown p:first-child {
+  margin-top: 0;
+}
+
+.chatbot-markdown p:last-child {
+  margin-bottom: 0;
+}

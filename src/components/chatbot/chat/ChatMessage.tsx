@@ -1,6 +1,9 @@
 "use client";
 
 import { memo } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
+import rehypeSanitize from "rehype-sanitize";
 import { semanticColors } from "@/lib/design-system/colors";
 import { typography } from "@/lib/design-system/typography";
 
@@ -115,8 +118,50 @@ export const ChatMessage = memo(function ChatMessage(props: ChatMessageProps) {
           }}
         >
           {/* 메시지 내용 */}
-          <div className="whitespace-pre-wrap break-words" style={typography.body[3]}>
-            {content}
+          <div
+            className="chatbot-markdown break-words"
+            style={{
+              ...typography.body[3],
+              color: userRole ? semanticColors.chat.userText : semanticColors.chat.assistantText
+            }}
+          >
+            <ReactMarkdown
+              remarkPlugins={[remarkGfm]}
+              rehypePlugins={[rehypeSanitize]}
+              components={{
+                // 헤딩 스타일 커스터마이징
+                h1: ({...props}) => <h1 className="text-xl font-bold mt-4 mb-2" {...props} />,
+                h2: ({...props}) => <h2 className="text-lg font-bold mt-3 mb-2" {...props} />,
+                h3: ({...props}) => <h3 className="text-base font-bold mt-2 mb-1" {...props} />,
+                // 리스트 스타일
+                ul: ({...props}) => <ul className="list-disc list-inside my-2 space-y-1" {...props} />,
+                ol: ({...props}) => <ol className="list-decimal list-inside my-2 space-y-1" {...props} />,
+                // 코드 블록 스타일
+                code: ({className, children, ...props}: any) => {
+                  const isInline = !className;
+                  return isInline ? (
+                    <code className="px-1.5 py-0.5 rounded bg-gray-100 text-sm font-mono" {...props}>
+                      {children}
+                    </code>
+                  ) : (
+                    <code className={`block p-3 rounded bg-gray-100 text-sm font-mono overflow-x-auto ${className}`} {...props}>
+                      {children}
+                    </code>
+                  );
+                },
+                // 링크 스타일
+                a: ({...props}) => <a className="text-blue-600 hover:underline" target="_blank" rel="noopener noreferrer" {...props} />,
+                // 구분선
+                hr: ({...props}) => <hr className="my-4 border-gray-300" {...props} />,
+                // 인용구
+                blockquote: ({...props}) => <blockquote className="border-l-4 border-gray-300 pl-4 italic my-2" {...props} />,
+                // 강조
+                strong: ({...props}) => <strong className="font-bold" {...props} />,
+                em: ({...props}) => <em className="italic" {...props} />,
+              }}
+            >
+              {content}
+            </ReactMarkdown>
           </div>
           
           {/* 메타 정보 */}
