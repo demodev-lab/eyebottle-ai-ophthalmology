@@ -22,9 +22,9 @@ export interface ChatbotConfig {
   }>;
   primary_provider: 'openai' | 'gemini';
   provider_order: string[];
-  fallback_enabled: boolean;
   created_at: string;
   updated_at: string;
+  // Note: fallback_enabled는 DB에 없음. 코드 레벨에서 항상 true로 처리
 }
 
 export interface UserFewShot {

@@ -438,11 +438,11 @@ export class SystemConfigStorage {
         return defaultConfig;
       }
 
-      // Supabase에서 primary_provider, fallback_enabled 가져와서 기본 설정과 병합
+      // Supabase에서 primary_provider만 가져오고, fallback_enabled는 항상 true
       return {
         ...defaultConfig,
         primary_provider: supabaseConfig.primary_provider,
-        fallback_enabled: supabaseConfig.fallback_enabled,
+        fallback_enabled: true, // 항상 활성화
         updated_at: supabaseConfig.updated_at,
       };
     } catch (error) {
@@ -485,25 +485,17 @@ export class SystemConfigStorage {
       const updated = {
         ...current,
         ...updates,
+        fallback_enabled: true, // 항상 활성화
         updated_at: new Date().toISOString(),
       };
 
-      // primary_provider와 fallback_enabled를 Supabase에 저장
-      if (
-        updates.primary_provider !== undefined ||
-        updates.fallback_enabled !== undefined
-      ) {
+      // primary_provider만 Supabase에 저장 (fallback_enabled는 제외)
+      if (updates.primary_provider !== undefined) {
         const currentSupabaseConfig = await getChatbotConfig('default');
         if (currentSupabaseConfig) {
           await upsertChatbotConfig({
             ...currentSupabaseConfig,
-            primary_provider:
-              updates.primary_provider ||
-              currentSupabaseConfig.primary_provider,
-            fallback_enabled:
-              updates.fallback_enabled !== undefined
-                ? updates.fallback_enabled
-                : currentSupabaseConfig.fallback_enabled,
+            primary_provider: updates.primary_provider,
           });
         }
       }

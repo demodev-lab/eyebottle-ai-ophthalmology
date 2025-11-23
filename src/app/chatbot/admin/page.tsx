@@ -29,7 +29,6 @@ export default function ChatbotAdminPage() {
   // 제공자 설정
   const [_providerConfig, setProviderConfig] = useState<ChatbotProviderConfig | null>(null);
   const [primaryProvider, setPrimaryProvider] = useState<'gemini' | 'openai'>('gemini');
-  const [fallbackEnabled, setFallbackEnabled] = useState(true);
   
   // OpenAI 모델 설정
   const [openaiPrimaryModel, _setOpenaiPrimaryModel] = useState('gpt-5-nano');
@@ -94,7 +93,6 @@ export default function ChatbotAdminPage() {
 
         setProviderConfig(provider);
         setPrimaryProvider(provider.primary_provider);
-        setFallbackEnabled(provider.fallback_enabled);
 
         // 시스템 상태 로드
         const status = await chatbotStorage.getSystemStatus();
@@ -170,8 +168,7 @@ export default function ChatbotAdminPage() {
     setIsLoading(true);
     try {
       const updated = await chatbotStorage.system.updateProviderConfig({
-        primary_provider: primaryProvider,
-        fallback_enabled: fallbackEnabled
+        primary_provider: primaryProvider
       });
       setProviderConfig(updated);
 
@@ -182,16 +179,14 @@ export default function ChatbotAdminPage() {
       // 모델 설정 로그
       console.log('🔧 제공자 설정 업데이트:', {
         primary_provider: primaryProvider,
-        fallback_enabled: fallbackEnabled,
         openai_primary: openaiPrimaryModel,
         openai_fallback: openaiFallbackModel
       });
 
       // 제공자에 따른 메시지 표시
       const providerName = primaryProvider === 'gemini' ? '🤖 Google Gemini' : `🧠 OpenAI (${openaiPrimaryModel})`;
-      const fallbackStatus = fallbackEnabled ? '✅ 활성화' : '❌ 비활성화';
 
-      showMessage('success', `제공자 설정이 저장되었습니다. 주 제공자: ${providerName}, 폴백: ${fallbackStatus}`);
+      showMessage('success', `제공자 설정이 저장되었습니다. 주 제공자: ${providerName} (자동 폴백 활성화)`);
     } catch (error) {
       console.error('❌ 제공자 설정 저장 실패:', error);
       showMessage('error', '저장에 실패했습니다');
@@ -270,7 +265,6 @@ export default function ChatbotAdminPage() {
       });
       setProviderConfig(provider);
       setPrimaryProvider(provider.primary_provider);
-      setFallbackEnabled(provider.fallback_enabled);
 
       // 시스템 상태 업데이트
       const status = await chatbotStorage.getSystemStatus();
@@ -632,20 +626,16 @@ export default function ChatbotAdminPage() {
                 </div>
 
                 {/* 폴백 설정 */}
-                <div className="space-y-3">
-                  <label className="block text-sm font-medium text-gray-700">폴백 설정</label>
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={fallbackEnabled}
-                      onChange={(e) => setFallbackEnabled(e.target.checked)}
-                      className="text-blue-600 focus:ring-blue-500"
-                    />
-                    <span className="ml-2 text-sm">자동 폴백 활성화</span>
-                  </label>
-                  <p className="text-xs text-gray-500">
-                    주 제공자 실패 시 자동으로 다른 제공자로 전환합니다.
-                  </p>
+                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                  <div className="flex items-start gap-2">
+                    <span className="text-lg">ℹ️</span>
+                    <div>
+                      <p className="text-sm font-medium text-blue-900 mb-1">자동 폴백 활성화</p>
+                      <p className="text-xs text-blue-700">
+                        주 제공자 실패 시 자동으로 다른 제공자로 전환하여 서비스 안정성을 보장합니다.
+                      </p>
+                    </div>
+                  </div>
                 </div>
               </div>
 
@@ -728,13 +718,7 @@ export default function ChatbotAdminPage() {
                             </div>
                           </>
                         )}
-                        
-                        {!fallbackEnabled && (
-                          <div className="mt-2 p-2 bg-yellow-100 border border-yellow-300 rounded text-yellow-900">
-                            <strong>⚠️ 주의:</strong> 폴백이 비활성화되어 주 제공자만 사용됩니다
-                          </div>
-                        )}
-                        
+
                         <div className="mt-3 pt-3 border-t border-blue-200">
                           <div className="text-xs text-blue-700">
                             <strong>🚀 성능 특성:</strong>
@@ -804,7 +788,7 @@ export default function ChatbotAdminPage() {
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">폴백 활성화</span>
-                    <span className="font-medium">{systemStatus.provider_config.fallback_enabled ? '예' : '아니오'}</span>
+                    <span className="font-medium text-green-600">✅ 항상 활성화</span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-gray-600">마지막 업데이트</span>
