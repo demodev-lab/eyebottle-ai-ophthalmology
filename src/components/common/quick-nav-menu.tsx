@@ -94,7 +94,7 @@ const menuItems: MenuItem[] = [
   },
   
   {
-    name: '진료녹음 메모',
+    name: '진료 녹음',
     href: '/recording',
     icon: MicrophoneIcon,
     description: 'Windows 데스크톱 앱',

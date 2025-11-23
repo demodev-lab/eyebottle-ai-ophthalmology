@@ -19,6 +19,9 @@ export const DEMO_VIDEO_URLS = {
   
   // 안과 만화
   CARTOONS: "https://youtu.be/DEMO_CARTOON_GALLERY",
+
+  // 진료 녹음 (Windows 데스크톱 앱)
+  RECORDING: "https://www.youtube.com/watch?v=SFE0mMWbA-Y&list=RDSFE0mMWbA-Y&start_radio=1",
 } as const;
 
 // 데모 영상 제목
@@ -28,6 +31,7 @@ export const DEMO_VIDEO_TITLES = {
   MYOCARE: "근시케어 데모영상",
   CHATBOT: "아이보틀 챗봇 데모영상",
   CARTOONS: "안과 만화 데모영상",
+  RECORDING: "진료 녹음 데모영상",
 } as const;
 
 // 랜딩 페이지 데모 영상 데이터 타입

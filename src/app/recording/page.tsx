@@ -12,12 +12,18 @@ import {
   DocumentTextIcon
 } from "@heroicons/react/24/outline";
 import { StickyAppHeader } from "@/components/common/app-header";
+import { DEMO_VIDEO_URLS, DEMO_VIDEO_TITLES } from "@/constants/demo-videos";
 
 export default function RecordingPage() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-amber-50/30 to-orange-50/40">
       {/* 헤더 */}
-      <StickyAppHeader />
+      <StickyAppHeader
+        pageTitle="진료 녹음"
+        showDemoVideo={true}
+        demoVideoUrl={DEMO_VIDEO_URLS.RECORDING}
+        demoVideoTitle={DEMO_VIDEO_TITLES.RECORDING}
+      />
 
       {/* 메인 콘텐츠 */}
       <main className="container mx-auto px-6 lg:px-8 py-20 lg:py-28">
@@ -77,142 +83,95 @@ export default function RecordingPage() {
           </div>
         </div>
 
-        {/* 주요 기능 섹션 */}
+        {/* 핵심 기능 하이라이트 */}
+        <section className="max-w-5xl mx-auto mb-20">
+          <h2 className="text-3xl font-bold text-slate-900 mb-8 text-center">핵심 기능</h2>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* 자동 녹음 */}
+            <div className="text-center p-6 bg-white/60 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/50">
+              <div className="flex items-center justify-center w-16 h-16 bg-gradient-to-br from-amber-100 to-orange-200 rounded-2xl mx-auto mb-4">
+                <MicrophoneIcon className="w-8 h-8 text-amber-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">자동 녹음</h3>
+              <p className="text-slate-600">진료 시간표 기반 자동 녹음 시작/정지</p>
+            </div>
+
+            {/* 스마트 압축 */}
+            <div className="text-center p-6 bg-white/60 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/50">
+              <div className="flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-100 to-sky-200 rounded-2xl mx-auto mb-4">
+                <CloudIcon className="w-8 h-8 text-blue-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">스마트 압축</h3>
+              <p className="text-slate-600">WAV→AAC 변환으로 용량 83% 절감</p>
+            </div>
+
+            {/* 자동 백업 */}
+            <div className="text-center p-6 bg-white/60 backdrop-blur-sm rounded-2xl shadow-lg border border-slate-200/50">
+              <div className="flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-100 to-emerald-200 rounded-2xl mx-auto mb-4">
+                <CheckCircleIcon className="w-8 h-8 text-green-600" />
+              </div>
+              <h3 className="text-xl font-bold text-slate-800 mb-2">자동 백업</h3>
+              <p className="text-slate-600">OneDrive 연동으로 안전하게 보관</p>
+            </div>
+          </div>
+        </section>
+
+        {/* 스크린샷 미리보기 섹션 */}
         <section className="max-w-6xl mx-auto mb-20">
-          <h2 className="text-4xl font-bold text-slate-900 mb-12 text-center">주요 기능</h2>
+          <h2 className="text-4xl font-bold text-slate-900 mb-6 text-center">앱 화면 미리보기</h2>
+          <p className="text-lg text-slate-600 text-center mb-12 leading-relaxed">
+            직관적인 인터페이스로 쉽고 빠르게 진료 녹음을 관리하세요
+          </p>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-            {/* 자동 녹음 시스템 */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-slate-200/50 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center justify-center w-14 h-14 bg-gradient-to-br from-red-100 to-rose-200 rounded-xl mb-6">
-                <ClockIcon className="w-7 h-7 text-red-600" />
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {/* 스크린샷 1 - 대시보드 */}
+            <div className="group bg-white/60 backdrop-blur-sm rounded-2xl overflow-hidden shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
+              <div className="aspect-video bg-gradient-to-br from-slate-200 to-slate-300 flex items-center justify-center">
+                <div className="text-center p-6">
+                  <MicrophoneIcon className="w-16 h-16 text-slate-400 mx-auto mb-3" />
+                  <p className="text-slate-500 font-medium">대시보드 화면</p>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">자동 녹음 시스템</h3>
-              <ul className="space-y-2 text-slate-600">
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>진료 시간표 기반 자동 녹음 시작/정지</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>10분 단위 자동 파일 분할</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>요일별 AM/PM 시간 설정 가능</span>
-                </li>
-              </ul>
+              <div className="p-4">
+                <h3 className="text-lg font-bold text-slate-800 mb-2">실시간 녹음 상태</h3>
+                <p className="text-sm text-slate-600">현재 녹음 상태와 볼륨 레벨을 한눈에 확인</p>
+              </div>
             </div>
 
-            {/* 스마트 파일 관리 */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-slate-200/50 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center justify-center w-14 h-14 bg-gradient-to-br from-blue-100 to-sky-200 rounded-xl mb-6">
-                <CloudIcon className="w-7 h-7 text-blue-600" />
+            {/* 스크린샷 2 - 설정 */}
+            <div className="group bg-white/60 backdrop-blur-sm rounded-2xl overflow-hidden shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
+              <div className="aspect-video bg-gradient-to-br from-blue-200 to-indigo-300 flex items-center justify-center">
+                <div className="text-center p-6">
+                  <Cog6ToothIcon className="w-16 h-16 text-blue-500 mx-auto mb-3" />
+                  <p className="text-blue-700 font-medium">설정 화면</p>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">스마트 파일 관리</h3>
-              <ul className="space-y-2 text-slate-600">
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span><strong>WAV → AAC 자동 변환</strong> (용량 83% 절감)</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>날짜별 자동 폴더 정리</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>OneDrive 자동 백업 연동</span>
-                </li>
-              </ul>
+              <div className="p-4">
+                <h3 className="text-lg font-bold text-slate-800 mb-2">진료 시간표 설정</h3>
+                <p className="text-sm text-slate-600">요일별 AM/PM 진료 시간 자동 설정</p>
+              </div>
             </div>
 
-            {/* 자동 실행 관리자 */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-slate-200/50 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center justify-center w-14 h-14 bg-gradient-to-br from-purple-100 to-violet-200 rounded-xl mb-6">
-                <Cog6ToothIcon className="w-7 h-7 text-purple-600" />
+            {/* 스크린샷 3 - 자동 실행 */}
+            <div className="group bg-white/60 backdrop-blur-sm rounded-2xl overflow-hidden shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300">
+              <div className="aspect-video bg-gradient-to-br from-purple-200 to-pink-300 flex items-center justify-center">
+                <div className="text-center p-6">
+                  <ClockIcon className="w-16 h-16 text-purple-500 mx-auto mb-3" />
+                  <p className="text-purple-700 font-medium">자동 실행 관리</p>
+                </div>
               </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">자동 실행 관리자</h3>
-              <ul className="space-y-2 text-slate-600">
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>EMR, PACS 뷰어 순차 실행</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>드래그 앤 드롭 순서 조정</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>개별 프로그램 활성화/비활성화</span>
-                </li>
-              </ul>
+              <div className="p-4">
+                <h3 className="text-lg font-bold text-slate-800 mb-2">프로그램 자동 실행</h3>
+                <p className="text-sm text-slate-600">EMR, PACS 뷰어 순차적 자동 실행</p>
+              </div>
             </div>
+          </div>
 
-            {/* 진료 최적화 */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-slate-200/50 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center justify-center w-14 h-14 bg-gradient-to-br from-green-100 to-emerald-200 rounded-xl mb-6">
-                <ChartBarIcon className="w-7 h-7 text-green-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">진료 최적화</h3>
-              <ul className="space-y-2 text-slate-600">
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>마이크 자동 진단 및 입력 레벨 감지</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>실시간 볼륨 미터 모니터링</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>시스템 트레이 백그라운드 동작</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* Voice Activity Detection */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-slate-200/50 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center justify-center w-14 h-14 bg-gradient-to-br from-amber-100 to-orange-200 rounded-xl mb-6">
-                <MicrophoneIcon className="w-7 h-7 text-amber-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">Voice Activity Detection</h3>
-              <ul className="space-y-2 text-slate-600">
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>조절 가능한 민감도 설정</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>64/48/32kbps 품질 프리셋</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>Makeup Gain 지원 (+0~12dB)</span>
-                </li>
-              </ul>
-            </div>
-
-            {/* 사용자 경험 */}
-            <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-slate-200/50 hover:shadow-xl transition-all duration-300">
-              <div className="flex items-center justify-center w-14 h-14 bg-gradient-to-br from-indigo-100 to-blue-200 rounded-xl mb-6">
-                <DocumentTextIcon className="w-7 h-7 text-indigo-600" />
-              </div>
-              <h3 className="text-xl font-bold text-slate-800 mb-3">직관적 사용자 경험</h3>
-              <ul className="space-y-2 text-slate-600">
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>3탭 인터페이스 (대시보드/설정/자동실행)</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>주간 일정 캘린더 뷰</span>
-                </li>
-                <li className="flex items-start">
-                  <CheckCircleIcon className="w-5 h-5 text-green-500 mr-2 mt-0.5 flex-shrink-0" />
-                  <span>내장 종합 도움말 센터</span>
-                </li>
-              </ul>
-            </div>
+          <div className="mt-8 text-center">
+            <p className="text-sm text-slate-500">
+              💡 실제 스크린샷은 곧 업데이트될 예정입니다
+            </p>
           </div>
         </section>
 
@@ -228,55 +187,6 @@ export default function RecordingPage() {
               모든 자동화 기능은 언제든지 On/Off 전환 가능하며,<br />
               사용자가 완전한 제어권을 갖습니다.
             </p>
-          </div>
-        </section>
-
-        {/* 기술 스택 */}
-        <section className="max-w-4xl mx-auto mb-20">
-          <h2 className="text-4xl font-bold text-slate-900 mb-12 text-center">기술 스택</h2>
-
-          <div className="bg-white/60 backdrop-blur-sm rounded-2xl p-8 shadow-lg border border-slate-200/50">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <div>
-                <h3 className="text-lg font-bold text-slate-800 mb-4">프레임워크 & 언어</h3>
-                <ul className="space-y-2 text-slate-600">
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-blue-500 rounded-full mr-3"></span>
-                    Flutter 3.35.3 (Windows Desktop)
-                  </li>
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-blue-500 rounded-full mr-3"></span>
-                    Dart
-                  </li>
-                </ul>
-              </div>
-
-              <div>
-                <h3 className="text-lg font-bold text-slate-800 mb-4">주요 의존성</h3>
-                <ul className="space-y-2 text-slate-600">
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
-                    record (6.1.1) - 오디오 캡처
-                  </li>
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
-                    path_provider (2.1.4) - 파일 경로 관리
-                  </li>
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
-                    cron (0.5.1) - 작업 스케줄링
-                  </li>
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
-                    system_tray (2.0.3) - 시스템 통합
-                  </li>
-                  <li className="flex items-center">
-                    <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
-                    logger (2.4.0) - 파일 기반 로깅
-                  </li>
-                </ul>
-              </div>
-            </div>
           </div>
         </section>
 

@@ -753,14 +753,14 @@ export default function Home() {
               </div>
             </Link>
 
-            {/* 진료녹음 메모 */}
+            {/* 진료 녹음 */}
             <Link href="/recording" className="block rounded-3xl focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-amber-500 h-full">
               <div className="h-full flex flex-col bg-white/60 backdrop-blur-sm rounded-3xl p-8 shadow-lg border border-slate-200/50 hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-1">
                 <div className="flex items-center justify-center h-16 w-16 mb-6 bg-gradient-to-br from-amber-100 to-orange-200 rounded-2xl shadow-inner-sm">
                   <MicrophoneIcon className="h-8 w-8 text-amber-600" />
                 </div>
                 <div className="flex items-center gap-x-3 mb-3">
-                  <h3 className="text-xl font-bold text-slate-800">진료녹음 메모</h3>
+                  <h3 className="text-xl font-bold text-slate-800">진료 녹음</h3>
                   <span className="text-xs font-bold text-white bg-gradient-to-r from-orange-500 to-amber-500 px-2.5 py-1 rounded-full">
                     Windows
                   </span>
