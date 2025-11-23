@@ -18,7 +18,7 @@ export interface ChatbotSystemConfig {
     disability: string; // 장애진단 기준
     military: string; // 병역판정 기준
     driving: string; // 운전면허 기준
-    injury: string; // 외상진단 기준
+    injury: string; // 상해진단 기준
   };
   is_active: boolean;
   created_at: string;
@@ -226,7 +226,7 @@ export class SystemConfigStorage {
 
 색맹 기준
 - 적색, 황색, 녹색을 구별할 수 있어야 함`,
-        injury: `=== 외상 관련 진단 기준 ===
+        injury: `=== 상해 관련 진단 기준 ===
 
 교통사고 관련
 - 외상성 시신경손상

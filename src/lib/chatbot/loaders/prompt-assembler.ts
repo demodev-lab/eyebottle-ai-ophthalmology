@@ -62,9 +62,9 @@ export async function assembleFullPrompt(
       const medicalCriteria = Object.entries(passedSystemConfig.medical_criteria)
         .filter(([_key, value]) => value)
         .map(([key, value]) => {
-          const title = key === 'disability' ? '장애진단' : 
-                       key === 'military' ? '병역판정' : 
-                       key === 'driving' ? '운전면허' : '외상진단';
+          const title = key === 'disability' ? '장애진단' :
+                       key === 'military' ? '병역판정' :
+                       key === 'driving' ? '운전면허' : '상해진단';
           return `\n### ${title} 기준\n${value}`;
         })
         .join('\n');

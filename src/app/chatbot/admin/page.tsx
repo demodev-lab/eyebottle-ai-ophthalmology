@@ -514,7 +514,7 @@ export default function ChatbotAdminPage() {
                   { id: 'disability', label: '🦽 장애진단' },
                   { id: 'military', label: '🪖 병역판정' },
                   { id: 'driving', label: '🚗 운전면허' },
-                  { id: 'injury', label: '🩹 외상진단' }
+                  { id: 'injury', label: '🩹 상해진단' }
                 ].map((tab) => (
                   <button
                     key={tab.id}
