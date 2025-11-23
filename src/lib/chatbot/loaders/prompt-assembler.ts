@@ -34,10 +34,11 @@ export async function assembleFullPrompt(
     // 1. 시스템 프롬프트를 최상단에 배치
     let fullPrompt = '## 세부 지침\n' + systemPrompt + '\n\n';
     
-    // 2. 병원 정보 섹션 (있는 경우)
+    // 2. 병원 정보 섹션 (있는 경우) - 최우선 지시사항
     if (hospitalProfile) {
       console.log('🏥 병원 프로필 정보 추가');
-      fullPrompt += '## 🏥 병원 정보\n';
+      fullPrompt += '## 🏥 병원 정보 (문서 작성 시 반드시 사용)\n\n';
+      fullPrompt += `다음은 이 병원의 실제 정보입니다. 모든 의료 문서 작성 시 반드시 이 정보를 사용하세요:\n\n`;
       fullPrompt += `- **의사명**: ${hospitalProfile.doctor_name}\n`;
       fullPrompt += `- **병원명**: ${hospitalProfile.hospital_name}\n`;
       fullPrompt += `- **병원 주소**: ${hospitalProfile.hospital_address}\n`;
@@ -47,7 +48,11 @@ export async function assembleFullPrompt(
       if (hospitalProfile.license_number) {
         fullPrompt += `- **의사 면허번호**: ${hospitalProfile.license_number}\n`;
       }
-      fullPrompt += '\n💡 **중요**: 의료 문서 작성 시 위의 병원 정보를 자동으로 포함하세요.\n\n';
+      fullPrompt += '\n';
+      fullPrompt += '🚨 **절대 규칙**: \n';
+      fullPrompt += '- 문서 작성 시 위의 실제 병원 정보를 반드시 사용하세요\n';
+      fullPrompt += '- [의사명], [병원명], [병원 주소] 같은 플레이스홀더를 절대 사용하지 마세요\n';
+      fullPrompt += '- 영문 문서의 경우에도 위 정보를 영어로 번역해서 사용하세요\n\n';
     }
     
     // 3. 의료 기준 (전달값 우선)
@@ -92,9 +97,12 @@ export async function assembleFullPrompt(
       
       fullPrompt += buildFewShotSection(processedExamples) + '\n\n';
       console.log(`📚 활성 Few-shot 예시 ${limited.length}개 추가됨`);
-      
+
       // 예시가 있는 경우 강조 문구 추가
-      fullPrompt += '💡 중요: 위에 제시된 예시들의 스타일과 형식을 반드시 따라주세요.';
+      fullPrompt += '💡 **예시 활용 지침**:\n';
+      fullPrompt += '- 위 예시들의 **문체, 형식, 구조**를 따라주세요\n';
+      fullPrompt += '- 단, 예시에 플레이스홀더([의사명], [병원명] 등)가 있다면 **반드시 위의 실제 병원 정보**로 대체하세요\n';
+      fullPrompt += '- 예시는 참고용이며, 실제 병원 정보가 최우선입니다\n';
     } else {
       console.log('📝 활성화된 사용자 예시 없음');
     }
@@ -313,17 +321,54 @@ function replacePlaceholdersInExamples(
 }
 
 /**
- * 텍스트 내 플레이스홀더 치환
+ * 텍스트 내 플레이스홀더 치환 (한글 + 영문 + 설명형)
  */
 function replacePlaceholders(text: string, hospitalProfile: HospitalProfile): string {
-  return text
+  let result = text;
+
+  // 의사명 관련 플레이스홀더
+  result = result
+    .replace(/\[의사명을 입력해주세요\]/g, hospitalProfile.doctor_name)
     .replace(/\[의사명\]/g, hospitalProfile.doctor_name)
+    .replace(/\[Doctor's Name\]/gi, hospitalProfile.doctor_name)
+    .replace(/\[Doctor Name\]/gi, hospitalProfile.doctor_name)
+    .replace(/\[Physician Name\]/gi, hospitalProfile.doctor_name);
+
+  // 병원명 관련 플레이스홀더
+  result = result
+    .replace(/\[병원명을 입력해주세요\]/g, hospitalProfile.hospital_name)
     .replace(/\[병원명\]/g, hospitalProfile.hospital_name)
+    .replace(/\[Hospital Name\]/gi, hospitalProfile.hospital_name)
+    .replace(/\[Clinic Name\]/gi, hospitalProfile.hospital_name);
+
+  // 병원 주소 관련 플레이스홀더
+  result = result
+    .replace(/\[병원 영문 주소를 입력해주세요\]/g, hospitalProfile.hospital_address)
+    .replace(/\[병원 주소를 입력해주세요\]/g, hospitalProfile.hospital_address)
     .replace(/\[병원 주소\]/g, hospitalProfile.hospital_address)
     .replace(/\[병원주소\]/g, hospitalProfile.hospital_address)
-    .replace(/\[전화번호\]/g, hospitalProfile.hospital_phone || '[전화번호]')
-    .replace(/\[의사 면허번호\]/g, hospitalProfile.license_number || '[의사 면허번호]')
-    .replace(/\[면허번호\]/g, hospitalProfile.license_number || '[면허번호]');
+    .replace(/\[Hospital Address\]/gi, hospitalProfile.hospital_address)
+    .replace(/\[Address\]/gi, hospitalProfile.hospital_address);
+
+  // 전화번호 관련 플레이스홀더
+  if (hospitalProfile.hospital_phone) {
+    result = result
+      .replace(/\[전화번호를 입력해주세요\]/g, hospitalProfile.hospital_phone)
+      .replace(/\[전화번호\]/g, hospitalProfile.hospital_phone)
+      .replace(/\[Phone Number\]/gi, hospitalProfile.hospital_phone)
+      .replace(/\[Tel\]/gi, hospitalProfile.hospital_phone);
+  }
+
+  // 면허번호 관련 플레이스홀더
+  if (hospitalProfile.license_number) {
+    result = result
+      .replace(/\[의사 면허번호를 입력해주세요\]/g, hospitalProfile.license_number)
+      .replace(/\[의사 면허번호\]/g, hospitalProfile.license_number)
+      .replace(/\[면허번호\]/g, hospitalProfile.license_number)
+      .replace(/\[License Number\]/gi, hospitalProfile.license_number);
+  }
+
+  return result;
 }
 
 /**
