@@ -10,28 +10,22 @@ export interface QuickActionsProps {
 
 const quickQuestions = [
   {
-    id: "surgery_cert",
-    text: "수술확인서 작성",
+    id: "surgery_record",
+    text: "수술 기록 입력",
     icon: "📋",
-    question: "백내장 수술확인서 작성해주세요. 환자명: 홍길동, 수술일: 2024년 1월 15일"
+    question: "[2024-01-15] OD PEA+PCL 아이핸스 +21.0 홍길동"
   },
   {
-    id: "english_translation", 
+    id: "english_translation",
     text: "영문 진단서 번역",
     icon: "🌐",
     question: "한글 진단서를 영문으로 번역해주세요."
   },
   {
-    id: "disability_info",
-    text: "진단 기준 조회", 
+    id: "medical_criteria",
+    text: "진단 기준 조회",
     icon: "📄",
-    question: "장애/병사용/운전면허/상해 진단 기준을 알려주세요."
-  },
-  {
-    id: "consultation",
-    text: "일반 상담",
-    icon: "💬", 
-    question: "안과 관련 상담을 받고 싶습니다."
+    question: "<장애정도기준>"
   }
 ];
 
