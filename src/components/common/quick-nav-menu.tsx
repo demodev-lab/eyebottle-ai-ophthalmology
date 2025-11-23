@@ -93,14 +93,15 @@ const menuItems: MenuItem[] = [
     status: 'active'
   },
   
-  // Coming soon features
   {
     name: '진료녹음 메모',
-    href: '#',
+    href: '/recording',
     icon: MicrophoneIcon,
-    description: '간편 사용 녹화 제공',
-    status: 'coming-soon'
+    description: 'Windows 데스크톱 앱',
+    status: 'active'
   },
+
+  // Coming soon features
   {
     name: '문진 도우미',
     href: '#',
