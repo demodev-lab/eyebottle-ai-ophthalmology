@@ -8,23 +8,34 @@ export interface QuickActionsProps {
   className?: string;
 }
 
-const quickQuestions = [
+interface QuickQuestion {
+  id: string;
+  text: string;
+  icon: string;
+  description?: string;
+  question: string;
+}
+
+const quickQuestions: QuickQuestion[] = [
   {
     id: "surgery_record",
     text: "수술 기록 입력",
     icon: "📋",
+    description: "수술 약어 → 한글 서류",
     question: "[2024-01-15] OD PEA+PCL 아이핸스 +21.0 홍길동"
   },
   {
     id: "english_translation",
     text: "영문 진단서 번역",
     icon: "🌐",
+    description: "한글 → 영문 변환",
     question: "한글 진단서를 영문으로 번역해주세요."
   },
   {
     id: "medical_criteria",
     text: "진단 기준 조회",
     icon: "📄",
+    description: "장애/병역/운전면허/상해",
     question: "<장애정도기준>"
   }
 ];
@@ -64,9 +75,16 @@ export function QuickActions({ onQuickQuestion, className = "" }: QuickActionsPr
             <span className="text-xl group-hover:scale-110 transition-transform flex-shrink-0">
               {item.icon}
             </span>
-            <span style={typography.body[4]} className="font-medium leading-tight">
-              {item.text}
-            </span>
+            <div className="flex-1 min-w-0">
+              <div style={typography.body[4]} className="font-medium leading-tight">
+                {item.text}
+              </div>
+              {'description' in item && (
+                <div className="text-xs opacity-60 mt-0.5">
+                  {item.description}
+                </div>
+              )}
+            </div>
           </button>
         ))}
       </div>
