@@ -77,7 +77,8 @@ export function getServerProviderConfigs(providerConfig?: {
     console.warn('⚠️ OPENAI_API_KEY 환경변수가 설정되지 않음');
   }
 
-  // 폴백이 비활성화된 경우, 주 제공자만 반환
+  // Note: 폴백은 항상 활성화되어 있으므로 이 로직은 실행되지 않음
+  // 타입 호환성을 위해 코드는 유지
   if (providerConfig?.fallback_enabled === false) {
     console.log('⚠️ 폴백 비활성화 - 주 제공자만 사용');
     const primaryProviderName = providerConfig.primary_provider || 'gemini';

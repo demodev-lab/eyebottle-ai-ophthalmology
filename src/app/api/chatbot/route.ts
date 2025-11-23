@@ -81,15 +81,16 @@ export async function POST(request: NextRequest) {
     } = body;
 
     // Supabase 설정이 있으면 우선 사용, 없으면 클라이언트 설정 사용
+    // fallback_enabled는 항상 true로 고정
     const effectiveProviderSettings = supabaseConfig ? {
       primary_provider: supabaseConfig.primary_provider,
-      fallback_enabled: supabaseConfig.fallback_enabled
+      fallback_enabled: true
     } : provider_settings;
 
     console.log('⚙️ 제공자 설정:', {
       source: supabaseConfig ? 'Supabase' : 'Client',
       primary: effectiveProviderSettings?.primary_provider,
-      fallback: effectiveProviderSettings?.fallback_enabled
+      fallback: true // 항상 활성화
     });
     
     // 4. 요청 유효성 검사
